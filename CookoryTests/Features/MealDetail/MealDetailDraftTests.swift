@@ -162,4 +162,49 @@ struct MealDetailDraftTests {
         #expect(viewModel.dishName(for: entry.dish.id) == "stew")
         #expect(viewModel.recipeDraft(for: entry.dish.id).steps == "書きかけ")
     }
+
+    // MARK: - 戻るときの確認 (#94)
+
+    @Test func 開いただけなら確認は要らない() async throws {
+        let (viewModel, _) = try await makeLoaded(note: "memo1")
+        _ = try await addDish("唐揚げ", to: viewModel)
+
+        #expect(!viewModel.needsDiscardConfirmation)
+    }
+
+    @Test func 書きかけがあると確認が要り_保存すると要らなくなる() async throws {
+        let (viewModel, _) = try await makeLoaded()
+
+        viewModel.noteDraft = "書きかけ"
+        #expect(viewModel.needsDiscardConfirmation)
+
+        await viewModel.saveAll()
+        #expect(!viewModel.needsDiscardConfirmation)
+    }
+
+    @Test func 保存に失敗したら確認が要るまま() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        viewModel.noteDraft = "書きかけ"
+
+        await meals.setError(.persistenceFailed)
+        await viewModel.saveAll()
+
+        #expect(viewModel.errorMessage != nil)
+        #expect(viewModel.needsDiscardConfirmation)
+    }
+
+    /// 保存ボタンの対象ではないが、戻れば消える点は同じ。
+    @Test func 追加していない料理名やリンクも確認の対象になる() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        let dishID = try await addDish("唐揚げ", to: viewModel).dish.id
+
+        viewModel.dishNameDraft = "サラダ"
+        #expect(viewModel.needsDiscardConfirmation)
+        viewModel.dishNameDraft = " "
+        #expect(!viewModel.needsDiscardConfirmation)
+
+        viewModel.recipeDraft(for: dishID).linkURL = "https://example.com"
+        #expect(viewModel.needsDiscardConfirmation)
+        #expect(!viewModel.hasUnsavedChanges)
+    }
 }

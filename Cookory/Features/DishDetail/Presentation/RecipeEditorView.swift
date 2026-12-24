@@ -42,6 +42,7 @@ struct RecipeEditorView: View {
                 }
             }
         }
+        .confirmsDiscardOnBack(viewModel.needsDiscardConfirmation)
         .task { await viewModel.load() }
     }
 }

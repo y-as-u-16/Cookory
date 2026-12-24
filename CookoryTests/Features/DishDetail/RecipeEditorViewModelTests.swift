@@ -127,4 +127,20 @@ struct RecipeEditorViewModelTests {
         #expect(saved?.ingredients == "NEW")
         #expect(saved?.steps == "STEP")
     }
+
+    @Test func 書きかけがある間だけ戻るときの確認が要る() async throws {
+        let viewModel = make(dishID: UUID())
+        await viewModel.load()
+        #expect(!viewModel.needsDiscardConfirmation)
+
+        viewModel.draft.ingredients = "鶏もも肉\n"
+        #expect(viewModel.needsDiscardConfirmation)
+        await viewModel.save()
+        #expect(!viewModel.needsDiscardConfirmation)
+
+        viewModel.draft.linkURL = "https://example.com"
+        #expect(viewModel.needsDiscardConfirmation)
+        await viewModel.addLink()
+        #expect(!viewModel.needsDiscardConfirmation)
+    }
 }

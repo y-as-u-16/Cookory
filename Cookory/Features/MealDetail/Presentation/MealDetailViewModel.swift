@@ -74,6 +74,14 @@ final class MealDetailViewModel {
             || !dishNameDrafts.isEmpty
     }
 
+    /// 戻る前に確認が要るか。追加前の料理名やリンクは保存ボタンの対象では
+    /// ないため `hasUnsavedChanges` に含まれないが、戻ると失われる。
+    var needsDiscardConfirmation: Bool {
+        hasUnsavedChanges
+            || dishNameDraft.normalizedOrNil != nil
+            || recipeDrafts.values.contains { $0.hasDiscardableInput }
+    }
+
     /// 書き換え中の料理名。触っていなければ保存済みの名前をそのまま返す。
     func dishName(for dishID: UUID) -> String {
         dishNameDrafts[dishID]

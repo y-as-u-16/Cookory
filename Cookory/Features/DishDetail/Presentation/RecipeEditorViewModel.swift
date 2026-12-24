@@ -24,6 +24,9 @@ final class RecipeEditorViewModel {
 
     var canAddLink: Bool { draft.canAddLink }
 
+    /// 戻る前に確認が要るか。
+    var needsDiscardConfirmation: Bool { draft.hasDiscardableInput }
+
     func load() async {
         do {
             draft.apply(try await editRecipe.find(dishID: dishID))

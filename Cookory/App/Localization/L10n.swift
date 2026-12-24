@@ -182,6 +182,11 @@ enum L10n {
     // 共通
     static var commonCancel: LocalizedStringResource { t("common.button.cancel") }
     static var commonDone: LocalizedStringResource { t("common.button.done") }
+    static var commonBack: LocalizedStringResource { t("common.button.back") }
+    static var discardConfirmTitle: LocalizedStringResource { t("discard.confirm.title") }
+    static var discardConfirmMessage: LocalizedStringResource { t("discard.confirm.message") }
+    static var discardConfirmDiscard: LocalizedStringResource { t("discard.button.discard") }
+    static var discardConfirmKeepEditing: LocalizedStringResource { t("discard.button.keepEditing") }
     static var errorTitle: LocalizedStringResource { t("error.title") }
     static var errorGeneric: LocalizedStringResource { t("error.generic") }
     static var errorLoad: LocalizedStringResource { t("error.load") }

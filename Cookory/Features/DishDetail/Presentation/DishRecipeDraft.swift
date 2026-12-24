@@ -34,6 +34,12 @@ final class DishRecipeDraft {
         ingredients != appliedIngredients || steps != appliedSteps
     }
 
+    /// 画面を離れると消える入力があるか。追加前のリンクは保存の対象ではないが、
+    /// 失われる点は同じなので含める。
+    var hasDiscardableInput: Bool {
+        isDirty || linkURL.normalizedOrNil != nil || linkTitle.normalizedOrNil != nil
+    }
+
     /// 折りたたんだ行に「書いてある」ことを示すために使う。
     var hasContent: Bool {
         !ingredients.isEmpty || !steps.isEmpty || !links.isEmpty || !photoIDs.isEmpty
