@@ -2,7 +2,8 @@ import Foundation
 @testable import Cookory
 
 /// テスト用の ImageStorage。実ファイルシステムを触らない。
-actor InMemoryImageStorage: ImageStorage {
+@MainActor
+final class InMemoryImageStorage: ImageStorage {
     private var originals: [UUID: Data] = [:]
     private var thumbnails: [UUID: Data] = [:]
 
@@ -15,7 +16,7 @@ actor InMemoryImageStorage: ImageStorage {
     private let width: Int
     private let height: Int
 
-    init(width: Int = 1024, height: Int = 768) {
+    nonisolated init(width: Int = 1024, height: Int = 768) {
         self.width = width
         self.height = height
     }
