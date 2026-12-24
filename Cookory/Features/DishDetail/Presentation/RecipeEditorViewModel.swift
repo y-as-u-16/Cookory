@@ -26,6 +26,8 @@ final class RecipeEditorViewModel: DiscardConfirming {
 
     var needsDiscardConfirmation: Bool { draft.hasDiscardableInput }
 
+    func discardInput() { draft.reset() }
+
     func load() async {
         do {
             draft.apply(try await editRecipe.find(dishID: dishID))

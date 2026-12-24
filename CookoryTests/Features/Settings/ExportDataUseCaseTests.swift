@@ -94,7 +94,7 @@ struct ExportDataUseCaseTests {
             ExportManifest.self, at: root.appendingPathComponent("manifest.json")
         )
 
-        #expect(manifest.schemaVersion == ExportDataUseCase.schemaVersion)
+        #expect(manifest.schemaVersion == 2)
     }
 
     @Test func 画像が全て含まれる() async throws {
@@ -222,7 +222,30 @@ struct ExportDataUseCaseTests {
         #expect(manifest.failedPhotoCount == 0)
     }
 
+    @Test func レシピの無い料理が混ざっても残りのレシピは入る() async throws {
+        let (useCase, _, dishes, _) = make()
+        let all = try ["a", "b", "c"].map { Dish(name: try name($0)) }
+        for dish in all { try await dishes.save(dish) }
+        try await dishes.save(Recipe(dishID: all[0].id, steps: "1"))
+        try await dishes.save(Recipe(dishID: all[2].id, steps: "3"))
+
+        let root = try await payload(of: useCase)
+        let recipes = try decode(
+            [ExportedRecipe].self, at: root.appendingPathComponent("recipes.json")
+        )
+
+        #expect(Set(recipes.map(\.dishID)) == [all[0].id, all[2].id])
+    }
+
     // MARK: - 読めない写真 (#109)
+
+    @Test func 中身が空の画像も読めない写真として数える() async throws {
+        let (useCase, meals, _, storage) = make()
+        let empty = try await storage.save(Data())
+        try await meals.save(MealRecord(occurredAt: Date()).addingPhoto(empty.id))
+
+        #expect(try await useCase.execute().failedPhotoCount == 1)
+    }
 
     @Test func 読めない写真とスクリーンショットの枚数が結果に入る() async throws {
         let (useCase, meals, dishes, storage) = make()

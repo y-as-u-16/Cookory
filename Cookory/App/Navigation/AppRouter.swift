@@ -6,6 +6,9 @@ import Observation
 protocol DiscardConfirming: AnyObject {
     /// 閉じる前に確認が要るか。
     var needsDiscardConfirmation: Bool { get }
+
+    /// 書きかけを捨て、保存済みの内容に戻す。
+    func discardInput()
 }
 
 /// NavigationStack の path を保持する。
@@ -65,6 +68,11 @@ extension AppRouter {
         /// この画面を含む path の長さ。これより短くなると画面が閉じる。
         let depth: Int
         let model: any DiscardConfirming
+
+        /// 保存の完了が画面から届く前に閉じることがあるため、最新の状態も見る。
+        func isClosed(byLength length: Int) -> Bool {
+            depth > length && model.needsDiscardConfirmation
+        }
     }
 
     private enum PendingDiscard {
@@ -96,7 +104,7 @@ extension AppRouter {
 
     /// 戻るボタンからの遷移。
     func requestPop() {
-        if unsavedScreens.contains(where: { $0.depth >= path.count }) {
+        if unsavedScreens.contains(where: { $0.isClosed(byLength: path.count - 1) }) {
             pendingDiscard = .pop
         } else {
             pop()
@@ -106,7 +114,7 @@ extension AppRouter {
     /// NavigationStack から届く遷移。選択中のタブの押し直しなど、画面が
     /// 閉じた後に届くため拒めない。いったん受け入れ、必要なら開き直す。
     func systemDidChangePath(to newPath: [AppRoute]) {
-        let closed = unsavedScreens.filter { $0.depth > newPath.count }
+        let closed = unsavedScreens.filter { $0.isClosed(byLength: newPath.count) }
         let previousPath = path
         path = newPath
         if !closed.isEmpty {
@@ -116,7 +124,12 @@ extension AppRouter {
 
     func confirmDiscard() {
         defer { pendingDiscard = nil }
-        if case .pop = pendingDiscard { pop() }
+        guard case .pop = pendingDiscard else { return }
+        // 同じ記録を重ねて開くと、下の画面が同じ状態を共有していることがある。
+        for screen in unsavedScreens where screen.isClosed(byLength: path.count - 1) {
+            screen.model.discardInput()
+        }
+        pop()
     }
 
     func cancelDiscard() {

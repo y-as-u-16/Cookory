@@ -82,6 +82,13 @@ final class MealDetailViewModel: DiscardConfirming {
             || recipeDrafts.values.contains { $0.hasDiscardableInput }
     }
 
+    func discardInput() {
+        noteDraft = appliedNote
+        dishNameDraft = ""
+        dishNameDrafts.removeAll()
+        recipeDrafts.values.forEach { $0.reset() }
+    }
+
     /// 書き換え中の料理名。触っていなければ保存済みの名前をそのまま返す。
     func dishName(for dishID: UUID) -> String {
         dishNameDrafts[dishID]
@@ -109,10 +116,13 @@ final class MealDetailViewModel: DiscardConfirming {
             let detail = try await getMealDetail.execute(id: mealID)
             state = .loaded(detail)
             applyNote(detail.meal.note)
+            discardDraftsOfRemovedDishes(in: detail)
             if mealTypeDraft == nil { mealTypeDraft = detail.meal.mealType }
             errorMessage = nil
         } catch {
             state = .failed(L10n.errorLoad)
+            // 記録ごと消えていれば保存先が無い。残すと、何も無い画面で確認が出る。
+            if case DomainError.notFound = error { discardInput() }
             return
         }
         await refreshRecipeDrafts()
@@ -195,11 +205,6 @@ final class MealDetailViewModel: DiscardConfirming {
     func removeDish(entry: MealDishEntry) async {
         do {
             try await removeDishFromMeal.execute(mealRecordID: mealID, dishLogID: entry.log.id)
-            // 同じ料理を 2 回付けた記録では、片方を外しても入力欄が残る。
-            let isStillListed = detail?.dishes.contains {
-                $0.id != entry.id && $0.dish.id == entry.dish.id
-            } ?? false
-            if !isStillListed { discardDrafts(dishID: entry.dish.id) }
             errorMessage = nil
             await load()
         } catch {
@@ -208,10 +213,11 @@ final class MealDetailViewModel: DiscardConfirming {
     }
 
     /// 画面に無い料理の下書きを残すと、見えない入力が保存され続ける。
-    private func discardDrafts(dishID: UUID) {
-        recipeDrafts.removeValue(forKey: dishID)
-        dishNameDrafts.removeValue(forKey: dishID)
-        if expandedDishID == dishID { expandedDishID = nil }
+    private func discardDraftsOfRemovedDishes(in detail: MealDetail) {
+        let listed = Set(detail.dishes.map(\.dish.id))
+        recipeDrafts = recipeDrafts.filter { listed.contains($0.key) }
+        dishNameDrafts = dishNameDrafts.filter { listed.contains($0.key) }
+        if let expandedDishID, !listed.contains(expandedDishID) { self.expandedDishID = nil }
     }
 
     /// 記録ごと削除する。写真と調理履歴も消える。

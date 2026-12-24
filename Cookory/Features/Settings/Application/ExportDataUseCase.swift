@@ -144,7 +144,7 @@ struct ExportDataUseCase: Sendable {
     private func writePhotos(_ ids: [UUID], to directory: URL) async throws -> PhotoCounts {
         var counts = PhotoCounts()
         for id in ids {
-            guard let data = try? await imageStorage.load(id: id) else {
+            guard let data = try? await imageStorage.load(id: id), !data.isEmpty else {
                 counts.failed += 1
                 continue
             }

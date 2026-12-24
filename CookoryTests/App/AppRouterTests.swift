@@ -70,6 +70,8 @@ struct AppRouterTests {
 
     private final class StubScreen: DiscardConfirming {
         var needsDiscardConfirmation = true
+
+        func discardInput() { needsDiscardConfirmation = false }
     }
 
     private let meal = AppRoute.mealDetail(UUID())
@@ -122,6 +124,31 @@ struct AppRouterTests {
         #expect(router.path.isEmpty)
     }
 
+    /// 画面からの知らせが遅れても、保存済みの画面で確認を出さない。
+    @Test func 知らせが届く前に保存が済んでいれば確認しない() {
+        let router = AppRouter(path: [meal])
+        let screen = StubScreen()
+        router.updateUnsaved(screen)
+        screen.needsDiscardConfirmation = false
+
+        router.systemDidChangePath(to: [])
+
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    /// 同じ記録を重ねて開き直すと、下の画面と状態を共有することがある。
+    @Test func 捨てると書きかけそのものが元に戻る() {
+        let router = AppRouter(path: [meal, dish, meal])
+        let screen = StubScreen()
+        router.updateUnsaved(screen)
+
+        router.requestPop()
+        router.confirmDiscard()
+
+        #expect(router.path == [meal, dish])
+        #expect(!screen.needsDiscardConfirmation)
+    }
+
     @Test func 書きかけの画面へ戻るだけなら確認しない() {
         let router = AppRouter(path: [meal])
         router.updateUnsaved(StubScreen())
@@ -163,6 +190,31 @@ struct AppRouterTests {
 
         let restored: StubScreen? = router.unsavedModel(for: meal)
         #expect(restored == nil)
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    /// 戻るボタンの長押しでは、途中の画面まで一度に戻れる。
+    @Test func システムに閉じられて捨てても余分には戻らない() {
+        let router = AppRouter(path: [dish, meal])
+        router.updateUnsaved(StubScreen())
+        router.systemDidChangePath(to: [dish])
+
+        router.confirmDiscard()
+
+        #expect(router.path == [dish])
+    }
+
+    /// 同じ記録を重ねて開くと、上の画面からも同じ状態が知らされる。
+    @Test func 上の画面から知らされても最初の深さのまま扱う() {
+        let router = AppRouter(path: [meal])
+        let screen = StubScreen()
+        router.updateUnsaved(screen)
+        router.push(meal)
+        router.updateUnsaved(screen)
+
+        router.requestPop()
+
+        #expect(router.path == [meal])
         #expect(!router.isConfirmingDiscard)
     }
 

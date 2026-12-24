@@ -83,6 +83,13 @@ final class DishRecipeDraft {
         apply(saved)
     }
 
+    /// 書きかけを捨て、保存済みの内容に戻す。
+    func reset() {
+        ingredients = appliedIngredients
+        steps = appliedSteps
+        clearLinkInput()
+    }
+
     func clearLinkInput() {
         linkURL = ""
         linkTitle = ""

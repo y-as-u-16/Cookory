@@ -149,6 +149,19 @@ struct MealDetailDraftTests {
         #expect(try await dishes.find(id: entry.dish.id)?.name.value == "soup")
     }
 
+    @Test func 外した料理のレシピは書き換えない() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        let entry = try await addDish("soup", to: viewModel)
+        viewModel.recipeDraft(for: entry.dish.id).steps = "書きかけ"
+
+        await viewModel.removeDish(entry: entry)
+        #expect(!viewModel.needsDiscardConfirmation)
+        viewModel.noteDraft = "メモ"
+        await viewModel.saveAll()
+
+        #expect(try await dishes.findRecipe(dishID: entry.dish.id) == nil)
+    }
+
     /// 同じ料理を 2 回付けた記録では、片方を外しても料理は画面に残る。
     @Test func 同じ料理がまだ残っていれば書きかけを捨てない() async throws {
         let (viewModel, _) = try await makeLoaded()
@@ -163,7 +176,61 @@ struct MealDetailDraftTests {
         #expect(viewModel.recipeDraft(for: entry.dish.id).steps == "書きかけ")
     }
 
+    /// 外す処理が途中で失敗しても、あとの再読み込みで行が消えれば下書きも消す。
+    @Test func 画面から消えた料理の下書きは再読み込みで捨てる() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        let entry = try await addDish("soup", to: viewModel)
+        viewModel.setDishName("", for: entry.dish.id)
+
+        try await dishes.deleteLog(id: entry.log.id)
+        await viewModel.load()
+
+        #expect(!viewModel.hasUnsavedChanges)
+        #expect(viewModel.expandedDishID == nil)
+    }
+
     // MARK: - 戻るときの確認 (#94)
+
+    @Test func 捨てると保存済みの内容に戻る() async throws {
+        let (viewModel, _) = try await makeLoaded(note: "memo1")
+        let dishID = try await addDish("唐揚げ", to: viewModel).dish.id
+        viewModel.recipeDraft(for: dishID).ingredients = "鶏もも肉"
+        await viewModel.saveAll()
+
+        viewModel.noteDraft = "書きかけ"
+        viewModel.dishNameDraft = "サラダ"
+        viewModel.setDishName("から揚げ", for: dishID)
+        viewModel.recipeDraft(for: dishID).ingredients = "書きかけ"
+        viewModel.recipeDraft(for: dishID).linkURL = "https://example.com"
+        viewModel.discardInput()
+
+        #expect(!viewModel.needsDiscardConfirmation)
+        #expect(viewModel.noteDraft == "memo1")
+        #expect(viewModel.dishName(for: dishID) == "唐揚げ")
+        #expect(viewModel.recipeDraft(for: dishID).ingredients == "鶏もも肉")
+    }
+
+    @Test func 記録が消えていれば確認は要らない() async throws {
+        let (viewModel, meal) = try await makeLoaded()
+        viewModel.noteDraft = "書きかけ"
+
+        try await meals.delete(id: meal.id)
+        await viewModel.load()
+
+        #expect(!viewModel.needsDiscardConfirmation)
+    }
+
+    /// 一時的な失敗で捨てると、書きかけを守る意味がなくなる。
+    @Test func 読み込みに失敗しただけなら書きかけは残る() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        viewModel.noteDraft = "書きかけ"
+
+        await meals.setError(.persistenceFailed)
+        await viewModel.load()
+
+        #expect(viewModel.noteDraft == "書きかけ")
+        #expect(viewModel.needsDiscardConfirmation)
+    }
 
     @Test func 開いただけなら確認は要らない() async throws {
         let (viewModel, _) = try await makeLoaded(note: "memo1")
@@ -193,6 +260,19 @@ struct MealDetailDraftTests {
         #expect(viewModel.needsDiscardConfirmation)
     }
 
+    @Test func レシピの保存に失敗したら書きかけも確認も残る() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        let dishID = try await addDish("唐揚げ", to: viewModel).dish.id
+        viewModel.recipeDraft(for: dishID).steps = "書きかけ"
+
+        await dishes.setError(.persistenceFailed)
+        await viewModel.saveAll()
+
+        #expect(viewModel.errorMessage != nil)
+        #expect(viewModel.recipeDraft(for: dishID).steps == "書きかけ")
+        #expect(viewModel.needsDiscardConfirmation)
+    }
+
     /// 保存ボタンの対象ではないが、戻れば消える点は同じ。
     @Test func 追加していない料理名やリンクも確認の対象になる() async throws {
         let (viewModel, _) = try await makeLoaded()
@@ -206,5 +286,9 @@ struct MealDetailDraftTests {
         viewModel.recipeDraft(for: dishID).linkURL = "https://example.com"
         #expect(viewModel.needsDiscardConfirmation)
         #expect(!viewModel.hasUnsavedChanges)
+
+        viewModel.recipeDraft(for: dishID).linkURL = ""
+        viewModel.recipeDraft(for: dishID).linkTitle = "参考動画"
+        #expect(viewModel.needsDiscardConfirmation)
     }
 }

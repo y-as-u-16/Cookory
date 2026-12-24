@@ -1446,13 +1446,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "写真 %lld 枚を読み込めず、ZIP に入れられませんでした。ほかの記録は入っています。"
+            "value": "写真・スクリーンショット %lld 枚を読み込めず、ZIP に入れられませんでした。ほかの記録は入っています。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Photos left out because they couldn’t be read: %lld. Everything else is included."
+            "value": "Photos and screenshots left out because they couldn’t be read: %lld. Everything else is included."
           }
         }
       }
