@@ -191,28 +191,13 @@ struct MealDetailDraftTests {
 
     // MARK: - 戻るときの確認 (#94)
 
-    @Test func 捨てると保存済みの内容に戻る() async throws {
-        let (viewModel, _) = try await makeLoaded(note: "memo1")
+    @Test func 記録が消えていれば確認は要らない() async throws {
+        let (viewModel, meal) = try await makeLoaded()
         let dishID = try await addDish("唐揚げ", to: viewModel).dish.id
-        viewModel.recipeDraft(for: dishID).ingredients = "鶏もも肉"
-        await viewModel.saveAll()
-
         viewModel.noteDraft = "書きかけ"
         viewModel.dishNameDraft = "サラダ"
         viewModel.setDishName("から揚げ", for: dishID)
-        viewModel.recipeDraft(for: dishID).ingredients = "書きかけ"
-        viewModel.recipeDraft(for: dishID).linkURL = "https://example.com"
-        viewModel.discardInput()
-
-        #expect(!viewModel.needsDiscardConfirmation)
-        #expect(viewModel.noteDraft == "memo1")
-        #expect(viewModel.dishName(for: dishID) == "唐揚げ")
-        #expect(viewModel.recipeDraft(for: dishID).ingredients == "鶏もも肉")
-    }
-
-    @Test func 記録が消えていれば確認は要らない() async throws {
-        let (viewModel, meal) = try await makeLoaded()
-        viewModel.noteDraft = "書きかけ"
+        viewModel.recipeDraft(for: dishID).steps = "書きかけ"
 
         try await meals.delete(id: meal.id)
         await viewModel.load()

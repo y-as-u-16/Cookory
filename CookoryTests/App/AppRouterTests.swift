@@ -70,8 +70,6 @@ struct AppRouterTests {
 
     private final class StubScreen: DiscardConfirming {
         var needsDiscardConfirmation = true
-
-        func discardInput() { needsDiscardConfirmation = false }
     }
 
     private let meal = AppRoute.mealDetail(UUID())
@@ -136,17 +134,30 @@ struct AppRouterTests {
         #expect(!router.isConfirmingDiscard)
     }
 
-    /// 同じ記録を重ねて開き直すと、下の画面と状態を共有することがある。
-    @Test func 捨てると書きかけそのものが元に戻る() {
-        let router = AppRouter(path: [meal, dish, meal])
+    @Test func 知らせが届く前に保存が済んでいれば戻るボタンでも確認しない() {
+        let router = AppRouter(path: [meal])
         let screen = StubScreen()
         router.updateUnsaved(screen)
+        screen.needsDiscardConfirmation = false
+
+        router.requestPop()
+
+        #expect(router.path.isEmpty)
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    @Test func 上の画面を捨てても下の画面の書きかけは確認の対象に残る() {
+        let router = AppRouter(path: [meal])
+        router.updateUnsaved(StubScreen())
+        router.push(dish)
+        router.updateUnsaved(StubScreen())
 
         router.requestPop()
         router.confirmDiscard()
+        #expect(router.path == [meal])
 
-        #expect(router.path == [meal, dish])
-        #expect(!screen.needsDiscardConfirmation)
+        router.requestPop()
+        #expect(router.isConfirmingDiscard)
     }
 
     @Test func 書きかけの画面へ戻るだけなら確認しない() {
@@ -204,12 +215,11 @@ struct AppRouterTests {
         #expect(router.path == [dish])
     }
 
-    /// 同じ記録を重ねて開くと、上の画面からも同じ状態が知らされる。
-    @Test func 上の画面から知らされても最初の深さのまま扱う() {
+    @Test func 重ねて知らされても最初の深さのまま扱う() {
         let router = AppRouter(path: [meal])
         let screen = StubScreen()
         router.updateUnsaved(screen)
-        router.push(meal)
+        router.push(dish)
         router.updateUnsaved(screen)
 
         router.requestPop()

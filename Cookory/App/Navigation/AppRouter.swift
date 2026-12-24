@@ -6,9 +6,6 @@ import Observation
 protocol DiscardConfirming: AnyObject {
     /// 閉じる前に確認が要るか。
     var needsDiscardConfirmation: Bool { get }
-
-    /// 書きかけを捨て、保存済みの内容に戻す。
-    func discardInput()
 }
 
 /// NavigationStack の path を保持する。
@@ -90,7 +87,7 @@ extension AppRouter {
             unsavedScreens.removeAll { $0.model === model }
             return
         }
-        // 開き直した画面や、同じ記録を重ねて開いた画面は、最初の深さのまま扱う。
+        // 開き直すと、奥の画面からも改めて知らされる。最初の深さのまま扱う。
         guard !unsavedScreens.contains(where: { $0.model === model }), let route = path.last else {
             return
         }
@@ -124,12 +121,7 @@ extension AppRouter {
 
     func confirmDiscard() {
         defer { pendingDiscard = nil }
-        guard case .pop = pendingDiscard else { return }
-        // 同じ記録を重ねて開くと、下の画面が同じ状態を共有していることがある。
-        for screen in unsavedScreens where screen.isClosed(byLength: path.count - 1) {
-            screen.model.discardInput()
-        }
-        pop()
+        if case .pop = pendingDiscard { pop() }
     }
 
     func cancelDiscard() {

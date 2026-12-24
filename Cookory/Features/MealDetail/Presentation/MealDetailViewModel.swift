@@ -82,11 +82,11 @@ final class MealDetailViewModel: DiscardConfirming {
             || recipeDrafts.values.contains { $0.hasDiscardableInput }
     }
 
-    func discardInput() {
+    private func discardInput() {
         noteDraft = appliedNote
         dishNameDraft = ""
         dishNameDrafts.removeAll()
-        recipeDrafts.values.forEach { $0.reset() }
+        recipeDrafts.removeAll()
     }
 
     /// 書き換え中の料理名。触っていなければ保存済みの名前をそのまま返す。
