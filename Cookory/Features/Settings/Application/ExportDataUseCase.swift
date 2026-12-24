@@ -23,6 +23,8 @@ struct ExportDataUseCase: Sendable {
     /// - 2: recipes.json とレシピのスクリーンショット、manifest の recipeCount を追加
     static let schemaVersion = 2
 
+    private static let temporaryNamePrefix = "CookoryExport-"
+
     private let mealRepository: MealRecordRepository
     private let dishRepository: DishRepository
     private let imageStorage: ImageStorage
@@ -51,10 +53,35 @@ struct ExportDataUseCase: Sendable {
         progress(1.0)
 
         let destination = fileManager.temporaryDirectory
-            .appendingPathComponent("CookoryExport-\(UUID().uuidString).zip")
+            .appendingPathComponent("\(Self.temporaryNamePrefix)\(UUID().uuidString).zip")
         try? fileManager.removeItem(at: destination)
         try fileManager.moveItem(at: archive, to: destination)
         return ExportResult(archive: destination, failedPhotoCount: payload.failedPhotoCount)
+    }
+
+    /// 使い終わった ZIP を消す。残しても OS が一時フォルダを空けるまで容量を食うだけになる。
+    func discard(_ archive: URL) {
+        try? fileManager.removeItem(at: archive)
+    }
+
+    /// 前回までの起動で消しきれなかった ZIP と作業用ファイルを消す。
+    ///
+    /// - Parameter date: これより前に作られたものだけを消す。起動後に始めた書き出しは残す。
+    static func removeLeftovers(
+        createdBefore date: Date,
+        in directory: URL = FileManager.default.temporaryDirectory
+    ) {
+        let fileManager = FileManager.default
+        let files = (try? fileManager.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: [.creationDateKey]
+        )) ?? []
+        let prefixes = [temporaryNamePrefix, ZipArchive.temporaryNamePrefix]
+
+        for file in files where prefixes.contains(where: file.lastPathComponent.hasPrefix) {
+            guard let createdAt = try? file.resourceValues(forKeys: [.creationDateKey]).creationDate,
+                  createdAt < date else { continue }
+            try? fileManager.removeItem(at: file)
+        }
     }
 
     /// ZIP にまとめる前のディレクトリを作る。中身の検証はここを見る。
@@ -64,7 +91,7 @@ struct ExportDataUseCase: Sendable {
         // 作業用ディレクトリで組み立て、成功したときだけ最終位置へ移す。
         // 途中で失敗しても壊れた ZIP を残さない。
         let workspace = fileManager.temporaryDirectory
-            .appendingPathComponent("CookoryExport-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("\(Self.temporaryNamePrefix)\(UUID().uuidString)", isDirectory: true)
         let payload = workspace.appendingPathComponent("CookoryExport", isDirectory: true)
         let imagesDirectory = payload.appendingPathComponent("images", isDirectory: true)
 

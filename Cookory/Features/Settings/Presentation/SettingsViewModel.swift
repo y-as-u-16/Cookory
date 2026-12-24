@@ -13,10 +13,23 @@ final class SettingsViewModel {
 
     private(set) var exportState: ExportState = .idle
 
+    /// 閉じた書き出しの後始末。
+    private(set) var cleanup: Task<Void, Never>?
+
+    /// 共有シートを閉じたあとも、AirDrop などの送信が続くことがある。
+    /// 完了を知る手段が無いため、すぐには消さずに待つ。
+    static let defaultCleanupDelay: Duration = .seconds(600)
+
     private let exportData: ExportDataUseCase
     private let bundle: Bundle
+    private let cleanupDelay: Duration
 
-    init(exportData: ExportDataUseCase, bundle: Bundle = .main) {
+    init(
+        exportData: ExportDataUseCase,
+        bundle: Bundle = .main,
+        cleanupDelay: Duration = SettingsViewModel.defaultCleanupDelay
+    ) {
+        self.cleanupDelay = cleanupDelay
         self.exportData = exportData
         self.bundle = bundle
     }
@@ -64,6 +77,14 @@ final class SettingsViewModel {
     }
 
     func dismissExport() {
+        let archive = exportedFile
         exportState = .idle
+        guard let archive else { return }
+
+        // self を持たせない。設定画面を離れても後始末は最後まで行う。
+        cleanup = Task { [exportData, cleanupDelay] in
+            try? await Task.sleep(for: cleanupDelay)
+            exportData.discard(archive)
+        }
     }
 }

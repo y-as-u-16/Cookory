@@ -6,14 +6,16 @@ import Testing
 struct SettingsViewModelTests {
     private func make(
         meals: InMemoryMealRecordRepository = InMemoryMealRecordRepository(),
-        storage: InMemoryImageStorage = InMemoryImageStorage()
+        storage: InMemoryImageStorage = InMemoryImageStorage(),
+        cleanupDelay: Duration = SettingsViewModel.defaultCleanupDelay
     ) -> SettingsViewModel {
         SettingsViewModel(
             exportData: ExportDataUseCase(
                 mealRepository: meals,
                 dishRepository: InMemoryDishRepository(),
                 imageStorage: storage
-            )
+            ),
+            cleanupDelay: cleanupDelay
         )
     }
 
@@ -73,6 +75,44 @@ struct SettingsViewModelTests {
 
         #expect(viewModel.exportState == .idle)
         #expect(viewModel.exportedFile == nil)
+    }
+
+    @Test func 閉じた書き出しのZIPは後で消える() async throws {
+        let viewModel = make(cleanupDelay: .zero)
+        await viewModel.export()
+        let url = try #require(viewModel.exportedFile)
+
+        viewModel.dismissExport()
+        await viewModel.cleanup?.value
+
+        #expect(!FileManager.default.fileExists(atPath: url.path))
+    }
+
+    /// 共有シートを閉じたあとも、送信が続いていることがある。
+    @Test func 閉じた直後はまだZIPを消さない() async throws {
+        let viewModel = make()
+        await viewModel.export()
+        let url = try #require(viewModel.exportedFile)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        viewModel.dismissExport()
+        await Task.yield()
+
+        #expect(FileManager.default.fileExists(atPath: url.path))
+        viewModel.cleanup?.cancel()
+    }
+
+    /// 前の ZIP の後始末が、次に書き出した ZIP まで消してはならない。
+    @Test func 続けて書き出しても開いているZIPは消えない() async throws {
+        let viewModel = make(cleanupDelay: .zero)
+        await viewModel.export()
+        viewModel.dismissExport()
+        let cleanup = viewModel.cleanup
+        await viewModel.export()
+        await cleanup?.value
+
+        let url = try #require(viewModel.exportedFile)
+        #expect(FileManager.default.fileExists(atPath: url.path))
     }
 
     /// バージョンはビルド設定から取る。直書きすると更新のたびに直し忘れる。
