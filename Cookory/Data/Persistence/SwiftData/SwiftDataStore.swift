@@ -43,8 +43,8 @@ actor SwiftDataStore {
 
     /// perform と同じだが、変更を確定させる。
     ///
-    /// 失敗したら Context ごと捨てる。残しておくと、失敗したはずの変更が次の保存で
-    /// 一緒に書き込まれる。rollback() では、更新した値がメモリに残って読み出される。
+    /// 失敗した変更は、捨てた Context からも書き込まれうるので rollback() で消す。
+    /// それでも更新した値はメモリに残って読み出されるため、Context も作り直す。
     func performAndSave<T: Sendable>(_ work: (ModelContext) throws -> T) throws -> T {
         let context = currentContext
         do {
@@ -53,9 +53,17 @@ actor SwiftDataStore {
             try context.save()
             return result
         } catch {
-            renewedContext = ModelContext(modelContainer)
+            context.rollback()
+            renewedContext = makeContext()
             throw error
         }
+    }
+
+    /// 自分で作った Context は自動保存がオンで始まる。@ModelActor が作るものに揃えて切る。
+    private func makeContext() -> ModelContext {
+        let context = ModelContext(modelContainer)
+        context.autosaveEnabled = false
+        return context
     }
 }
 

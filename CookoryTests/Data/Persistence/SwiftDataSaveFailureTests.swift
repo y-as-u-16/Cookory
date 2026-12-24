@@ -40,6 +40,27 @@ struct SwiftDataSaveFailureTests {
         #expect(try await database.reopenedMeals().first { $0.id == meal.id }?.note == "元のメモ")
     }
 
+    @Test func 続けて失敗しても捨てたContextに変更が残らず自動保存もされない() async throws {
+        let database = try FailingDatabase()
+        defer { database.remove() }
+        var contexts: [ModelContext] = []
+
+        try database.reject(.insert, on: "ZMEALRECORDMODEL")
+        for _ in 1...3 {
+            await #expect(throws: (any Error).self) {
+                try await database.store.performAndSave { context in
+                    contexts.append(context)
+                    context.insert(MealRecordModel(from: MealRecord(occurredAt: Date())))
+                }
+            }
+        }
+        try database.acceptAll()
+
+        #expect(contexts.count == 3)
+        #expect(contexts.allSatisfy { !$0.autosaveEnabled })
+        #expect(contexts.allSatisfy { !$0.hasChanges })
+    }
+
     @Test func 途中で投げた変更も次の保存に残らない() async throws {
         let store = try SwiftDataStore.makeInMemory()
         let abandoned = MealRecord(occurredAt: Date())
