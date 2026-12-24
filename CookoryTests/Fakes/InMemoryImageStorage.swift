@@ -62,7 +62,10 @@ final class InMemoryImageStorage: ImageStorage {
 
     func storedIDs(createdBefore date: Date) async throws -> [UUID] {
         try throwIfNeeded()
-        return originals.keys.filter { createdDates[$0].map { $0 < date } ?? false }
+        return createdDates
+            .filter { originals[$0.key] != nil && $0.value < date }
+            .sorted { $0.value < $1.value }
+            .map(\.key)
     }
 
     // MARK: - Test helpers

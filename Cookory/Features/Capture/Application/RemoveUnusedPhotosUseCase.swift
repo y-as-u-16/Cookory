@@ -22,7 +22,7 @@ struct RemoveUnusedPhotosUseCase: Sendable {
 
         let referencedIDs = try await photoReferenceQuery.referencedPhotoIDs()
         // 1 件も参照が無いのは、データベースのほうが失われた場合もあり得る。
-        // 写真だけでも残っているなら、すべて消すより残すほうを選ぶ。
+        // 新しく記録するまでは、残った写真に手を付けない。
         guard !referencedIDs.isEmpty else { return }
 
         for id in storedIDs where !referencedIDs.contains(id) {

@@ -68,8 +68,8 @@ final class AppEnvironment {
         }
     }
 
-    /// 使用中の写真を守るのは launchedAt の条件。端末の時計が戻されても保存中の写真と
-    /// 重ならないよう、記録を始められる前に 1 度だけ行う（start は再び呼ばれ得る）。
+    /// 保存中の写真は launchedAt の条件で守られる。端末の時計が戻された場合にも
+    /// 備えて、起動直後の 1 度だけにする（start は再び呼ばれ得る）。
     private func removeUnusedPhotosOnce(in container: DependencyContainer) async {
         guard !hasRemovedUnusedPhotos else { return }
         hasRemovedUnusedPhotos = true
