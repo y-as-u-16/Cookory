@@ -139,8 +139,12 @@ struct MealDetailView: View {
                     .submitLabel(.done)
                     .focused($isAddingDish)
                     .onSubmit { Task { await viewModel.addDish() } }
-                Button(String(localized: L10n.mealDetailAdd)) {
+                Button {
                     Task { await viewModel.addDish() }
+                } label: {
+                    Text(L10n.mealDetailAdd)
+                        .frame(minWidth: 44, maxHeight: .infinity)
+                        .contentShape(Rectangle())
                 }
                 // 既定のスタイルは行全体を押せる範囲にしてしまう。
                 .buttonStyle(.borderless)
