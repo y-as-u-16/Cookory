@@ -81,6 +81,7 @@ struct RecipePhotoStrip: View {
                         .foregroundStyle(.secondary)
                 }
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(Text(L10n.recipePhotoAdd))
     }
 

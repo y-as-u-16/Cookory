@@ -8,6 +8,7 @@ struct MealDetailView: View {
     @State private var viewModel: MealDetailViewModel
     @State private var isConfirmingDelete = false
     @FocusState private var isEditingText: Bool
+    @FocusState private var isAddingDish: Bool
 
     private let onSelectDish: (UUID) -> Void
     private let onDeleted: () -> Void
@@ -32,9 +33,12 @@ struct MealDetailView: View {
         .task { await viewModel.load() }
         .toolbar {
             // 複数行入力では改行が入力になる。閉じる手段がないと入力が詰まる。
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button(String(localized: L10n.commonDone)) { isEditingText = false }
+            // 追加欄は確定キーで閉じられる。ここで出すと「追加」に重なって押せない。
+            if !isAddingDish {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(String(localized: L10n.commonDone)) { isEditingText = false }
+                }
             }
         }
         .alert(
@@ -101,6 +105,7 @@ struct MealDetailView: View {
                         get: { viewModel.dishName(for: entry.dish.id) },
                         set: { viewModel.setDishName($0, for: entry.dish.id) }
                     ),
+                    nameMessage: viewModel.dishNameMessage(for: entry.dish.id),
                     isEditingText: $isEditingText,
                     onToggle: {
                         Task { await viewModel.toggleExpansion(dishID: entry.dish.id) }
@@ -132,12 +137,17 @@ struct MealDetailView: View {
             HStack {
                 TextField(String(localized: L10n.mealDetailAddDish), text: $viewModel.dishNameDraft)
                     .submitLabel(.done)
-                    .focused($isEditingText)
+                    .focused($isAddingDish)
                     .onSubmit { Task { await viewModel.addDish() } }
                 Button(String(localized: L10n.mealDetailAdd)) {
                     Task { await viewModel.addDish() }
                 }
+                // 既定のスタイルは行全体を押せる範囲にしてしまう。
+                .buttonStyle(.borderless)
                 .disabled(!viewModel.canAddDish)
+            }
+            if let message = viewModel.addDishMessage {
+                InlineErrorView(message: message)
             }
         } header: {
             Text(L10n.mealDetailDishesSection)
@@ -160,6 +170,7 @@ struct MealDetailView: View {
         Section {
             Button {
                 isEditingText = false
+                isAddingDish = false
                 Task { await viewModel.saveAll() }
             } label: {
                 // 高さは行に任せる。数値で合わせると Dynamic Type や

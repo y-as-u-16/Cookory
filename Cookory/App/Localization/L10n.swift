@@ -194,6 +194,11 @@ enum L10n {
     static var errorImageStorage: LocalizedStringResource { t("error.imageStorage") }
     static var errorInvalidLink: LocalizedStringResource { t("error.invalidLink") }
     static var errorDishNameRequired: LocalizedStringResource { t("error.dishNameRequired") }
+    static func errorDishNameTooLong(_ limit: Int) -> LocalizedStringResource {
+        t("error.dishNameTooLong \(limit)")
+    }
+    static var errorDishNameDuplicate: LocalizedStringResource { t("error.dishNameDuplicate") }
+    static var errorDishAlreadyAdded: LocalizedStringResource { t("error.dishAlreadyAdded") }
     static var errorNoPhoto: LocalizedStringResource { t("error.noPhoto") }
     static var errorNotFound: LocalizedStringResource { t("error.notFound") }
     static var errorExport: LocalizedStringResource { t("error.export") }

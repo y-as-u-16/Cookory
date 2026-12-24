@@ -101,6 +101,34 @@ struct AssignDishToMealUseCaseTests {
         #expect(log.cookedAt == occurredAt)
     }
 
+    /// 1 回の食卓で同じ料理を 2 件にすると、作った回数が実際より増える。
+    @Test func 同じ記録に同じ料理は2回追加できない() async throws {
+        let (useCase, meals, dishes) = make()
+        let meal = MealRecord(occurredAt: Date())
+        try await meals.save(meal)
+        let first = try await useCase.execute(mealRecordID: meal.id, dishName: try name("唐揚げ"))
+
+        await #expect(throws: DomainError.dishAlreadyInMeal) {
+            try await useCase.execute(mealRecordID: meal.id, dishName: try self.name("唐揚げ"))
+        }
+
+        #expect(await dishes.logCount == 1)
+        #expect(try await meals.find(id: meal.id)?.dishLogIDs == [first.id])
+    }
+
+    @Test func 外した料理はもう一度追加できる() async throws {
+        let (useCase, meals, dishes) = make()
+        let meal = MealRecord(occurredAt: Date())
+        try await meals.save(meal)
+        let first = try await useCase.execute(mealRecordID: meal.id, dishName: try name("唐揚げ"))
+        try await RemoveDishFromMealUseCase(mealRepository: meals, dishRepository: dishes)
+            .execute(mealRecordID: meal.id, dishLogID: first.id)
+
+        try await useCase.execute(mealRecordID: meal.id, dishName: try name("唐揚げ"))
+
+        #expect(await dishes.logCount == 1)
+    }
+
     @Test func 存在しない記録に紐づけると失敗する() async throws {
         let (useCase, _, dishes) = make()
         let missingID = UUID()

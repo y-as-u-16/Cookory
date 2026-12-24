@@ -11,6 +11,12 @@ enum DomainError: Error, Equatable, Sendable {
     /// 入力が Domain の制約を満たさない。
     case invalidInput(reason: String)
 
+    /// 同じ記録に同じ料理が既に付いている。
+    case dishAlreadyInMeal
+
+    /// 別の料理が同じ名前を使っている。
+    case duplicateDishName
+
     /// 永続化層の失敗。原因の詳細は Data 層でログに残し、ここには残さない。
     case persistenceFailed
 

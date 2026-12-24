@@ -162,11 +162,15 @@ struct MealDetailDraftTests {
         #expect(try await dishes.findRecipe(dishID: entry.dish.id) == nil)
     }
 
-    /// 同じ料理を 2 回付けた記録では、片方を外しても料理は画面に残る。
+    /// 以前の版で同じ料理を 2 件付けた記録では、片方を外しても料理は画面に残る。
     @Test func 同じ料理がまだ残っていれば書きかけを捨てない() async throws {
         let (viewModel, _) = try await makeLoaded()
-        _ = try await addDish("soup", to: viewModel)
         let entry = try await addDish("soup", to: viewModel)
+        try await dishes.save(DishLog(
+            dishID: entry.dish.id, mealRecordID: entry.log.mealRecordID, cookedAt: entry.log.cookedAt
+        ))
+        await viewModel.load()
+        try #require(viewModel.detail?.dishes.count == 2)
         viewModel.setDishName("stew", for: entry.dish.id)
         viewModel.recipeDraft(for: entry.dish.id).steps = "書きかけ"
 

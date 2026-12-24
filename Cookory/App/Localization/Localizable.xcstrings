@@ -1345,6 +1345,54 @@
         }
       }
     },
+    "error.dishNameTooLong %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "料理名は%lld文字までです。短くしてください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dish names can be up to %lld characters. Please shorten it."
+          }
+        }
+      }
+    },
+    "error.dishNameDuplicate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ名前の料理がすでにあります。別の名前にしてください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another dish already has this name. Please use a different one."
+          }
+        }
+      }
+    },
+    "error.dishAlreadyAdded": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この料理はすでに追加されています。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This dish is already added."
+          }
+        }
+      }
+    },
     "error.noPhoto": {
       "localizations": {
         "ja": {

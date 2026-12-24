@@ -12,6 +12,7 @@ struct AssignDishToMealUseCase: Sendable {
 
     /// - Returns: 作成された調理履歴。
     /// - Throws: 対象の食事記録が無ければ ``DomainError/notFound(id:)``。
+    ///   同じ料理が既に付いていれば ``DomainError/dishAlreadyInMeal``。
     @discardableResult
     func execute(
         mealRecordID: UUID,
@@ -28,6 +29,11 @@ struct AssignDishToMealUseCase: Sendable {
         // Cookbook に「唐揚げ」が何件も並び、アプリの中核価値が壊れる。
         let dish: Dish
         if let existing = try await dishRepository.find(name: dishName) {
+            // 1 回の食卓で同じ料理を 2 件にすると、作った回数が実際より増える。
+            let logs = try await dishRepository.fetchLogs(mealRecordID: mealRecordID)
+            guard !logs.contains(where: { $0.dishID == existing.id }) else {
+                throw DomainError.dishAlreadyInMeal
+            }
             dish = existing
         } else {
             dish = Dish(name: dishName, createdAt: now)

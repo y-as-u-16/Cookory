@@ -9,6 +9,7 @@ struct MealDishRowView: View {
     let isExpanded: Bool
     @Bindable var draft: DishRecipeDraft
     @Binding var name: String
+    let nameMessage: LocalizedStringResource?
     @FocusState.Binding var isEditingText: Bool
 
     let onToggle: () -> Void
@@ -30,8 +31,11 @@ struct MealDishRowView: View {
                     // 打ち間違えた名前をここで直せるようにする。図鑑や過去の
                     // 記録に出る名前もまとめて変わる。
                     RecipeFieldCard(label: L10n.mealDetailDishName) {
-                        TextField("", text: $name)
-                            .focused($isEditingText)
+                        VStack(alignment: .leading, spacing: 8) {
+                            TextField("", text: $name)
+                                .focused($isEditingText)
+                            if let nameMessage { InlineErrorView(message: nameMessage) }
+                        }
                     }
 
                     RecipeFieldCard(
@@ -144,6 +148,9 @@ struct MealDishRowView: View {
                         Link(destination: link.url) {
                             Label(link.displayName, systemImage: "link").lineLimit(1)
                         }
+                        // 既定のスタイルは List の行全体を押せる範囲にしてしまい、
+                        // 空いている所を押しただけで Safari が開く。
+                        .buttonStyle(.borderless)
                         Spacer()
                         Button {
                             onRemoveLink(link.id)
@@ -173,6 +180,7 @@ struct MealDishRowView: View {
                 Divider()
 
                 Button(String(localized: L10n.recipeAddLink), action: onAddLink)
+                    .buttonStyle(.borderless)
                     .disabled(!draft.canAddLink)
                     .padding(.vertical, 10)
             }

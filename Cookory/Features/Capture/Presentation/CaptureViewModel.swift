@@ -57,10 +57,10 @@ final class CaptureViewModel {
         switch domainError {
         case .imageStorageFailed:
             return L10n.errorImageStorage
-        case .persistenceFailed:
+        case .persistenceFailed, .dishAlreadyInMeal, .duplicateDishName:
             return L10n.errorSave
-        case .invalidInput(let reason):
-            return LocalizedStringResource(stringLiteral: reason)
+        case .invalidInput:
+            return L10n.errorNoPhoto
         case .notFound:
             return L10n.errorNotFound
         }
