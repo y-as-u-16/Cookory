@@ -54,10 +54,10 @@ struct AppEnvironmentTests {
         #expect(try await !container.imageStorage.load(id: photoID).isEmpty)
     }
 
-    /// iPad でウィンドウを増やすと start がもう一度呼ばれる。そのとき別の
-    /// ウィンドウで保存中の写真を消さない。
+    /// 画面が作り直されると start がもう一度呼ばれる。保存中の写真を消さない。
     @Test func 二度目のstartでは写真を片付けない() async throws {
         let container = try DependencyContainer.inMemory()
+        try await container.createMealRecord.execute(images: [makeJPEG()], occurredAt: Date())
         let environment = AppEnvironment(launchedAt: Date().addingTimeInterval(60))
         await environment.start { container }
         let saving = try await container.imageStorage.save(makeJPEG())
@@ -65,6 +65,42 @@ struct AppEnvironmentTests {
         await environment.start { container }
 
         #expect(try await !container.imageStorage.load(id: saving.id).isEmpty)
+    }
+
+    /// 起動後に保存された写真は、記録に載る途中かもしれない。
+    @Test func 起動時刻より後に保存された写真は片付けない() async throws {
+        let container = try DependencyContainer.inMemory()
+        let environment = AppEnvironment(launchedAt: Date().addingTimeInterval(-60))
+        try await container.createMealRecord.execute(images: [makeJPEG()], occurredAt: Date())
+        let saving = try await container.imageStorage.save(makeJPEG())
+
+        await environment.start { container }
+
+        #expect(try await !container.imageStorage.load(id: saving.id).isEmpty)
+    }
+
+    /// 片付けは後回しにできる。失敗を理由にアプリを使えなくしない。
+    @Test func 写真の片付けに失敗しても起動する() async throws {
+        let base = try DependencyContainer.inMemory()
+        _ = try await base.imageStorage.save(makeJPEG())
+        let container = DependencyContainer(
+            mealRepository: base.mealRepository, dishRepository: base.dishRepository,
+            imageStorage: base.imageStorage, calendarMealQuery: base.calendarMealQuery,
+            cookbookQuery: base.cookbookQuery, searchQuery: base.searchQuery,
+            photoReferenceQuery: FailingPhotoReferenceQuery()
+        )
+        let environment = AppEnvironment(launchedAt: Date().addingTimeInterval(1))
+
+        await environment.start { container }
+
+        guard case .ready = environment.state else {
+            Issue.record("ready になっていません")
+            return
+        }
+    }
+
+    private struct FailingPhotoReferenceQuery: PhotoReferenceQuery {
+        func referencedPhotoIDs() async throws -> Set<UUID> { throw DomainError.persistenceFailed }
     }
 
     private func makeJPEG() -> Data {

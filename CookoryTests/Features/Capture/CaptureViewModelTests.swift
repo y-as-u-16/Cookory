@@ -135,6 +135,9 @@ struct CaptureViewModelTests {
         await viewModel.retry()
         #expect(viewModel.savedRecord != nil)
         #expect(repository.count == 1)
+
+        await viewModel.retry()
+        #expect(repository.count == 1)
     }
 
     /// 選び直すと決めた写真が、あとから保存されない。
@@ -150,16 +153,6 @@ struct CaptureViewModelTests {
 
         #expect(viewModel.state == .idle)
         #expect(storage.savedCount == 0)
-    }
-
-    @Test func 保存できたあとにやり直しても増えない() async {
-        let repository = InMemoryMealRecordRepository()
-        let viewModel = makeViewModel(repository: repository)
-        await viewModel.save(images: [image])
-
-        await viewModel.retry()
-
-        #expect(repository.count == 1)
     }
 }
 
@@ -202,8 +195,9 @@ struct CaptureDayTests {
 
     /// 時刻は今のものを使う。同じ日に続けて記録しても、記録した順に並ぶ。
     @Test func 過去の日を選ぶとその日の記録になる() async throws {
-        let saved = await savedDate(day: try date(12, 8), now: try date(12, 24, 19, 30))
-        #expect(saved == (try date(12, 8, 19, 30)))
+        let now = try date(12, 24, 19, 30).addingTimeInterval(45)
+        let saved = await savedDate(day: try date(12, 8), now: now)
+        #expect(saved == (try date(12, 8, 19, 30).addingTimeInterval(45)))
     }
 
     /// まだ来ていない日に料理はできない。

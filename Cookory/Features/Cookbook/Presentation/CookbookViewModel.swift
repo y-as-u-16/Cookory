@@ -47,6 +47,7 @@ final class CookbookViewModel {
         generation += 1
         let current = generation
         isReloading = true
+        isLoadingMore = false
 
         do {
             let loaded = try await query.items(sort: sort, limit: limit, offset: 0)
@@ -63,10 +64,9 @@ final class CookbookViewModel {
     }
 
     func loadMore() async {
-        guard hasMore, !isLoading else { return }
+        guard hasMore, !isLoading, errorMessage == nil else { return }
         let current = generation
         isLoadingMore = true
-        defer { isLoadingMore = false }
 
         do {
             let next = try await query.items(
@@ -79,6 +79,7 @@ final class CookbookViewModel {
             guard current == generation else { return }
             errorMessage = L10n.errorLoad
         }
+        isLoadingMore = false
     }
 
     func changeSort(to newSort: CookbookSort) async {

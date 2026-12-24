@@ -21,6 +21,10 @@ struct RemoveUnusedPhotosUseCase: Sendable {
         guard !storedIDs.isEmpty else { return }
 
         let referencedIDs = try await photoReferenceQuery.referencedPhotoIDs()
+        // 1 件も参照が無いのは、データベースのほうが失われた場合もあり得る。
+        // 写真だけでも残っているなら、すべて消すより残すほうを選ぶ。
+        guard !referencedIDs.isEmpty else { return }
+
         for id in storedIDs where !referencedIDs.contains(id) {
             // 1 件の失敗で残りを諦めない。消せなかった分は次の起動で試す。
             try? await imageStorage.delete(id: id)

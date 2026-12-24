@@ -175,11 +175,67 @@ struct CookbookViewModelTests {
 
         query.setGate(nil)
         await viewModel.reload()
+        #expect(!viewModel.isLoading)
         await gate.open()
         await more.value
 
         #expect(viewModel.items == Array(all.prefix(50)))
         #expect(viewModel.hasMore)
         #expect(!viewModel.isLoading)
+    }
+
+    /// 続きだけが読めても、エラー表示の下に途中からの一覧が隠れる。
+    @Test func 読み込みに失敗したら続きを読みに行かない() async throws {
+        let query = StubCookbookQuery(items: try items(128))
+        query.setError(.persistenceFailed)
+        let viewModel = CookbookViewModel(query: query)
+        await viewModel.load()
+
+        query.setError(nil)
+        await viewModel.loadMore()
+        #expect(viewModel.items.isEmpty)
+
+        await viewModel.reload()
+        #expect(viewModel.items.count == CookbookViewModel.pageSize)
+        #expect(viewModel.errorMessage == nil)
+    }
+
+    /// 並べ替えの直後に、前の並びの結果やエラーが遅れて届いても上書きしない。
+    @Test(arguments: [nil, DomainError.persistenceFailed])
+    func 並べ替えたら前の読み込みの結果は捨てる(lateError: DomainError?) async throws {
+        let query = StubCookbookQuery(items: [try item("Z", count: 1), try item("A", count: 5)])
+        let viewModel = CookbookViewModel(query: query)
+        let gate = AsyncGate()
+        query.setGate(gate)
+        let old = Task { await viewModel.load() }
+        while !query.isWaiting { await Task.yield() }
+
+        query.setGate(nil)
+        await viewModel.changeSort(to: .mostCooked)
+        query.setItems([])
+        query.setError(lateError)
+        await gate.open()
+        await old.value
+
+        #expect(viewModel.items.map(\.dish.name.value) == ["A", "Z"])
+        #expect(viewModel.errorMessage == nil)
+    }
+
+    @Test func 取り直したあとに届いた続きのエラーは出さない() async throws {
+        let query = StubCookbookQuery(items: try items(128))
+        let viewModel = CookbookViewModel(query: query)
+        await viewModel.load()
+        let gate = AsyncGate()
+        query.setGate(gate)
+        let more = Task { await viewModel.loadMore() }
+        while !query.isWaiting { await Task.yield() }
+
+        query.setGate(nil)
+        await viewModel.reload()
+        query.setError(.persistenceFailed)
+        await gate.open()
+        await more.value
+
+        #expect(viewModel.errorMessage == nil)
     }
 }

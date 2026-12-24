@@ -9,6 +9,7 @@ final class InMemoryImageStorage: ImageStorage {
     private var createdDates: [UUID: Date] = [:]
 
     var errorToThrow: DomainError?
+    private var undeletableIDs: Set<UUID> = []
 
     /// 設定されている間、save はここで待たされる。
     private var gate: AsyncGate?
@@ -54,6 +55,7 @@ final class InMemoryImageStorage: ImageStorage {
 
     func delete(id: UUID) async throws {
         try throwIfNeeded()
+        if undeletableIDs.contains(id) { throw DomainError.imageStorageFailed }
         originals.removeValue(forKey: id)
         thumbnails.removeValue(forKey: id)
     }
@@ -71,6 +73,11 @@ final class InMemoryImageStorage: ImageStorage {
 
     func setError(_ error: DomainError?) {
         errorToThrow = error
+    }
+
+    /// 指定した画像の削除だけを失敗させる。
+    func rejectDeletion(of id: UUID) {
+        undeletableIDs.insert(id)
     }
 
     private func throwIfNeeded() throws {

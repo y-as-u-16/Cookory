@@ -65,6 +65,16 @@ struct CookingSummaryTests {
         #expect(summary.daysCookedThisWeek == 1)
     }
 
+    /// 今日を含めて 7 日。同じ曜日が 2 度入らない。
+    @Test func 七日前の記録は週に含めない() {
+        let summary = CookingSummary.make(
+            weekMeals: [MealRecord(occurredAt: daysAgo(6)), MealRecord(occurredAt: daysAgo(7))],
+            totalRecords: 2, distinctDishes: 1, now: now, calendar: tokyo
+        )
+
+        #expect(summary.daysCookedThisWeek == 1)
+    }
+
     @Test func 週の日数は7を超えない() {
         let meals = (0..<7).map { MealRecord(occurredAt: daysAgo($0)) }
 

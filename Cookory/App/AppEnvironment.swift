@@ -68,8 +68,8 @@ final class AppEnvironment {
         }
     }
 
-    /// 画面を出す前に済ませる。記録を始められる前なので、保存と重ならない。
-    /// start は iPad でウィンドウを増やすたびに呼ばれるため、2 度目からは何もしない。
+    /// 使用中の写真を守るのは launchedAt の条件。端末の時計が戻されても保存中の写真と
+    /// 重ならないよう、記録を始められる前に 1 度だけ行う（start は再び呼ばれ得る）。
     private func removeUnusedPhotosOnce(in container: DependencyContainer) async {
         guard !hasRemovedUnusedPhotos else { return }
         hasRemovedUnusedPhotos = true
