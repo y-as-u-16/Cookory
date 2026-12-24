@@ -22,7 +22,7 @@ struct ExportDataUseCaseTests {
     /// ZIP にまとめる前のディレクトリを検証する。iOS では Process が使えず
     /// テスト内で展開できないため、中身は payload を直接見る。
     private func payload(of useCase: ExportDataUseCase) async throws -> URL {
-        try await useCase.buildPayload()
+        try await useCase.buildPayload().directory
     }
 
     private func decode<T: Decodable>(_ type: T.Type, at url: URL) throws -> T {
@@ -35,7 +35,7 @@ struct ExportDataUseCaseTests {
         let (useCase, meals, _, _) = make()
         try await meals.save(MealRecord(occurredAt: Date()))
 
-        let archive = try await useCase.execute()
+        let archive = try await useCase.execute().archive
 
         #expect(FileManager.default.fileExists(atPath: archive.path))
         #expect(archive.pathExtension == "zip")
@@ -94,7 +94,7 @@ struct ExportDataUseCaseTests {
             ExportManifest.self, at: root.appendingPathComponent("manifest.json")
         )
 
-        #expect(manifest.schemaVersion == ExportDataUseCase.schemaVersion)
+        #expect(manifest.schemaVersion == 2)
     }
 
     @Test func 画像が全て含まれる() async throws {
@@ -179,6 +179,93 @@ struct ExportDataUseCaseTests {
         )
 
         #expect(exported.count == 1)
+    }
+
+    // MARK: - レシピ (#90)
+
+    @Test func レシピの文章とリンクとスクリーンショットが入る() async throws {
+        let (useCase, meals, dishes, storage) = make()
+        let mealPhoto = try await storage.save(Data("meal".utf8))
+        try await meals.save(MealRecord(occurredAt: Date()).addingPhoto(mealPhoto.id))
+        let dish = Dish(name: try name("唐揚げ"))
+        try await dishes.save(dish)
+        let screenshot = try await storage.save(Data("screenshot".utf8))
+        let link = try #require(RecipeLink(rawURL: "https://example.com/karaage", title: "参考動画"))
+        try await dishes.save(Recipe(
+            dishID: dish.id, ingredients: "鶏もも肉", steps: "1. 揚げる",
+            links: [link], photoIDs: [screenshot.id]
+        ))
+
+        let root = try await payload(of: useCase)
+
+        let recipes = try decode(
+            [ExportedRecipe].self, at: root.appendingPathComponent("recipes.json")
+        )
+        let recipe = try #require(recipes.first)
+        #expect(recipes.count == 1)
+        #expect(recipe.dishID == dish.id)
+        #expect(recipe.ingredients == "鶏もも肉")
+        #expect(recipe.steps == "1. 揚げる")
+        #expect(recipe.links.map(\.url.absoluteString) == ["https://example.com/karaage"])
+        #expect(recipe.links.map(\.title) == ["参考動画"])
+        #expect(recipe.photoIDs == [screenshot.id])
+        #expect(
+            try Data(contentsOf: root.appendingPathComponent("images/\(screenshot.id).jpg"))
+                == Data("screenshot".utf8)
+        )
+
+        let manifest = try decode(
+            ExportManifest.self, at: root.appendingPathComponent("manifest.json")
+        )
+        #expect(manifest.recipeCount == 1)
+        #expect(manifest.photoCount == 2)
+        #expect(manifest.failedPhotoCount == 0)
+    }
+
+    @Test func レシピの無い料理が混ざっても残りのレシピは入る() async throws {
+        let (useCase, _, dishes, _) = make()
+        let all = try ["a", "b", "c"].map { Dish(name: try name($0)) }
+        for dish in all { try await dishes.save(dish) }
+        try await dishes.save(Recipe(dishID: all[0].id, steps: "1"))
+        try await dishes.save(Recipe(dishID: all[2].id, steps: "3"))
+
+        let root = try await payload(of: useCase)
+        let recipes = try decode(
+            [ExportedRecipe].self, at: root.appendingPathComponent("recipes.json")
+        )
+
+        #expect(Set(recipes.map(\.dishID)) == [all[0].id, all[2].id])
+    }
+
+    // MARK: - 読めない写真 (#109)
+
+    @Test func 中身が空の画像も読めない写真として数える() async throws {
+        let (useCase, meals, _, storage) = make()
+        let empty = try await storage.save(Data())
+        try await meals.save(MealRecord(occurredAt: Date()).addingPhoto(empty.id))
+
+        #expect(try await useCase.execute().failedPhotoCount == 1)
+    }
+
+    @Test func 読めない写真とスクリーンショットの枚数が結果に入る() async throws {
+        let (useCase, meals, dishes, storage) = make()
+        let readable = try await storage.save(Data("photo".utf8))
+        try await meals.save(
+            MealRecord(occurredAt: Date()).addingPhoto(readable.id).addingPhoto(UUID())
+        )
+        let dish = Dish(name: try name("唐揚げ"))
+        try await dishes.save(dish)
+        try await dishes.save(Recipe(dishID: dish.id, steps: "揚げる", photoIDs: [UUID()]))
+
+        let result = try await useCase.execute()
+        let root = try await payload(of: useCase)
+        let manifest = try decode(
+            ExportManifest.self, at: root.appendingPathComponent("manifest.json")
+        )
+
+        #expect(result.failedPhotoCount == 2)
+        #expect(manifest.failedPhotoCount == 2)
+        #expect(manifest.photoCount == 1)
     }
 }
 

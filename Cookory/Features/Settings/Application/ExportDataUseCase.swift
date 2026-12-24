@@ -1,5 +1,14 @@
 import Foundation
 
+/// 書き出しの結果。
+struct ExportResult: Equatable, Sendable {
+    /// 生成された ZIP。共有シートへ渡す。
+    let archive: URL
+
+    /// 読み出せず ZIP に入らなかった画像の枚数。
+    let failedPhotoCount: Int
+}
+
 /// 全データを ZIP に書き出す。
 ///
 /// クラウド同期が無い段階では、端末の紛失でデータが失われる。
@@ -9,7 +18,10 @@ struct ExportDataUseCase: Sendable {
     static let pageSize = 100
 
     /// 書き出し形式のバージョン。将来インポートを作るとき形式を判別するために使う。
-    static let schemaVersion = 1
+    ///
+    /// - 1: 食事・料理・調理履歴・食事の写真
+    /// - 2: recipes.json とレシピのスクリーンショット、manifest の recipeCount を追加
+    static let schemaVersion = 2
 
     private let mealRepository: MealRecordRepository
     private let dishRepository: DishRepository
@@ -29,27 +41,26 @@ struct ExportDataUseCase: Sendable {
     }
 
     /// - Parameter progress: 0.0〜1.0。段階ごとに呼ばれる。
-    /// - Returns: 生成された ZIP の URL。共有シートへ渡す。
     func execute(
         progress: @Sendable (Double) -> Void = { _ in }
-    ) async throws -> URL {
+    ) async throws -> ExportResult {
         let payload = try await buildPayload(progress: progress)
-        defer { try? fileManager.removeItem(at: payload.deletingLastPathComponent()) }
+        defer { try? fileManager.removeItem(at: payload.directory.deletingLastPathComponent()) }
 
-        let archive = try ZipArchive.create(from: payload, fileManager: fileManager)
+        let archive = try ZipArchive.create(from: payload.directory, fileManager: fileManager)
         progress(1.0)
 
         let destination = fileManager.temporaryDirectory
             .appendingPathComponent("CookoryExport-\(UUID().uuidString).zip")
         try? fileManager.removeItem(at: destination)
         try fileManager.moveItem(at: archive, to: destination)
-        return destination
+        return ExportResult(archive: destination, failedPhotoCount: payload.failedPhotoCount)
     }
 
     /// ZIP にまとめる前のディレクトリを作る。中身の検証はここを見る。
     func buildPayload(
         progress: @Sendable (Double) -> Void = { _ in }
-    ) async throws -> URL {
+    ) async throws -> (directory: URL, failedPhotoCount: Int) {
         // 作業用ディレクトリで組み立て、成功したときだけ最終位置へ移す。
         // 途中で失敗しても壊れた ZIP を残さない。
         let workspace = fileManager.temporaryDirectory
@@ -62,30 +73,37 @@ struct ExportDataUseCase: Sendable {
         let meals = try await writeMeals(to: payload, imagesDirectory: imagesDirectory, progress: progress)
         progress(0.7)
 
-        let dishCounts = try await writeDishes(to: payload)
-        progress(0.85)
+        let dishes = try await writeDishes(to: payload)
+        progress(0.8)
+
+        let recipes = try await writeRecipes(
+            of: dishes.dishIDs, to: payload, imagesDirectory: imagesDirectory
+        )
+        progress(0.9)
+
+        let failedPhotoCount = meals.photos.failed + recipes.photos.failed
 
         try writeManifest(
             to: payload,
             mealCount: meals.recordCount,
-            photoCount: meals.photoCount,
-            failedPhotoCount: meals.failedPhotoCount,
-            dishCount: dishCounts.dishes,
-            dishLogCount: dishCounts.logs
+            dishCount: dishes.dishIDs.count,
+            dishLogCount: dishes.logCount,
+            recipeCount: recipes.recordCount,
+            photoCount: meals.photos.written + recipes.photos.written,
+            failedPhotoCount: failedPhotoCount
         )
 
         progress(0.95)
-        return payload
+        return (payload, failedPhotoCount)
     }
 
     private func writeMeals(
         to directory: URL,
         imagesDirectory: URL,
         progress: @Sendable (Double) -> Void
-    ) async throws -> (recordCount: Int, photoCount: Int, failedPhotoCount: Int) {
+    ) async throws -> (recordCount: Int, photos: PhotoCounts) {
         var exported: [ExportedMeal] = []
-        var photoCount = 0
-        var failedPhotoCount = 0
+        var photos = PhotoCounts()
         var offset = 0
 
         while true {
@@ -94,16 +112,7 @@ struct ExportDataUseCase: Sendable {
 
             for meal in page {
                 exported.append(ExportedMeal(meal))
-                for photoID in meal.photoIDs {
-                    // 1 枚の失敗で書き出し全体を止めない。写真は後から回収できないが、
-                    // 記録本体を救うほうが利用者の損失は小さい。件数は manifest に残す。
-                    guard let data = try? await imageStorage.load(id: photoID) else {
-                        failedPhotoCount += 1
-                        continue
-                    }
-                    try data.write(to: imagesDirectory.appendingPathComponent("\(photoID).jpg"))
-                    photoCount += 1
-                }
+                photos = photos + (try await writePhotos(meal.photoIDs, to: imagesDirectory))
             }
 
             offset += page.count
@@ -111,10 +120,50 @@ struct ExportDataUseCase: Sendable {
         }
 
         try Self.encode(exported, to: directory.appendingPathComponent("meals.json"))
-        return (exported.count, photoCount, failedPhotoCount)
+        return (exported.count, photos)
     }
 
-    private func writeDishes(to directory: URL) async throws -> (dishes: Int, logs: Int) {
+    private func writeRecipes(
+        of dishIDs: [UUID], to directory: URL, imagesDirectory: URL
+    ) async throws -> (recordCount: Int, photos: PhotoCounts) {
+        var exported: [ExportedRecipe] = []
+        var photos = PhotoCounts()
+
+        for dishID in dishIDs {
+            guard let recipe = try await dishRepository.findRecipe(dishID: dishID) else { continue }
+            exported.append(ExportedRecipe(recipe))
+            photos = photos + (try await writePhotos(recipe.photoIDs, to: imagesDirectory))
+        }
+
+        try Self.encode(exported, to: directory.appendingPathComponent("recipes.json"))
+        return (exported.count, photos)
+    }
+
+    /// 1 枚の失敗で書き出し全体を止めない。写真は後から回収できないが、
+    /// 記録本体を救うほうが利用者の損失は小さい。失敗した枚数は画面と manifest で知らせる。
+    private func writePhotos(_ ids: [UUID], to directory: URL) async throws -> PhotoCounts {
+        var counts = PhotoCounts()
+        for id in ids {
+            guard let data = try? await imageStorage.load(id: id), !data.isEmpty else {
+                counts.failed += 1
+                continue
+            }
+            try data.write(to: directory.appendingPathComponent("\(id).jpg"))
+            counts.written += 1
+        }
+        return counts
+    }
+
+    private struct PhotoCounts {
+        var written = 0
+        var failed = 0
+
+        static func + (lhs: PhotoCounts, rhs: PhotoCounts) -> PhotoCounts {
+            PhotoCounts(written: lhs.written + rhs.written, failed: lhs.failed + rhs.failed)
+        }
+    }
+
+    private func writeDishes(to directory: URL) async throws -> (dishIDs: [UUID], logCount: Int) {
         let dishes = try await dishRepository.fetchAll()
         try Self.encode(dishes.map(ExportedDish.init), to: directory.appendingPathComponent("dishes.json"))
 
@@ -124,12 +173,12 @@ struct ExportDataUseCase: Sendable {
         }
         try Self.encode(logs, to: directory.appendingPathComponent("dish_logs.json"))
 
-        return (dishes.count, logs.count)
+        return (dishes.map(\.id), logs.count)
     }
 
     private func writeManifest(
-        to directory: URL, mealCount: Int, photoCount: Int, failedPhotoCount: Int,
-        dishCount: Int, dishLogCount: Int
+        to directory: URL, mealCount: Int, dishCount: Int, dishLogCount: Int,
+        recipeCount: Int, photoCount: Int, failedPhotoCount: Int
     ) throws {
         try Self.encode(
             ExportManifest(
@@ -138,6 +187,7 @@ struct ExportDataUseCase: Sendable {
                 mealCount: mealCount,
                 dishCount: dishCount,
                 dishLogCount: dishLogCount,
+                recipeCount: recipeCount,
                 photoCount: photoCount,
                 failedPhotoCount: failedPhotoCount
             ),

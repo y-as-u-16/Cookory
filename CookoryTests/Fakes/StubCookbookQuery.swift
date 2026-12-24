@@ -2,11 +2,12 @@ import Foundation
 @testable import Cookory
 
 /// テスト用の CookbookQuery。ソートとページングは実装と同じ関数を使う。
-actor StubCookbookQuery: CookbookQuery {
+@MainActor
+final class StubCookbookQuery: CookbookQuery {
     private var allItems: [CookbookItem]
     private var errorToThrow: DomainError?
 
-    init(items: [CookbookItem] = []) {
+    nonisolated init(items: [CookbookItem] = []) {
         allItems = items
     }
 

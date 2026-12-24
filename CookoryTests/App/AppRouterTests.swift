@@ -65,6 +65,181 @@ struct AppRouterTests {
         #expect(router.path.count == 3)
         #expect(router.path.last == .settings)
     }
+
+    // MARK: - 書きかけの確認 (#94)
+
+    private final class StubScreen: DiscardConfirming {
+        var needsDiscardConfirmation = true
+    }
+
+    private let meal = AppRoute.mealDetail(UUID())
+    private let dish = AppRoute.dishDetail(UUID())
+
+    @Test func 書きかけが無ければ確認せずに戻る() {
+        let router = AppRouter(path: [meal])
+
+        router.requestPop()
+
+        #expect(router.path.isEmpty)
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    @Test func 書きかけがあると確認するまで戻らない() {
+        let router = AppRouter(path: [meal])
+        router.updateUnsaved(StubScreen())
+
+        router.requestPop()
+        #expect(router.path == [meal])
+        #expect(router.isConfirmingDiscard)
+
+        router.confirmDiscard()
+        #expect(router.path.isEmpty)
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    @Test func 編集を続けると画面に留まり_次も確認する() {
+        let router = AppRouter(path: [meal])
+        router.updateUnsaved(StubScreen())
+        router.requestPop()
+
+        router.cancelDiscard()
+        #expect(router.path == [meal])
+        #expect(!router.isConfirmingDiscard)
+
+        router.requestPop()
+        #expect(router.isConfirmingDiscard)
+    }
+
+    @Test func 保存して書きかけが無くなれば確認しない() {
+        let router = AppRouter(path: [meal])
+        let screen = StubScreen()
+        router.updateUnsaved(screen)
+        screen.needsDiscardConfirmation = false
+        router.updateUnsaved(screen)
+
+        router.requestPop()
+
+        #expect(router.path.isEmpty)
+    }
+
+    /// 画面からの知らせが遅れても、保存済みの画面で確認を出さない。
+    @Test func 知らせが届く前に保存が済んでいれば確認しない() {
+        let router = AppRouter(path: [meal])
+        let screen = StubScreen()
+        router.updateUnsaved(screen)
+        screen.needsDiscardConfirmation = false
+
+        router.stackPath = []
+
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    @Test func 知らせが届く前に保存が済んでいれば戻るボタンでも確認しない() {
+        let router = AppRouter(path: [meal])
+        let screen = StubScreen()
+        router.updateUnsaved(screen)
+        screen.needsDiscardConfirmation = false
+
+        router.requestPop()
+
+        #expect(router.path.isEmpty)
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    @Test func 上の画面を捨てても下の画面の書きかけは確認の対象に残る() {
+        let router = AppRouter(path: [meal])
+        router.updateUnsaved(StubScreen())
+        router.push(dish)
+        router.updateUnsaved(StubScreen())
+
+        router.requestPop()
+        router.confirmDiscard()
+        #expect(router.path == [meal])
+
+        router.requestPop()
+        #expect(router.isConfirmingDiscard)
+    }
+
+    @Test func 書きかけの画面へ戻るだけなら確認しない() {
+        let router = AppRouter(path: [meal])
+        router.updateUnsaved(StubScreen())
+        router.push(dish)
+
+        router.stackPath = [meal]
+
+        #expect(router.path == [meal])
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    /// タブの押し直しは、画面が閉じた後に空の path が届く。
+    @Test func システムに閉じられても編集を続けると書きかけごと開き直す() {
+        let router = AppRouter(path: [meal])
+        let screen = StubScreen()
+        router.updateUnsaved(screen)
+        router.push(dish)
+
+        router.stackPath = []
+        #expect(router.path.isEmpty)
+        #expect(router.isConfirmingDiscard)
+
+        router.cancelDiscard()
+        #expect(router.path == [meal, dish])
+        let restored: StubScreen? = router.unsavedModel(for: meal)
+        #expect(restored === screen)
+
+        router.stackPath = []
+        #expect(router.isConfirmingDiscard)
+    }
+
+    @Test func システムに閉じられて捨てると書きかけを引き継がない() {
+        let router = AppRouter(path: [meal])
+        router.updateUnsaved(StubScreen())
+        router.stackPath = []
+
+        router.confirmDiscard()
+        router.push(meal)
+
+        let restored: StubScreen? = router.unsavedModel(for: meal)
+        #expect(restored == nil)
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    /// 戻るボタンの長押しでは、途中の画面まで一度に戻れる。
+    @Test func システムに閉じられて捨てても余分には戻らない() {
+        let router = AppRouter(path: [dish, meal])
+        router.updateUnsaved(StubScreen())
+        router.stackPath = [dish]
+
+        router.confirmDiscard()
+
+        #expect(router.path == [dish])
+    }
+
+    @Test func 重ねて知らされても最初の深さのまま扱う() {
+        let router = AppRouter(path: [meal])
+        let screen = StubScreen()
+        router.updateUnsaved(screen)
+        router.push(dish)
+        router.updateUnsaved(screen)
+
+        router.requestPop()
+
+        #expect(router.path == [meal])
+        #expect(!router.isConfirmingDiscard)
+    }
+
+    /// 閉じた画面の印が残ると、次に開いた画面で身に覚えのない確認が出る。
+    @Test func 画面が閉じたら書きかけの印も消える() {
+        let router = AppRouter(path: [meal])
+        router.updateUnsaved(StubScreen())
+        router.pop()
+
+        router.push(dish)
+        router.requestPop()
+
+        #expect(router.path.isEmpty)
+        #expect(!router.isConfirmingDiscard)
+    }
 }
 
 struct AppRouteTests {

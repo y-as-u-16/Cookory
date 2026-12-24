@@ -1641,8 +1641,12 @@ CookingLogExport.zip
 ├── meals.json
 ├── dishes.json
 ├── dish_logs.json
+├── recipes.json
 └── images/
 ```
+
+`images/` には食事の写真とレシピのスクリーンショットが入る。
+形式を変えたら `ExportDataUseCase.schemaVersion` を上げる。
 
 ユーザーが自分のデータを取り出せることを保証する。
 
