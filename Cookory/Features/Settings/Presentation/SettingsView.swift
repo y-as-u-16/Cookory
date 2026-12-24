@@ -84,23 +84,10 @@ enum PrivacyPolicy {
 private struct LicenseView: View {
     var body: some View {
         ScrollView {
-            Text(LicenseText.content)
+            Text(L10n.settingsLicenseBody)
                 .font(.footnote.monospaced())
                 .padding()
         }
         .navigationTitle(Text(L10n.settingsLicense))
     }
-}
-
-private enum LicenseText {
-    static let content = """
-    Cookory
-
-    Copyright (c) 2026 y-as-u-16
-
-    MIT License. 全文はリポジトリの LICENSE を参照してください。
-    https://github.com/y-as-u-16/Cookory
-
-    本アプリは外部のサードパーティライブラリを使用していません。
-    """
 }

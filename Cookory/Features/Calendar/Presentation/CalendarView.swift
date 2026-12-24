@@ -5,6 +5,7 @@ struct CalendarView: View {
     @State private var viewModel: CalendarViewModel
     @State private var pendingDeletion: UUID?
     @State private var isConfirmingDelete = false
+    @Environment(\.locale) private var locale
 
     private let onSelectMeal: (UUID) -> Void
     private let onRecord: () -> Void
@@ -130,7 +131,7 @@ struct CalendarView: View {
 
     private var weekdayHeader: some View {
         LazyVGrid(columns: Self.columns, spacing: 0) {
-            ForEach(viewModel.weekdaySymbols, id: \.self) { symbol in
+            ForEach(viewModel.weekdaySymbols(locale: locale), id: \.self) { symbol in
                 Text(symbol).font(.caption2).foregroundStyle(.secondary)
             }
         }

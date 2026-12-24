@@ -173,7 +173,7 @@ struct CalendarLayoutTests {
             query: StubCalendarMealQuery(), deleteMealRecord: stubDelete, calendar: tokyo, now: try date("2026-08-15 12:00")
         )
 
-        #expect(viewModel.weekdaySymbols.count == 7)
+        #expect(viewModel.weekdaySymbols(locale: .current).count == 7)
     }
 
     @Test func 曜日の見出しはfirstWeekdayから始まる() throws {
@@ -186,7 +186,7 @@ struct CalendarLayoutTests {
             query: StubCalendarMealQuery(), deleteMealRecord: stubDelete, calendar: mondayFirst, now: try date("2026-08-15 12:00")
         )
 
-        #expect(sundayFirst.weekdaySymbols.first != mondayStart.weekdaySymbols.first)
-        #expect(Set(sundayFirst.weekdaySymbols) == Set(mondayStart.weekdaySymbols))
+        #expect(sundayFirst.weekdaySymbols(locale: .current).first != mondayStart.weekdaySymbols(locale: .current).first)
+        #expect(Set(sundayFirst.weekdaySymbols(locale: .current)) == Set(mondayStart.weekdaySymbols(locale: .current)))
     }
 }

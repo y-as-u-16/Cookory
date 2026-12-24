@@ -112,8 +112,9 @@ enum L10n {
     static func dishCookCount(_ count: Int) -> LocalizedStringResource {
         t("dishDetail.cookCount \(count)")
     }
-    static func dishLastCooked(_ date: String) -> LocalizedStringResource {
-        t("dishDetail.lastCooked \(date)")
+    /// 日付は文字列にせず渡す。先に文字列にすると端末の言語で固まる。
+    static func dishLastCooked(_ date: Date) -> LocalizedStringResource {
+        t("dishDetail.lastCooked \(date, format: Date.FormatStyle(date: .numeric, time: .omitted))")
     }
     static var dishHistoryTitle: LocalizedStringResource { t("dishDetail.history.title") }
     static var dishOpenRecipe: LocalizedStringResource { t("dishDetail.button.recipe") }
@@ -123,6 +124,13 @@ enum L10n {
     }
     static var dishRemoveFavorite: LocalizedStringResource { t("dishDetail.a11y.removeFavorite") }
     static var dishShare: LocalizedStringResource { t("dishDetail.button.share") }
+
+    // 共有画像
+    static var shareHeadlineNone: LocalizedStringResource { t("share.headline.none") }
+    static var shareHeadlineFirst: LocalizedStringResource { t("share.headline.first") }
+    static func shareHeadlineCount(_ count: Int) -> LocalizedStringResource {
+        t("share.headline.count \(count)")
+    }
 
     // レシピ
     static var recipeTitle: LocalizedStringResource { t("recipe.title") }
@@ -173,6 +181,7 @@ enum L10n {
     static var settingsAboutSection: LocalizedStringResource { t("settings.section.about") }
     static var settingsVersion: LocalizedStringResource { t("settings.field.version") }
     static var settingsLicense: LocalizedStringResource { t("settings.field.license") }
+    static var settingsLicenseBody: LocalizedStringResource { t("settings.license.body") }
     static var settingsPrivacy: LocalizedStringResource { t("settings.field.privacy") }
 
     static var followSystem: LocalizedStringResource { t("settings.followSystem") }

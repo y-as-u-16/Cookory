@@ -90,7 +90,7 @@ struct MealDetailView: View {
                 .padding(.vertical, 4)
             }
         } header: {
-            Text(detail.meal.occurredAt.formatted(date: .long, time: .shortened))
+            Text(detail.meal.occurredAt, format: Date.FormatStyle(date: .long, time: .shortened))
         }
     }
 
