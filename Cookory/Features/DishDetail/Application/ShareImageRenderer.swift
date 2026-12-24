@@ -20,6 +20,10 @@ struct ShareImageRenderer: Sendable {
     static let safeLeading: CGFloat = 72
     static let safeTrailing: CGFloat = 120
 
+    /// 名前とメモの行数の上限。際限なく伸ばすと、写真に残る高さが無くなる。
+    static let maxNameLines = 3
+    static let maxSublineLines = 3
+
     struct Content: Sendable {
         let dishName: String
         /// 「12回作りました」のような、数ではなく物語になる一文。
@@ -41,6 +45,7 @@ struct ShareImageRenderer: Sendable {
         drawBackground(in: context)
 
         let contentWidth = Self.width - Self.safeLeading - Self.safeTrailing
+        let content = Self.fitted(content, width: contentWidth)
         let safeHeight = Self.height - Self.safeTop - Self.safeBottom
 
         // 文字の高さを先に測り、残りを写真に充てる。写真を先に置くと
@@ -90,6 +95,54 @@ struct ShareImageRenderer: Sendable {
 
         guard let image = context.makeImage() else { throw DomainError.imageStorageFailed }
         return try Self.encode(image)
+    }
+
+    /// 写真の高さが残るように、長い文字を省略する。
+    static func fitted(_ content: Content, width: CGFloat) -> Content {
+        Content(
+            dishName: truncated(
+                content.dishName, width: width, size: 88, weight: .bold, maxLines: maxNameLines
+            ),
+            headline: content.headline,
+            subline: content.subline.map {
+                truncated($0, width: width, size: 34, weight: .regular, maxLines: maxSublineLines)
+            },
+            photo: content.photo
+        )
+    }
+
+    /// 上限の行数に収まる最長の長さで切り、末尾に「…」を付ける。
+    private static func truncated(
+        _ text: String, width: CGFloat, size: CGFloat, weight: Weight, maxLines: Int
+    ) -> String {
+        func fits(_ candidate: String) -> Bool {
+            lineCount(candidate, width: width, size: size, weight: weight) <= maxLines
+        }
+        guard !fits(text) else { return text }
+
+        func shortened(to length: Int) -> String {
+            text.prefix(length).trimmingCharacters(in: .whitespacesAndNewlines) + "…"
+        }
+        var low = 0
+        var high = text.count
+        while low < high {
+            let middle = (low + high + 1) / 2
+            if fits(shortened(to: middle)) { low = middle } else { high = middle - 1 }
+        }
+        return shortened(to: low)
+    }
+
+    static func lineCount(
+        _ text: String, width: CGFloat, size: CGFloat, weight: Weight
+    ) -> Int {
+        let path = CGPath(
+            rect: CGRect(x: 0, y: 0, width: width, height: 100_000), transform: nil
+        )
+        let frame = CTFramesetterCreateFrame(
+            makeFramesetter(text, size: size, weight: weight, alpha: 1),
+            CFRange(location: 0, length: 0), path, nil
+        )
+        return CFArrayGetCount(CTFrameGetLines(frame))
     }
 
     /// 文字ブロック全体の高さ。行間の余白も含む。
@@ -159,7 +212,7 @@ struct ShareImageRenderer: Sendable {
         )
     }
 
-    private enum Weight {
+    enum Weight {
         case regular, medium, bold
 
         var traits: CGFloat {
@@ -172,7 +225,7 @@ struct ShareImageRenderer: Sendable {
     }
 
     /// 文字を組む。描画と計測で同じ結果を得るため 1 か所にまとめる。
-    private func makeFramesetter(
+    private static func makeFramesetter(
         _ text: String, size: CGFloat, weight: Weight, alpha: CGFloat
     ) -> CTFramesetter {
         let font = CTFontCreateUIFontForLanguage(.system, size, nil)
@@ -197,7 +250,7 @@ struct ShareImageRenderer: Sendable {
         _ text: String, width: CGFloat, size: CGFloat, weight: Weight
     ) -> CGFloat {
         CTFramesetterSuggestFrameSizeWithConstraints(
-            makeFramesetter(text, size: size, weight: weight, alpha: 1),
+            Self.makeFramesetter(text, size: size, weight: weight, alpha: 1),
             CFRange(location: 0, length: 0), nil,
             CGSize(width: width, height: .greatestFiniteMagnitude), nil
         ).height
@@ -209,7 +262,7 @@ struct ShareImageRenderer: Sendable {
         _ text: String, in context: CGContext, at bottom: CGFloat,
         width: CGFloat, size: CGFloat, weight: Weight, alpha: CGFloat
     ) -> CGFloat {
-        let framesetter = makeFramesetter(text, size: size, weight: weight, alpha: alpha)
+        let framesetter = Self.makeFramesetter(text, size: size, weight: weight, alpha: alpha)
         let suggested = CTFramesetterSuggestFrameSizeWithConstraints(
             framesetter, CFRange(location: 0, length: 0), nil,
             CGSize(width: width, height: .greatestFiniteMagnitude), nil
