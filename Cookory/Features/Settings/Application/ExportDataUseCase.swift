@@ -95,6 +95,8 @@ struct ExportDataUseCase: Sendable {
         let payload = workspace.appendingPathComponent("CookoryExport", isDirectory: true)
         let imagesDirectory = payload.appendingPathComponent("images", isDirectory: true)
 
+        var isComplete = false
+        defer { if !isComplete { try? fileManager.removeItem(at: workspace) } }
         try fileManager.createDirectory(at: imagesDirectory, withIntermediateDirectories: true)
 
         let meals = try await writeMeals(to: payload, imagesDirectory: imagesDirectory, progress: progress)
@@ -121,6 +123,7 @@ struct ExportDataUseCase: Sendable {
         )
 
         progress(0.95)
+        isComplete = true
         return (payload, failedPhotoCount)
     }
 

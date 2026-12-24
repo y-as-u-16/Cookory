@@ -55,6 +55,24 @@ struct ExportLeftoversTests {
         #expect(fileManager.fileExists(atPath: unrelated.path))
     }
 
+    /// 失敗するたびに写真の複製が残ると、空き容量不足での失敗がさらに悪化する。
+    @Test func 書き出しに失敗しても作業用ファイルを残さない() async throws {
+        let directory = try makeDirectory()
+        defer { try? fileManager.removeItem(at: directory) }
+        let meals = InMemoryMealRecordRepository()
+        await meals.setError(.persistenceFailed)
+        let useCase = ExportDataUseCase(
+            mealRepository: meals,
+            dishRepository: InMemoryDishRepository(),
+            imageStorage: InMemoryImageStorage(),
+            fileManager: RedirectedFileManager(temporaryDirectory: directory)
+        )
+
+        await #expect(throws: DomainError.persistenceFailed) { try await useCase.execute() }
+
+        #expect(try fileManager.contentsOfDirectory(atPath: directory.path).isEmpty)
+    }
+
     /// 名前の規則が変わって片付けの対象から外れないようにする。
     @Test func 実際に書き出したZIPも対象になる() async throws {
         let archive = try await ExportDataUseCase(
@@ -71,4 +89,16 @@ struct ExportLeftoversTests {
 
         #expect(!fileManager.fileExists(atPath: moved.path))
     }
+}
+
+/// 一時フォルダは並行に走る他のテストと共有しているため、差し替えて中身を数える。
+private final class RedirectedFileManager: FileManager, @unchecked Sendable {
+    private let redirected: URL
+
+    init(temporaryDirectory: URL) {
+        redirected = temporaryDirectory
+        super.init()
+    }
+
+    override var temporaryDirectory: URL { redirected }
 }
