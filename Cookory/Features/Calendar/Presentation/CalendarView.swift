@@ -134,6 +134,7 @@ struct CalendarView: View {
                 Text(symbol).font(.caption2).foregroundStyle(.secondary)
             }
         }
+        .dynamicTypeSize(...CalendarDayCell.largestTypeSize)
     }
 
     private var grid: some View {

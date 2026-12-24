@@ -5,6 +5,9 @@ struct CalendarDayCell: View {
     let summary: CalendarDaySummary?
     let isSelected: Bool
 
+    /// マスの幅は画面の 7 等分で決まり、これより大きい文字は「…」に省略される。
+    static let largestTypeSize = DynamicTypeSize.accessibility1
+
     var body: some View {
         VStack(spacing: 4) {
             Text(date, format: .dateTime.day())
@@ -36,5 +39,6 @@ struct CalendarDayCell: View {
                     .strokeBorder(Color.accentColor, lineWidth: 2)
             }
         }
+        .dynamicTypeSize(...Self.largestTypeSize)
     }
 }
