@@ -35,9 +35,7 @@ final class RecipeEditorViewModel {
 
     func save() async {
         do {
-            draft.apply(try await editRecipe.updateContent(
-                dishID: dishID, ingredients: draft.ingredients, steps: draft.steps
-            ))
+            try await draft.save(dishID: dishID, using: editRecipe)
             errorMessage = nil
         } catch {
             errorMessage = L10n.errorSave

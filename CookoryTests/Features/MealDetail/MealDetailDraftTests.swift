@@ -1,0 +1,165 @@
+import Foundation
+import Testing
+@testable import Cookory
+
+/// 記録画面の書きかけが、再読み込みや他の画面での保存と混ざっても壊れないことを確かめる。
+@MainActor
+struct MealDetailDraftTests {
+    private let meals = InMemoryMealRecordRepository()
+    private let dishes = InMemoryDishRepository()
+
+    private func make(mealID: UUID) -> MealDetailViewModel {
+        MealDetailViewModel(
+            mealID: mealID,
+            getMealDetail: GetMealDetailUseCase(mealRepository: meals, dishRepository: dishes),
+            updateMealRecord: UpdateMealRecordUseCase(mealRepository: meals, dishRepository: dishes),
+            assignDishToMeal: AssignDishToMealUseCase(mealRepository: meals, dishRepository: dishes),
+            deleteMealRecord: DeleteMealRecordUseCase(
+                mealRepository: meals, dishRepository: dishes, imageStorage: InMemoryImageStorage()
+            ),
+            editRecipe: EditRecipeUseCase(
+                dishRepository: dishes, imageStorage: InMemoryImageStorage()
+            ),
+            removeDishFromMeal: RemoveDishFromMealUseCase(
+                mealRepository: meals, dishRepository: dishes
+            )
+        )
+    }
+
+    private func makeLoaded(note: String? = nil) async throws -> (MealDetailViewModel, MealRecord) {
+        let meal = MealRecord(occurredAt: Date(), note: note)
+        try await meals.save(meal)
+        let viewModel = make(mealID: meal.id)
+        await viewModel.load()
+        return (viewModel, meal)
+    }
+
+    private func addDish(_ name: String, to viewModel: MealDetailViewModel) async throws -> MealDishEntry {
+        viewModel.dishNameDraft = name
+        await viewModel.addDish()
+        return try #require(viewModel.detail?.dishes.first { $0.dish.name.value == name })
+    }
+
+    // MARK: - 他の画面で保存されたレシピ (#91)
+
+    @Test func 作り方画面で直した材料は記録画面の保存で戻らない() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        let dishID = try await addDish("唐揚げ", to: viewModel).dish.id
+        viewModel.recipeDraft(for: dishID).ingredients = "OLD"
+        await viewModel.saveAll()
+
+        try await dishes.save(Recipe(dishID: dishID, ingredients: "NEW"))
+        await viewModel.load()
+        #expect(viewModel.recipeDraft(for: dishID).ingredients == "NEW")
+        #expect(!viewModel.hasUnsavedChanges)
+
+        viewModel.recipeDraft(for: dishID).steps = "STEP"
+        await viewModel.saveAll()
+
+        let saved = try await dishes.findRecipe(dishID: dishID)
+        #expect(saved?.ingredients == "NEW")
+        #expect(saved?.steps == "STEP")
+    }
+
+    @Test func 他の画面で保存されても書きかけの欄は残る() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        let dishID = try await addDish("唐揚げ", to: viewModel).dish.id
+        viewModel.recipeDraft(for: dishID).steps = "書きかけ"
+
+        try await dishes.save(Recipe(dishID: dishID, ingredients: "NEW", steps: "他の手順"))
+        await viewModel.load()
+
+        #expect(viewModel.recipeDraft(for: dishID).ingredients == "NEW")
+        #expect(viewModel.recipeDraft(for: dishID).steps == "書きかけ")
+        #expect(viewModel.hasUnsavedChanges)
+    }
+
+    /// 別のタブで直した場合など、読み直す機会が無いまま保存することがある。
+    @Test func 読み直さずに保存しても触っていない欄は上書きしない() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        let dishID = try await addDish("唐揚げ", to: viewModel).dish.id
+        viewModel.recipeDraft(for: dishID).ingredients = "OLD"
+        await viewModel.saveAll()
+
+        try await dishes.save(Recipe(dishID: dishID, ingredients: "NEW"))
+        viewModel.recipeDraft(for: dishID).steps = "STEP"
+        await viewModel.saveAll()
+
+        let saved = try await dishes.findRecipe(dishID: dishID)
+        #expect(saved?.ingredients == "NEW")
+        #expect(saved?.steps == "STEP")
+    }
+
+    // MARK: - 消したメモ (#97)
+
+    @Test func 消したメモは料理を追加しても戻らない() async throws {
+        let (viewModel, meal) = try await makeLoaded(note: "memo1")
+
+        viewModel.noteDraft = ""
+        _ = try await addDish("唐揚げ", to: viewModel)
+
+        #expect(viewModel.noteDraft.isEmpty)
+        #expect(viewModel.hasUnsavedChanges)
+
+        await viewModel.saveAll()
+        #expect(try await meals.find(id: meal.id)?.note == nil)
+        #expect(!viewModel.hasUnsavedChanges)
+    }
+
+    /// 保存時に前後の空白が落ちる。画面と保存値がずれると未保存の印が消えない。
+    @Test func 末尾の改行ごと保存しても未保存の印は残らない() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        let dishID = try await addDish("唐揚げ", to: viewModel).dish.id
+
+        viewModel.noteDraft = "美味しかった\n"
+        viewModel.recipeDraft(for: dishID).ingredients = "鶏もも肉\n"
+        await viewModel.saveAll()
+
+        #expect(!viewModel.hasUnsavedChanges)
+        #expect(viewModel.noteDraft == "美味しかった")
+        #expect(viewModel.recipeDraft(for: dishID).ingredients == "鶏もも肉")
+    }
+
+    // MARK: - 外した料理の名前 (#98)
+
+    @Test func 名前を空にした料理を外したあとも保存できる() async throws {
+        let (viewModel, meal) = try await makeLoaded()
+        let entry = try await addDish("soup", to: viewModel)
+        viewModel.setDishName("", for: entry.dish.id)
+
+        await viewModel.removeDish(entry: entry)
+        #expect(!viewModel.hasUnsavedChanges)
+        viewModel.noteDraft = "メモ"
+        await viewModel.saveAll()
+
+        #expect(viewModel.errorMessage == nil)
+        #expect(!viewModel.hasUnsavedChanges)
+        #expect(try await meals.find(id: meal.id)?.note == "メモ")
+    }
+
+    @Test func 外した料理の名前は書き換えない() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        let entry = try await addDish("soup", to: viewModel)
+        viewModel.setDishName("stew", for: entry.dish.id)
+
+        await viewModel.removeDish(entry: entry)
+        viewModel.noteDraft = "メモ"
+        await viewModel.saveAll()
+
+        #expect(try await dishes.find(id: entry.dish.id)?.name.value == "soup")
+    }
+
+    /// 同じ料理を 2 回付けた記録では、片方を外しても料理は画面に残る。
+    @Test func 同じ料理がまだ残っていれば書きかけを捨てない() async throws {
+        let (viewModel, _) = try await makeLoaded()
+        _ = try await addDish("soup", to: viewModel)
+        let entry = try await addDish("soup", to: viewModel)
+        viewModel.setDishName("stew", for: entry.dish.id)
+        viewModel.recipeDraft(for: entry.dish.id).steps = "書きかけ"
+
+        await viewModel.removeDish(entry: entry)
+
+        #expect(viewModel.dishName(for: entry.dish.id) == "stew")
+        #expect(viewModel.recipeDraft(for: entry.dish.id).steps == "書きかけ")
+    }
+}

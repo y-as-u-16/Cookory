@@ -22,6 +22,9 @@ final class DishRecipeDraft {
     private var appliedIngredients = ""
     private var appliedSteps = ""
 
+    /// 保存済みの内容を一度でも取り込んだか。
+    private(set) var isLoaded = false
+
     var canAddLink: Bool {
         RecipeLink(rawURL: linkURL) != nil
     }
@@ -52,6 +55,26 @@ final class DishRecipeDraft {
 
         appliedIngredients = latestIngredients
         appliedSteps = latestSteps
+        isLoaded = true
+    }
+
+    /// 書きかけを保存する。
+    ///
+    /// 材料と手順はまとめて書き込まれる。直前に最新値を取り込まないと、
+    /// 触っていない欄が他の画面で保存された内容を古い値で上書きする。
+    func save(dishID: UUID, using editRecipe: EditRecipeUseCase) async throws {
+        apply(try await editRecipe.find(dishID: dishID))
+
+        let sentIngredients = ingredients
+        let sentSteps = steps
+        let saved = try await editRecipe.updateContent(
+            dishID: dishID, ingredients: sentIngredients, steps: sentSteps
+        )
+        // 保存時に前後の空白が落ちる。送った文字列を取り込み済みとして扱い、
+        // 整えた後の値に追従させないと未保存の印が消えない。
+        appliedIngredients = sentIngredients
+        appliedSteps = sentSteps
+        apply(saved)
     }
 
     func clearLinkInput() {
