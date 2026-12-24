@@ -257,6 +257,22 @@
         }
       }
     },
+    "capture.button.chooseAgain": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を選び直す"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose different photos"
+          }
+        }
+      }
+    },
     "capture.button.retry": {
       "localizations": {
         "ja": {
