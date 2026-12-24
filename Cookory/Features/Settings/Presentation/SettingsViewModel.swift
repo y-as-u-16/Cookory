@@ -7,7 +7,7 @@ final class SettingsViewModel {
     enum ExportState: Equatable {
         case idle
         case exporting(Double)
-        case ready(URL)
+        case ready(ExportResult)
         case failed(LocalizedStringResource)
     }
 
@@ -34,8 +34,15 @@ final class SettingsViewModel {
     }
 
     var exportedFile: URL? {
-        guard case .ready(let url) = exportState else { return nil }
-        return url
+        guard case .ready(let result) = exportState else { return nil }
+        return result.archive
+    }
+
+    /// 欠けがあるときだけ値を返す。写真が抜けたバックアップを
+    /// 完全なものだと思わせないため、共有する前に見せる。
+    var missingPhotosMessage: LocalizedStringResource? {
+        guard case .ready(let result) = exportState, result.failedPhotoCount > 0 else { return nil }
+        return L10n.settingsExportMissingPhotos(result.failedPhotoCount)
     }
 
     func export() async {
@@ -44,13 +51,13 @@ final class SettingsViewModel {
 
         exportState = .exporting(0)
         do {
-            let url = try await exportData.execute { [weak self] progress in
+            let result = try await exportData.execute { [weak self] progress in
                 Task { @MainActor in
                     guard let self, self.isExporting else { return }
                     self.exportState = .exporting(progress)
                 }
             }
-            exportState = .ready(url)
+            exportState = .ready(result)
         } catch {
             exportState = .failed(L10n.errorExport)
         }

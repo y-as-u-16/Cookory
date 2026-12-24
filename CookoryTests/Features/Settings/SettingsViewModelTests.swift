@@ -38,6 +38,33 @@ struct SettingsViewModelTests {
         #expect(viewModel.exportedFile != nil)
     }
 
+    @Test func 読めない写真があると枚数を知らせる() async throws {
+        let meals = InMemoryMealRecordRepository()
+        try await meals.save(
+            MealRecord(occurredAt: Date()).addingPhoto(UUID()).addingPhoto(UUID())
+        )
+        let viewModel = make(meals: meals)
+
+        await viewModel.export()
+
+        #expect(viewModel.exportedFile != nil)
+        let message = try #require(viewModel.missingPhotosMessage)
+        #expect(String(localized: message).contains("2"))
+    }
+
+    @Test func 写真が揃っていれば何も知らせない() async throws {
+        let meals = InMemoryMealRecordRepository()
+        let storage = InMemoryImageStorage()
+        let photo = try await storage.save(Data("photo".utf8))
+        try await meals.save(MealRecord(occurredAt: Date()).addingPhoto(photo.id))
+        let viewModel = make(meals: meals, storage: storage)
+
+        await viewModel.export()
+
+        #expect(viewModel.exportedFile != nil)
+        #expect(viewModel.missingPhotosMessage == nil)
+    }
+
     @Test func 書き出し後に閉じるとidleに戻る() async {
         let viewModel = make()
         await viewModel.export()

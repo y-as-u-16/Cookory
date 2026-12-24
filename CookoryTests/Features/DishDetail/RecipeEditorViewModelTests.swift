@@ -111,4 +111,36 @@ struct RecipeEditorViewModelTests {
 
         #expect(viewModel.draft.ingredients == "別画面で書いた材料")
     }
+
+    @Test func 読み直さずに保存しても触っていない欄は上書きしない() async throws {
+        let dishes = InMemoryDishRepository()
+        let dishID = UUID()
+        try await dishes.save(Recipe(dishID: dishID, ingredients: "OLD"))
+        let viewModel = make(dishID: dishID, dishes: dishes)
+        await viewModel.load()
+
+        try await dishes.save(Recipe(dishID: dishID, ingredients: "NEW"))
+        viewModel.draft.steps = "STEP"
+        await viewModel.save()
+
+        let saved = try await dishes.findRecipe(dishID: dishID)
+        #expect(saved?.ingredients == "NEW")
+        #expect(saved?.steps == "STEP")
+    }
+
+    @Test func 書きかけがある間だけ戻るときの確認が要る() async throws {
+        let viewModel = make(dishID: UUID())
+        await viewModel.load()
+        #expect(!viewModel.needsDiscardConfirmation)
+
+        viewModel.draft.ingredients = "鶏もも肉\n"
+        #expect(viewModel.needsDiscardConfirmation)
+        await viewModel.save()
+        #expect(!viewModel.needsDiscardConfirmation)
+
+        viewModel.draft.linkURL = "https://example.com"
+        #expect(viewModel.needsDiscardConfirmation)
+        await viewModel.addLink()
+        #expect(!viewModel.needsDiscardConfirmation)
+    }
 }

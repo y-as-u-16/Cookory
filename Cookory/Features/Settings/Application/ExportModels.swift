@@ -8,6 +8,9 @@ struct ExportManifest: Codable, Equatable, Sendable {
     let mealCount: Int
     let dishCount: Int
     let dishLogCount: Int
+    let recipeCount: Int
+
+    /// images/ に入った枚数。食事の写真とレシピのスクリーンショットの合計。
     let photoCount: Int
 
     /// 読み出せず書き出しから漏れた写真の枚数。0 でない ZIP は不完全である
@@ -50,6 +53,40 @@ struct ExportedDish: Codable, Equatable, Sendable {
         isFavorite = dish.isFavorite
         createdAt = dish.createdAt
         updatedAt = dish.updatedAt
+    }
+}
+
+struct ExportedRecipe: Codable, Equatable, Sendable {
+    let id: UUID
+    let dishID: UUID
+    let ingredients: String?
+    let steps: String?
+    let links: [ExportedRecipeLink]
+    let photoIDs: [UUID]
+    let createdAt: Date
+    let updatedAt: Date
+
+    init(_ recipe: Recipe) {
+        id = recipe.id
+        dishID = recipe.dishID
+        ingredients = recipe.ingredients
+        steps = recipe.steps
+        links = recipe.links.map(ExportedRecipeLink.init)
+        photoIDs = recipe.photoIDs
+        createdAt = recipe.createdAt
+        updatedAt = recipe.updatedAt
+    }
+}
+
+struct ExportedRecipeLink: Codable, Equatable, Sendable {
+    let id: UUID
+    let url: URL
+    let title: String?
+
+    init(_ link: RecipeLink) {
+        id = link.id
+        url = link.url
+        title = link.title
     }
 }
 

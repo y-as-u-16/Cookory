@@ -2,7 +2,8 @@ import Foundation
 @testable import Cookory
 
 /// テスト用の CalendarMealQuery。返す値を直接指定する。
-actor StubCalendarMealQuery: CalendarMealQuery {
+@MainActor
+final class StubCalendarMealQuery: CalendarMealQuery {
     private var summariesByMonth: [String: [CalendarDaySummary]] = [:]
     private var mealsByDay: [Date: [CalendarMeal]] = [:]
     private var errorToThrow: DomainError?

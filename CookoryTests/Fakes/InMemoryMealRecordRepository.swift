@@ -3,15 +3,16 @@ import Foundation
 
 /// テスト用の MealRecordRepository。
 ///
-/// actor にしているのは protocol が Sendable を要求するため。
-/// 実装の SwiftDataStore も @ModelActor で直列化されるので、性質を揃えている。
-actor InMemoryMealRecordRepository: MealRecordRepository {
+/// @MainActor で直列化するのは、アプリの protocol が既定で MainActor に隔離され、
+/// Xcode 27 では actor から準拠できないため。ほかの Fake も同じ理由。
+@MainActor
+final class InMemoryMealRecordRepository: MealRecordRepository {
     private var storage: [UUID: MealRecord] = [:]
 
     /// 次の操作で投げるエラー。異常系のテストで注入する。
     var errorToThrow: DomainError?
 
-    init(seed: [MealRecord] = []) {
+    nonisolated init(seed: [MealRecord] = []) {
         for record in seed {
             storage[record.id] = record
         }

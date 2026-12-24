@@ -2,14 +2,15 @@ import Foundation
 @testable import Cookory
 
 /// テスト用の DishRepository。
-actor InMemoryDishRepository: DishRepository {
+@MainActor
+final class InMemoryDishRepository: DishRepository {
     private var dishes: [UUID: Dish] = [:]
     private var logs: [UUID: DishLog] = [:]
     private var recipes: [UUID: Recipe] = [:]
 
     var errorToThrow: DomainError?
 
-    init(dishes seedDishes: [Dish] = [], logs seedLogs: [DishLog] = []) {
+    nonisolated init(dishes seedDishes: [Dish] = [], logs seedLogs: [DishLog] = []) {
         for dish in seedDishes {
             dishes[dish.id] = dish
         }

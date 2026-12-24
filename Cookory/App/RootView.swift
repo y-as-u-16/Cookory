@@ -87,12 +87,14 @@ private struct TabStack: View {
     @Bindable var router: AppRouter
 
     var body: some View {
-        NavigationStack(path: $router.path) {
+        NavigationStack(path: $router.stackPath) {
             root
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(for: route)
                 }
         }
+        .environment(router)
+        .discardConfirmation(router: router)
     }
 
     @ViewBuilder
@@ -146,7 +148,7 @@ private struct TabStack: View {
         switch route {
         case .mealDetail(let id):
             MealDetailView(
-                viewModel: MealDetailViewModel(
+                viewModel: router.unsavedModel(for: route) ?? MealDetailViewModel(
                     mealID: id,
                     getMealDetail: container.getMealDetail,
                     updateMealRecord: container.updateMealRecord,
@@ -160,7 +162,8 @@ private struct TabStack: View {
             )
         case .recipe(let id):
             RecipeEditorView(
-                viewModel: RecipeEditorViewModel(dishID: id, editRecipe: container.editRecipe)
+                viewModel: router.unsavedModel(for: route)
+                    ?? RecipeEditorViewModel(dishID: id, editRecipe: container.editRecipe)
             )
         case .dishDetail(let id):
             DishDetailView(

@@ -3,7 +3,7 @@ import Observation
 
 @MainActor
 @Observable
-final class MealDetailViewModel {
+final class MealDetailViewModel: DiscardConfirming {
     enum State: Equatable {
         case loading
         case loaded(MealDetail)
@@ -20,6 +20,9 @@ final class MealDetailViewModel {
 
     /// レシピ欄を開いている料理。同時に 1 品だけ開く。
     private(set) var expandedDishID: UUID?
+
+    /// 最後に取り込んだ保存済みのメモ。書きかけかどうかの判定に使う。
+    private var appliedNote = ""
 
     private var recipeDrafts: [UUID: DishRecipeDraft] = [:]
 
@@ -66,9 +69,24 @@ final class MealDetailViewModel {
 
     /// 保存されていない変更があるか。保存ボタンの有効・無効に使う。
     var hasUnsavedChanges: Bool {
-        noteDraft != (detail?.meal.note ?? "")
+        noteDraft != appliedNote
             || recipeDrafts.values.contains { $0.isDirty }
             || !dishNameDrafts.isEmpty
+    }
+
+    /// 戻る前に確認が要るか。追加前の料理名やリンクは保存ボタンの対象では
+    /// ないため `hasUnsavedChanges` に含まれないが、戻ると失われる。
+    var needsDiscardConfirmation: Bool {
+        hasUnsavedChanges
+            || dishNameDraft.normalizedOrNil != nil
+            || recipeDrafts.values.contains { $0.hasDiscardableInput }
+    }
+
+    private func discardInput() {
+        noteDraft = appliedNote
+        dishNameDraft = ""
+        dishNameDrafts.removeAll()
+        recipeDrafts.removeAll()
     }
 
     /// 書き換え中の料理名。触っていなければ保存済みの名前をそのまま返す。
@@ -97,13 +115,35 @@ final class MealDetailViewModel {
         do {
             let detail = try await getMealDetail.execute(id: mealID)
             state = .loaded(detail)
-            // 入力欄に現在値を出す。読み込みのたびに書きかけを消さないよう
-            // 初回だけ反映する。
-            if noteDraft.isEmpty { noteDraft = detail.meal.note ?? "" }
+            applyNote(detail.meal.note)
+            discardDraftsOfRemovedDishes(in: detail)
             if mealTypeDraft == nil { mealTypeDraft = detail.meal.mealType }
             errorMessage = nil
         } catch {
             state = .failed(L10n.errorLoad)
+            // 記録ごと消えていれば保存先が無い。残すと、何も無い画面で確認が出る。
+            if case DomainError.notFound = error { discardInput() }
+            return
+        }
+        await refreshRecipeDrafts()
+    }
+
+    /// 触っていないときだけ最新値に追従させる。空かどうかで判定すると、
+    /// 利用者が消したメモまで元に戻る。
+    private func applyNote(_ note: String?) {
+        let latest = note ?? ""
+        if noteDraft == appliedNote { noteDraft = latest }
+        appliedNote = latest
+    }
+
+    /// 作り方画面で直した内容を、開いたことのある下書きに取り込む。
+    private func refreshRecipeDrafts() async {
+        do {
+            for (dishID, draft) in recipeDrafts where draft.isLoaded {
+                draft.apply(try await editRecipe.find(dishID: dishID))
+            }
+        } catch {
+            errorMessage = L10n.errorLoad
         }
     }
 
@@ -113,9 +153,12 @@ final class MealDetailViewModel {
     /// 何が残るのかが読み取れない。
     func saveAll() async {
         do {
-            try await updateMealRecord.updateMeal(
-                id: mealID, mealType: mealTypeDraft, note: noteDraft
+            let sentNote = noteDraft
+            let updated = try await updateMealRecord.updateMeal(
+                id: mealID, mealType: mealTypeDraft, note: sentNote
             )
+            appliedNote = sentNote
+            applyNote(updated.note)
             for (dishID, name) in dishNameDrafts {
                 guard let newName = DishName(name) else {
                     throw DomainError.invalidInput(reason: "料理名が入力されていません")
@@ -125,10 +168,7 @@ final class MealDetailViewModel {
             dishNameDrafts.removeAll()
             // 開いただけの料理まで保存すると、書いていないのに更新日時が動く。
             for dishID in recipeDrafts.keys where recipeDraft(for: dishID).isDirty {
-                let draft = recipeDraft(for: dishID)
-                draft.apply(try await editRecipe.updateContent(
-                    dishID: dishID, ingredients: draft.ingredients, steps: draft.steps
-                ))
+                try await recipeDraft(for: dishID).save(dishID: dishID, using: editRecipe)
             }
             errorMessage = nil
             await load()
@@ -165,13 +205,19 @@ final class MealDetailViewModel {
     func removeDish(entry: MealDishEntry) async {
         do {
             try await removeDishFromMeal.execute(mealRecordID: mealID, dishLogID: entry.log.id)
-            recipeDrafts.removeValue(forKey: entry.dish.id)
-            if expandedDishID == entry.dish.id { expandedDishID = nil }
             errorMessage = nil
             await load()
         } catch {
             errorMessage = L10n.errorGeneric
         }
+    }
+
+    /// 画面に無い料理の下書きを残すと、見えない入力が保存され続ける。
+    private func discardDraftsOfRemovedDishes(in detail: MealDetail) {
+        let listed = Set(detail.dishes.map(\.dish.id))
+        recipeDrafts = recipeDrafts.filter { listed.contains($0.key) }
+        dishNameDrafts = dishNameDrafts.filter { listed.contains($0.key) }
+        if let expandedDishID, !listed.contains(expandedDishID) { self.expandedDishID = nil }
     }
 
     /// 記録ごと削除する。写真と調理履歴も消える。
@@ -211,12 +257,8 @@ final class MealDetailViewModel {
     }
 
     func saveRecipe(dishID: UUID) async {
-        let draft = recipeDraft(for: dishID)
         do {
-            let recipe = try await editRecipe.updateContent(
-                dishID: dishID, ingredients: draft.ingredients, steps: draft.steps
-            )
-            draft.apply(recipe)
+            try await recipeDraft(for: dishID).save(dishID: dishID, using: editRecipe)
             errorMessage = nil
         } catch {
             errorMessage = L10n.errorSave

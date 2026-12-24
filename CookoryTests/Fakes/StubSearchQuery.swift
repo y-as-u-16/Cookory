@@ -2,13 +2,14 @@ import Foundation
 @testable import Cookory
 
 /// テスト用の SearchQuery。呼ばれた回数を数えてデバウンスを検証する。
-actor StubSearchQuery: SearchQuery {
+@MainActor
+final class StubSearchQuery: SearchQuery {
     private var results: SearchResults
     private var errorToThrow: DomainError?
     private(set) var callCount = 0
     private(set) var lastKeyword: String?
 
-    init(results: SearchResults = .empty) {
+    nonisolated init(results: SearchResults = .empty) {
         self.results = results
     }
 
