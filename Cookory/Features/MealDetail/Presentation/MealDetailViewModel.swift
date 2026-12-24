@@ -3,7 +3,7 @@ import Observation
 
 @MainActor
 @Observable
-final class MealDetailViewModel {
+final class MealDetailViewModel: DiscardConfirming {
     enum State: Equatable {
         case loading
         case loaded(MealDetail)

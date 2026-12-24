@@ -7,7 +7,7 @@ import Observation
 /// 使うことで、片方だけ直したつもりの修正が起きないようにする。
 @MainActor
 @Observable
-final class RecipeEditorViewModel {
+final class RecipeEditorViewModel: DiscardConfirming {
     let draft = DishRecipeDraft()
 
     private(set) var errorMessage: LocalizedStringResource?
@@ -24,7 +24,6 @@ final class RecipeEditorViewModel {
 
     var canAddLink: Bool { draft.canAddLink }
 
-    /// 戻る前に確認が要るか。
     var needsDiscardConfirmation: Bool { draft.hasDiscardableInput }
 
     func load() async {

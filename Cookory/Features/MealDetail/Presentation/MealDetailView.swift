@@ -28,7 +28,7 @@ struct MealDetailView: View {
         }
         .navigationTitle(Text(L10n.mealDetailTitle))
         .navigationBarTitleDisplayMode(.inline)
-        .confirmsDiscardOnBack(viewModel.needsDiscardConfirmation)
+        .confirmsDiscardOnBack(viewModel)
         .task { await viewModel.load() }
         .toolbar {
             // 複数行入力では改行が入力になる。閉じる手段がないと入力が詰まる。
