@@ -91,6 +91,7 @@ struct MealDishNameInputTests {
         let viewModel = try await makeLoaded()
         await add("soup", to: viewModel)
         await add("soup", to: viewModel)
+        try #require(viewModel.addDishMessage != nil)
 
         viewModel.dishNameDraft = "soup2"
 
@@ -101,6 +102,7 @@ struct MealDishNameInputTests {
         let viewModel = try await makeLoaded()
         await add("soup", to: viewModel)
         await add("soup", to: viewModel)
+        try #require(viewModel.addDishMessage != nil)
         let entry = try #require(viewModel.detail?.dishes.first)
 
         await viewModel.removeDish(entry: entry)
@@ -113,9 +115,12 @@ struct MealDishNameInputTests {
         let viewModel = try await makeLoaded()
         viewModel.dishNameDraft = "soup"
 
-        async let first: Void = viewModel.addDish()
-        async let second: Void = viewModel.addDish()
-        _ = await (first, second)
+        // 1 回目の保存が終わる前に 2 回目が届いた状態を、確実に作る。
+        dishes.interruptionBeforeSavingLog = { await viewModel.addDish() }
+
+        await viewModel.addDish()
+
+        #expect(dishes.interruptionBeforeSavingLog == nil)
 
         #expect(viewModel.detail?.dishes.count == 1)
         #expect(viewModel.addDishMessage == nil)

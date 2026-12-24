@@ -39,7 +39,7 @@ struct LocalizedDisplayTests {
     }
 
     @Test func 曜日は言語に合わせて変わる() {
-        let viewModel = makeCalendar(firstWeekday: 1)
+        let viewModel = makeCalendar()
 
         #expect(viewModel.weekdaySymbols(locale: english).first == "Sun")
         #expect(viewModel.weekdaySymbols(locale: japanese).first == "日")
@@ -47,16 +47,18 @@ struct LocalizedDisplayTests {
 
     /// 言語を変えても、週の始まりは端末の設定のまま。日付のマスとずれてはならない。
     @Test func 言語を変えても週の始まりは変わらない() {
-        let viewModel = makeCalendar(firstWeekday: 2)
+        let viewModel = makeCalendar()
 
-        #expect(viewModel.weekdaySymbols(locale: english).first == "Mon")
-        #expect(viewModel.weekdaySymbols(locale: english).last == "Sun")
+        // 英国の週は月曜始まり。言語につられると先頭が Mon になる。
+        let symbols = viewModel.weekdaySymbols(locale: Locale(identifier: "en_GB"))
+
+        #expect(symbols.first == "Sun")
+        #expect(symbols.last == "Sat")
     }
 
-    private func makeCalendar(firstWeekday: Int) -> CalendarViewModel {
+    private func makeCalendar() -> CalendarViewModel {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = japanese
-        calendar.firstWeekday = firstWeekday
         return CalendarViewModel(
             query: StubCalendarMealQuery(),
             deleteMealRecord: DeleteMealRecordUseCase(
