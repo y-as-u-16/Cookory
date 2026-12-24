@@ -8,6 +8,11 @@ import SwiftData
 /// しか触れないようにする。Repository はすべてこの Store を経由する。
 @ModelActor
 actor SwiftDataStore {
+    /// 保存に失敗したあとに使う、作り直した Context。
+    private var renewedContext: ModelContext?
+
+    private var currentContext: ModelContext { renewedContext ?? modelContext }
+
     /// アプリ本体用。ディスクに永続化する。
     static func makePersistent() throws -> SwiftDataStore {
         let container = try ModelContainer(
@@ -33,15 +38,24 @@ actor SwiftDataStore {
     /// 出して操作すると隔離が破れる。モデルに触る処理をこのクロージャに閉じ込め、
     /// 境界を越えるのは Domain 型だけにする。
     func perform<T: Sendable>(_ work: (ModelContext) throws -> T) throws -> T {
-        try work(modelContext)
+        try work(currentContext)
     }
 
     /// perform と同じだが、変更を確定させる。
+    ///
+    /// 失敗したら Context ごと捨てる。残しておくと、失敗したはずの変更が次の保存で
+    /// 一緒に書き込まれる。rollback() では、更新した値がメモリに残って読み出される。
     func performAndSave<T: Sendable>(_ work: (ModelContext) throws -> T) throws -> T {
-        let result = try work(modelContext)
-        guard modelContext.hasChanges else { return result }
-        try modelContext.save()
-        return result
+        let context = currentContext
+        do {
+            let result = try work(context)
+            guard context.hasChanges else { return result }
+            try context.save()
+            return result
+        } catch {
+            renewedContext = ModelContext(modelContainer)
+            throw error
+        }
     }
 }
 
