@@ -129,7 +129,7 @@ struct AppRouterTests {
         router.updateUnsaved(screen)
         screen.needsDiscardConfirmation = false
 
-        router.systemDidChangePath(to: [])
+        router.stackPath = []
 
         #expect(!router.isConfirmingDiscard)
     }
@@ -165,7 +165,7 @@ struct AppRouterTests {
         router.updateUnsaved(StubScreen())
         router.push(dish)
 
-        router.systemDidChangePath(to: [meal])
+        router.stackPath = [meal]
 
         #expect(router.path == [meal])
         #expect(!router.isConfirmingDiscard)
@@ -178,7 +178,7 @@ struct AppRouterTests {
         router.updateUnsaved(screen)
         router.push(dish)
 
-        router.systemDidChangePath(to: [])
+        router.stackPath = []
         #expect(router.path.isEmpty)
         #expect(router.isConfirmingDiscard)
 
@@ -187,14 +187,14 @@ struct AppRouterTests {
         let restored: StubScreen? = router.unsavedModel(for: meal)
         #expect(restored === screen)
 
-        router.systemDidChangePath(to: [])
+        router.stackPath = []
         #expect(router.isConfirmingDiscard)
     }
 
     @Test func システムに閉じられて捨てると書きかけを引き継がない() {
         let router = AppRouter(path: [meal])
         router.updateUnsaved(StubScreen())
-        router.systemDidChangePath(to: [])
+        router.stackPath = []
 
         router.confirmDiscard()
         router.push(meal)
@@ -208,7 +208,7 @@ struct AppRouterTests {
     @Test func システムに閉じられて捨てても余分には戻らない() {
         let router = AppRouter(path: [dish, meal])
         router.updateUnsaved(StubScreen())
-        router.systemDidChangePath(to: [dish])
+        router.stackPath = [dish]
 
         router.confirmDiscard()
 

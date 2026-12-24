@@ -108,9 +108,16 @@ extension AppRouter {
         }
     }
 
+    /// NavigationStack に渡す path。Binding(get:set:) で渡すと、2 画面先から
+    /// 戻ったときに画面の .task が動かず、古い内容が出たままになる。
+    var stackPath: [AppRoute] {
+        get { path }
+        set { systemDidChangePath(to: newValue) }
+    }
+
     /// NavigationStack から届く遷移。選択中のタブの押し直しなど、画面が
     /// 閉じた後に届くため拒めない。いったん受け入れ、必要なら開き直す。
-    func systemDidChangePath(to newPath: [AppRoute]) {
+    private func systemDidChangePath(to newPath: [AppRoute]) {
         let closed = unsavedScreens.filter { $0.isClosed(byLength: newPath.count) }
         let previousPath = path
         path = newPath

@@ -84,12 +84,10 @@ private struct MainTabView: View {
 private struct TabStack: View {
     let tab: AppTab
     let container: DependencyContainer
-    let router: AppRouter
+    @Bindable var router: AppRouter
 
     var body: some View {
-        NavigationStack(
-            path: Binding(get: { router.path }, set: { router.systemDidChangePath(to: $0) })
-        ) {
+        NavigationStack(path: $router.stackPath) {
             root
                 .navigationDestination(for: AppRoute.self) { route in
                     destination(for: route)
