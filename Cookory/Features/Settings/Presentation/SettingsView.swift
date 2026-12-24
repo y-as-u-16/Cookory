@@ -40,8 +40,13 @@ struct SettingsView: View {
             )
         ) {
             if let url = viewModel.exportedFile {
-                ShareLink(item: url) {
-                    Label(L10n.settingsShareExport, systemImage: "square.and.arrow.up")
+                VStack(spacing: 16) {
+                    if let message = viewModel.missingPhotosMessage {
+                        InlineErrorView(message: message)
+                    }
+                    ShareLink(item: url) {
+                        Label(L10n.settingsShareExport, systemImage: "square.and.arrow.up")
+                    }
                 }
                 .padding()
                 .presentationDetents([.medium])

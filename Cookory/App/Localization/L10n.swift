@@ -164,6 +164,9 @@ enum L10n {
     static var settingsExport: LocalizedStringResource { t("settings.button.export") }
     static var settingsExporting: LocalizedStringResource { t("settings.exporting") }
     static var settingsShareExport: LocalizedStringResource { t("settings.button.shareExport") }
+    static func settingsExportMissingPhotos(_ count: Int) -> LocalizedStringResource {
+        t("settings.export.missingPhotos \(count)")
+    }
     static var settingsAppearanceSection: LocalizedStringResource { t("settings.section.appearance") }
     static var settingsTheme: LocalizedStringResource { t("settings.field.theme") }
     static var settingsLanguage: LocalizedStringResource { t("settings.field.language") }
