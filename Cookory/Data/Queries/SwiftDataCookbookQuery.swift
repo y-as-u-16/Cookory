@@ -33,14 +33,7 @@ struct SwiftDataCookbookQuery: CookbookQuery {
                     predicate: #Predicate { cookedDishIDs.contains($0.id) }
                 ))
 
-                // 最新の履歴が属する食事記録から写真を引く。参照される記録だけを読む。
-                let latestMealIDs = Set(logsByDish.values.compactMap(\.first?.mealRecordID))
-                let meals = try context.fetch(FetchDescriptor<MealRecordModel>(
-                    predicate: #Predicate { latestMealIDs.contains($0.id) }
-                ))
-                let photoByMeal = Dictionary(
-                    meals.map { ($0.id, $0.photoIDs.first) }, uniquingKeysWith: { first, _ in first }
-                )
+                let photoByDish = try context.latestPhotoIDs(for: logsByDish)
 
                 return try dishes.compactMap { model -> CookbookItem? in
                     guard let dishLogs = logsByDish[model.id], !dishLogs.isEmpty else { return nil }
@@ -48,7 +41,7 @@ struct SwiftDataCookbookQuery: CookbookQuery {
                         dish: try model.toDomain(),
                         cookCount: dishLogs.count,
                         lastCookedAt: dishLogs.first?.cookedAt,
-                        latestPhotoID: dishLogs.first.flatMap { photoByMeal[$0.mealRecordID] } ?? nil
+                        latestPhotoID: photoByDish[model.id]
                     )
                 }
             }
