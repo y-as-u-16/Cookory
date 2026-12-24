@@ -63,6 +63,27 @@ struct SwiftDataMealRecordRepository: MealRecordRepository {
         }
     }
 
+    func fetch(in period: Range<Date>) async throws -> [MealRecord] {
+        let start = period.lowerBound
+        let end = period.upperBound
+        return try await withPersistenceError {
+            try await store.perform { context in
+                try context.fetch(FetchDescriptor<MealRecordModel>(
+                    predicate: #Predicate { $0.occurredAt >= start && $0.occurredAt < end },
+                    sortBy: [SortDescriptor(\.occurredAt)]
+                )).map { $0.toDomain() }
+            }
+        }
+    }
+
+    func count() async throws -> Int {
+        try await withPersistenceError {
+            try await store.perform { context in
+                try context.fetchCount(FetchDescriptor<MealRecordModel>())
+            }
+        }
+    }
+
     func save(_ meal: MealRecord) async throws {
         try await withPersistenceError {
             let id = meal.id

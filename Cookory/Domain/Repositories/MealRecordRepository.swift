@@ -18,6 +18,11 @@ protocol MealRecordRepository: Sendable {
     /// 一度に全件を返さないのは、数千件でも端末が固まらないようにするため。
     func fetchPage(offset: Int, limit: Int) async throws -> [MealRecord]
 
+    /// 期間内の記録を古い順に返す。終わりの時刻は含まない。
+    func fetch(in period: Range<Date>) async throws -> [MealRecord]
+
+    func count() async throws -> Int
+
     func save(_ meal: MealRecord) async throws
 
     /// 存在しない ID を渡しても失敗させない。削除の再実行を安全にするため。
