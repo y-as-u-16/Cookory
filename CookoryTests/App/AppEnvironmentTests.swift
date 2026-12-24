@@ -35,6 +35,32 @@ struct AppEnvironmentTests {
             return
         }
     }
+
+    @Test func デモデータの投入に失敗したら空の画面を出さずfailedになる() async {
+        let environment = AppEnvironment()
+
+        await environment.start(
+            using: { try DependencyContainer.inMemory() },
+            seedingWith: { _ in throw DomainError.imageStorageFailed }
+        )
+
+        guard case .failed = environment.state else {
+            Issue.record("failed になっていません")
+            return
+        }
+    }
+
+    @Test func 起動引数が無ければデモデータを入れずにreadyになる() async throws {
+        let environment = AppEnvironment()
+
+        await environment.start(using: { try DependencyContainer.inMemory() })
+
+        guard case .ready(let container) = environment.state else {
+            Issue.record("ready になっていません")
+            return
+        }
+        #expect(try await container.mealRepository.fetchRecent(limit: 1).isEmpty)
+    }
 }
 
 @MainActor

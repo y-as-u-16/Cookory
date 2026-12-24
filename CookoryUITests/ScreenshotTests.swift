@@ -13,7 +13,7 @@ final class ScreenshotTests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = [DemoDataLaunchArgument]
         app.launch()
-        // デモデータの投入（画像の生成を含む）とスプラッシュの終了を待つ。
+        // デモデータの投入（写真の読み込みを含む）とスプラッシュの終了を待つ。
         Thread.sleep(forTimeInterval: 8)
     }
 
