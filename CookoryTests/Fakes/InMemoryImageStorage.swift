@@ -6,6 +6,7 @@ import Foundation
 final class InMemoryImageStorage: ImageStorage {
     private var originals: [UUID: Data] = [:]
     private var thumbnails: [UUID: Data] = [:]
+    private var createdDates: [UUID: Date] = [:]
 
     var errorToThrow: DomainError?
 
@@ -29,6 +30,7 @@ final class InMemoryImageStorage: ImageStorage {
         let id = UUID()
         originals[id] = data
         thumbnails[id] = data
+        createdDates[id] = Date()
         return PhotoAsset(id: id, filename: "original.jpg", width: width, height: height)
     }
 
@@ -54,6 +56,11 @@ final class InMemoryImageStorage: ImageStorage {
         try throwIfNeeded()
         originals.removeValue(forKey: id)
         thumbnails.removeValue(forKey: id)
+    }
+
+    func storedIDs(createdBefore date: Date) async throws -> [UUID] {
+        try throwIfNeeded()
+        return originals.keys.filter { createdDates[$0].map { $0 < date } ?? false }
     }
 
     // MARK: - Test helpers
