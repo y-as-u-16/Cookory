@@ -78,6 +78,20 @@ struct CalendarMonthMealsTests {
         #expect(viewModel.errorMessage != nil)
     }
 
+    @Test func 月を読めなかったことは_日を選んでも消えない() async throws {
+        let viewModel = try await makeLoaded()
+        query.setError(.persistenceFailed)
+        await viewModel.load()
+        query.setError(nil)
+
+        await viewModel.toggleSelection(try date("2026-08-05 00:00"))
+        #expect(viewModel.listedMeals.count == 1)
+        #expect(viewModel.errorMessage != nil)
+
+        await viewModel.load()
+        #expect(viewModel.errorMessage == nil)
+    }
+
     /// 日のマスの上から払うと、月が移ったあとに元の月の日が押されることがある。
     @Test func 表示していない月の日は選ばれない() async throws {
         let viewModel = try await makeLoaded()

@@ -1635,7 +1635,7 @@ SchemaV3
 料理の図鑑の番号（`DishModel.number`）もこの形で足した。番号の無い料理には、開くたびに `numberUnnumberedDishes()` が登録した順に番号を付ける。途中で終了しても、次に開いたときに付け直せる。
 最後に配った番号は `DishNumberCounterModel` に残す。残っている料理の最大値から決めると、最後の料理を消したとき番号を使い回してしまう。
 
-引き継ぎのテストは、前の版のアプリが書いた `CookoryTests/Fixtures/*.store` を開いて確かめる。
+引き継ぎのテストは、前の版の形で書いた `CookoryTests/Fixtures/*.store` を開いて確かめる。
 
 ---
 

@@ -137,6 +137,35 @@ struct MealDishRatingTests {
         }
     }
 
+    /// 同じ記録は、別のタブでも開いて書ける。
+    @Test func 触っていない方は_別の画面で保存した内容を残す() async throws {
+        let viewModel = try await makeLoaded(rating: 3, note: "薄い")
+        let id = try logID(in: viewModel)
+        viewModel.setRating(DishRating(5), for: id)
+        let log = try await savedLog(id, in: viewModel)
+        try await dishes.save(DishLog(
+            id: log.id, dishID: log.dishID, mealRecordID: log.mealRecordID,
+            rating: log.rating, note: "塩を足した", cookedAt: log.cookedAt
+        ))
+
+        await viewModel.saveAll()
+
+        let saved = try await savedLog(id, in: viewModel)
+        #expect(saved.rating == DishRating(5))
+        #expect(saved.note == "塩を足した")
+    }
+
+    @Test func 片方の料理名だけ保存できたら_その書きかけは残らない() async throws {
+        let viewModel = try await makeLoaded(dishNames: ["唐揚げ", "味噌汁"])
+        let soup = try #require(viewModel.detail?.dishes.first { $0.dish.name.value == "味噌汁" }).dish
+        viewModel.setDishName("豚汁", for: soup.id)
+        try await dishes.save(soup.renamed(to: try #require(DishName("豚汁"))))
+
+        await viewModel.load()
+
+        #expect(!viewModel.hasUnsavedChanges)
+    }
+
     /// 前後の空白は保存で落ちる。落ちた分を書きかけと見なすと、印が消えない。
     @Test func 空白つきで保存しても未保存の印は残らない() async throws {
         let viewModel = try await makeLoaded()

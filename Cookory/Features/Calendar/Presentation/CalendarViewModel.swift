@@ -8,7 +8,11 @@ final class CalendarViewModel {
     private(set) var selectedDayMeals: [CalendarMeal] = []
     private(set) var monthMeals: [CalendarMeal] = []
     private(set) var selectedDate: Date?
-    private(set) var errorMessage: LocalizedStringResource?
+
+    /// 月を読めなかったことは、日を選べても残す。消すと「記録がない」と見分けられない。
+    private var monthError: LocalizedStringResource?
+    private var actionError: LocalizedStringResource?
+    var errorMessage: LocalizedStringResource? { monthError ?? actionError }
 
     /// 表示中の月の 1 日。
     private(set) var displayedMonth: Date
@@ -37,12 +41,13 @@ final class CalendarViewModel {
         do {
             summaries = try await query.daySummaries(year: year, month: month, calendar: calendar)
             monthMeals = try await query.meals(year: year, month: month, calendar: calendar)
-            errorMessage = nil
+            monthError = nil
+            actionError = nil
         } catch {
             // 前の月の記録が、新しい月の題名の下に残るのを防ぐ。
             summaries = []
             monthMeals = []
-            errorMessage = L10n.errorLoad
+            monthError = L10n.errorLoad
         }
     }
 
@@ -75,10 +80,10 @@ final class CalendarViewModel {
         selectedDate = calendar.startOfDay(for: date)
         do {
             selectedDayMeals = try await query.meals(on: date, calendar: calendar)
-            errorMessage = nil
+            actionError = nil
         } catch {
             selectedDayMeals = []
-            errorMessage = L10n.errorLoad
+            actionError = L10n.errorLoad
         }
     }
 
@@ -86,10 +91,10 @@ final class CalendarViewModel {
     func delete(mealID: UUID) async {
         do {
             try await deleteMealRecord.execute(id: mealID)
-            errorMessage = nil
+            actionError = nil
             await reload()
         } catch {
-            errorMessage = L10n.errorGeneric
+            actionError = L10n.errorGeneric
         }
     }
 
