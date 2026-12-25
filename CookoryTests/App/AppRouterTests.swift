@@ -21,6 +21,15 @@ struct AppRouterTests {
         #expect(router.path == [.settings])
     }
 
+    @Test func 最前面だけを差し替える() {
+        let id = UUID()
+        let router = AppRouter(path: [.settings, .capture(on: nil)])
+
+        router.replaceTop(with: .mealDetail(id))
+
+        #expect(router.path == [.settings, .mealDetail(id)])
+    }
+
     /// 戻る操作を連打してもクラッシュしない。
     @Test func 空の状態でpopしても安全() {
         let router = AppRouter()

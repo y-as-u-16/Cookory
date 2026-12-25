@@ -39,6 +39,11 @@ final class AppRouter {
         path.append(route)
     }
 
+    /// 最前面の画面を差し替える。戻ったときに、済んだ画面へ帰らせない。
+    func replaceTop(with route: AppRoute) {
+        path = path.dropLast() + [route]
+    }
+
     func pop() {
         guard !path.isEmpty else { return }
         path.removeLast()

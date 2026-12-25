@@ -126,7 +126,9 @@ private struct TabStack: View {
             .toolbar { settingsButton }
         case .search:
             SearchView(
-                viewModel: SearchViewModel(query: container.searchQuery),
+                viewModel: SearchViewModel(
+                    query: container.searchQuery, cookbookQuery: container.cookbookQuery
+                ),
                 onSelectDish: { router.push(.dishDetail($0)) },
                 onSelectMeal: { router.push(.mealDetail($0)) }
             )
@@ -193,14 +195,16 @@ private struct TabStack: View {
             )
         case .search:
             SearchView(
-                viewModel: SearchViewModel(query: container.searchQuery),
+                viewModel: SearchViewModel(
+                    query: container.searchQuery, cookbookQuery: container.cookbookQuery
+                ),
                 onSelectDish: { router.push(.dishDetail($0)) },
                 onSelectMeal: { router.push(.mealDetail($0)) }
             )
         case .capture(let day):
             CaptureView(
                 viewModel: CaptureViewModel(createMealRecord: container.createMealRecord, day: day),
-                onSaved: { router.push(.mealDetail($0)) }
+                onSaved: { router.replaceTop(with: .mealDetail($0)) }
             )
         case .settings:
             SettingsView(

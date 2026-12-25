@@ -9,12 +9,18 @@ struct RecipeContentFields: View {
 
     var body: some View {
         Section(String(localized: L10n.recipeIngredients)) {
-            TextField("", text: $draft.ingredients, axis: .vertical)
+            TextField(
+                String(localized: L10n.recipeIngredients), text: $draft.ingredients,
+                prompt: Text(L10n.recipeIngredientsExample), axis: .vertical
+            )
                 .lineLimit(4...12)
         }
 
         Section(String(localized: L10n.recipeSteps)) {
-            TextField("", text: $draft.steps, axis: .vertical)
+            TextField(
+                String(localized: L10n.recipeSteps), text: $draft.steps,
+                prompt: Text(L10n.recipeStepsExample), axis: .vertical
+            )
                 .lineLimit(4...16)
         }
     }
@@ -67,19 +73,14 @@ struct RecipeLinkFields: View {
 struct RecipeFieldCard<Content: View>: View {
     let label: LocalizedStringResource
 
-    /// 書き始めの取っ掛かりになる記入例。見出しの横に小さく添える。
-    var example: LocalizedStringResource?
-
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(label).appFont(.footnote)
-                if let example { Text(example).appFont(.caption2) }
-            }
-            .foregroundStyle(.secondary)
-            .padding(.leading, 4)
+            Text(label)
+                .appFont(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.leading, 4)
 
             content
                 .padding(.horizontal, 16)

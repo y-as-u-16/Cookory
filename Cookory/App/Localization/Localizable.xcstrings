@@ -1,6 +1,166 @@
 {
   "sourceLanguage": "ja",
   "strings": {
+    "search.start.message": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "料理名や、「この日のこと」に書いた言葉で探せます"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search by dish name or by words in your notes"
+          }
+        }
+      }
+    },
+    "search.start.title": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "料理を探す"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a dish"
+          }
+        }
+      }
+    },
+    "search.section.recent": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近作った料理"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently cooked"
+          }
+        }
+      }
+    },
+    "calendar.month.empty": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この月の記録はまだありません"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing recorded this month"
+          }
+        }
+      }
+    },
+    "calendar.section.month": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この月の記録"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month"
+          }
+        }
+      }
+    },
+    "mealDetail.a11y.photo.show": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きく表示する"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show larger"
+          }
+        }
+      }
+    },
+    "mealDetail.a11y.rating.none": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ付けていません"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not rated yet"
+          }
+        }
+      }
+    },
+    "mealDetail.a11y.rating": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "評価"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rating"
+          }
+        }
+      }
+    },
+    "mealDetail.field.tip.example": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例: 片栗粉を多めにしたらカリッとした"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Extra potato starch made it crispier"
+          }
+        }
+      }
+    },
+    "mealDetail.field.tip": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回のコツ"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip from this time"
+          }
+        }
+      }
+    },
     "tab.home": {
       "localizations": {
         "ja": {
@@ -333,22 +493,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Record"
-          }
-        }
-      }
-    },
-    "mealDetail.section.dishes": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "作った料理"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dishes"
           }
         }
       }
@@ -1798,13 +1942,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "料理名をタップすると材料・手順・リンクを書けます"
+            "value": "「作り方」を開くと、材料・手順・リンクを書けます。料理名もここで直せます"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap a dish to add ingredients, steps, and links"
+            "value": "Open Recipe to add ingredients, steps, and links, or to rename the dish"
           }
         }
       }
@@ -2017,22 +2161,6 @@
         }
       }
     },
-    "mealDetail.unsaved.hint": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存していない変更があります"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You have unsaved changes"
-          }
-        }
-      }
-    },
     "recipe.field.linkURL": {
       "localizations": {
         "ja": {
@@ -2102,13 +2230,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "例: 鶏もも肉 300g / 醤油 大さじ2"
+            "value": "例: 鶏もも肉 300g\n醤油 大さじ2\n片栗粉 大さじ3"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "e.g. 300g chicken / 2 tbsp soy sauce"
+            "value": "e.g. 300g chicken thigh\n2 tbsp soy sauce\n3 tbsp potato starch"
           }
         }
       }
@@ -2118,13 +2246,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "例: 1. 下味 2. 180℃で揚げる"
+            "value": "例: 1. 鶏肉に下味をつけて15分おく\n2. 片栗粉をまぶして180℃で揚げる"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "e.g. 1. Marinate 2. Fry at 180°C"
+            "value": "e.g. 1. Marinate the chicken for 15 min\n2. Coat with starch and fry at 180°C"
           }
         }
       }

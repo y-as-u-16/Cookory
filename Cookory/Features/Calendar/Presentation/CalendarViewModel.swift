@@ -6,6 +6,7 @@ import Observation
 final class CalendarViewModel {
     private(set) var summaries: [CalendarDaySummary] = []
     private(set) var selectedDayMeals: [CalendarMeal] = []
+    private(set) var monthMeals: [CalendarMeal] = []
     private(set) var selectedDate: Date?
     private(set) var errorMessage: LocalizedStringResource?
 
@@ -35,6 +36,7 @@ final class CalendarViewModel {
 
         do {
             summaries = try await query.daySummaries(year: year, month: month, calendar: calendar)
+            monthMeals = try await query.meals(year: year, month: month, calendar: calendar)
             errorMessage = nil
         } catch {
             errorMessage = L10n.errorLoad
@@ -53,6 +55,15 @@ final class CalendarViewModel {
         displayedMonth = next
         clearSelection()
         await load()
+    }
+
+    /// 日付のマスを押したとき。選んでいる日をもう一度押すと、月の一覧に戻る。
+    func toggleSelection(_ date: Date) async {
+        if selectedDate == calendar.startOfDay(for: date) {
+            clearSelection()
+        } else {
+            await select(date)
+        }
     }
 
     func select(_ date: Date) async {
@@ -86,6 +97,9 @@ final class CalendarViewModel {
         guard let selectedDate else { return }
         await select(selectedDate)
     }
+
+    /// 下に並べる記録。日を選ぶ前は、その月の記録をすべて見せる。
+    var listedMeals: [CalendarMeal] { selectedDate == nil ? monthMeals : selectedDayMeals }
 
     func summary(for date: Date) -> CalendarDaySummary? {
         let day = calendar.startOfDay(for: date)

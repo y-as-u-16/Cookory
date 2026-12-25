@@ -12,6 +12,9 @@ protocol CalendarMealQuery: Sendable {
 
     /// 指定した日の記録を返す。
     func meals(on date: Date, calendar: Calendar) async throws -> [CalendarMeal]
+
+    /// 指定した月の記録を新しい順に返す。
+    func meals(year: Int, month: Int, calendar: Calendar) async throws -> [CalendarMeal]
 }
 
 /// 一覧に出す 1 件。何を作った日かは料理名でしか分からないため、

@@ -6,12 +6,14 @@ struct CalendarView: View {
     @State private var pendingDeletion: UUID?
     @State private var isConfirmingDelete = false
     @Environment(\.locale) private var locale
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private let onSelectMeal: (UUID) -> Void
     /// 選んでいる日を渡す。選んでいなければ nil。
     private let onRecord: (Date?) -> Void
 
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+    private static let mealsTitleRowID = "mealsTitleRow"
 
     init(
         viewModel: CalendarViewModel,
@@ -24,21 +26,25 @@ struct CalendarView: View {
     }
 
     var body: some View {
-        // List は記録だけを持つ。スワイプ削除が List に依存するため。
-        List {
-            selectedDaySection
+        ScrollViewReader { proxy in
+            List {
+                // 固定すると、横向きや小さい端末で月の表が画面を埋め、記録まで届かない。
+                Section { monthTable(proxy).cardListRow() }
+                mealsSection
+            }
+            .listStyle(.plain)
         }
-        .listStyle(.plain)
-        // カレンダーを行として入れると、区切り線・余白・背景をすべて打ち消す
-        // 必要があった。List の外に出せばその打ち消しが要らない。
-        .safeAreaInset(edge: .top, spacing: 0) { calendarHeader }
-        // 日を見て「作ったのに残していない」と気づく場所。そこからすぐ
-        // 記録できないと、ホームまで戻る手間で書かなくなる。
-        .overlay(alignment: .bottomTrailing) { recordButton }
         .navigationTitle(Text(L10n.calendarTitle))
         .navigationBarTitleDisplayMode(.inline)
         // List の行に置くと、行タップがボタンを吸収して個別に反応しない。
-        .toolbar { monthNavigation }
+        .toolbar {
+            monthNavigation
+            // 日を見て「作ったのに残していない」と気づく場所。すぐ記録できるようにする。
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { onRecord(viewModel.selectedDate) } label: { Image(systemName: "plus") }
+                    .accessibilityLabel(Text(L10n.homeRecordButton))
+            }
+        }
         // 詳細画面で削除して戻ったときに反映させるため、表示のたびに取り直す。
         .onAppear { Task { await viewModel.reload() } }
         // confirmationDialog だと iPhone でもリスト先頭を起点に吹き出してしまう。
@@ -60,35 +66,25 @@ struct CalendarView: View {
         }
     }
 
-    private var recordButton: some View {
-        Button { onRecord(viewModel.selectedDate) } label: {
-            Image(systemName: "plus")
-                .appFont(.title2, weight: .semibold)
-                .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
-                .background(Circle().fill(AppColor.prominentFill))
-                .shadow(radius: 6, y: 3)
-        }
-        .padding(.trailing, 20)
-        // タブバーに重ねない。押そうとしてタブを踏む。
-        .padding(.bottom, 24)
-        .accessibilityLabel(Text(L10n.homeRecordButton))
-    }
-
-    private var calendarHeader: some View {
-        VStack(spacing: 20) {
+    private func monthTable(_ proxy: ScrollViewProxy) -> some View {
+        VStack(spacing: 12) {
             weekdayHeader
-            grid
+            grid(proxy)
             if let message = viewModel.errorMessage {
                 InlineErrorView(message: message)
             }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        // 記録の一覧がこの下をスクロールするため、地を敷いて透けを防ぐ。
-        .background(.bar)
-        // カレンダー部分は List の外にあるため、行の swipeActions とは競合しない。
-        .gesture(monthSwipe)
+        // .gesture だと、この上から始めた縦のスクロールが止まる。
+        .simultaneousGesture(monthSwipe)
+    }
+
+    /// 横向きでは表の下が画面の外にあり、選んでも何も起きないように見える。
+    private func scrollToSelectedDay(_ proxy: ScrollViewProxy) {
+        guard viewModel.selectedDate != nil else { return }
+        // 記録の行へ送ると、一覧の差し替えと重なって落ちる。必ずある見出しの行へ送る。
+        withAnimation {
+            proxy.scrollTo(Self.mealsTitleRowID, anchor: verticalSizeClass == .compact ? .top : nil)
+        }
     }
 
     /// 横に払って月を移す。縦の動きが大きいときは一覧のスクロールとして扱う。
@@ -139,15 +135,18 @@ struct CalendarView: View {
         .dynamicTypeSize(...CalendarDayCell.largestTypeSize)
     }
 
-    private var grid: some View {
-        LazyVGrid(columns: Self.columns, spacing: 8) {
+    private func grid(_ proxy: ScrollViewProxy) -> some View {
+        LazyVGrid(columns: Self.columns, spacing: 6) {
             // 月初を正しい曜日の位置から始める。
             ForEach(0..<viewModel.leadingBlankCount, id: \.self) { _ in
-                Color.clear.frame(height: 56)
+                Color.clear.frame(height: CalendarDayCell.height)
             }
             ForEach(viewModel.daysInDisplayedMonth, id: \.self) { day in
                 Button {
-                    Task { await viewModel.select(day) }
+                    Task {
+                        await viewModel.toggleSelection(day)
+                        scrollToSelectedDay(proxy)
+                    }
                 } label: {
                     CalendarDayCell(
                         date: day,
@@ -171,40 +170,49 @@ struct CalendarView: View {
         }
     }
 
-    @ViewBuilder
-    private var selectedDaySection: some View {
-        if viewModel.selectedDate != nil {
-            Section {
-                if viewModel.selectedDayMeals.isEmpty {
-                    Text(L10n.calendarNoRecord)
-                        .appFont(.footnote)
-                        .foregroundStyle(.secondary)
-                        .listRowSeparator(.hidden)
-                } else {
-                    ForEach(viewModel.selectedDayMeals) { entry in
-                        Button { onSelectMeal(entry.id) } label: {
-                            // 日付だけでは何を作った日か分からない。
-                            MealRowView(
-                                meal: entry.meal,
-                                title: entry.dishNames.isEmpty
-                                    ? nil
-                                    : entry.dishNames.joined(separator: "・")
-                            )
-                            .padding(.vertical, 4)
-                        }
-                        .buttonStyle(.plain)
-                        // 端まで払っただけで消えると事故になる。確認を必ず通す。
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                pendingDeletion = entry.id
-                                isConfirmingDelete = true
-                            } label: {
-                                Label(L10n.mealDetailDelete, systemImage: "trash")
-                            }
-                        }
+    private var mealsSection: some View {
+        Section {
+            mealsTitle
+            if viewModel.listedMeals.isEmpty {
+                Text(viewModel.selectedDate == nil ? L10n.calendarMonthEmpty : L10n.calendarNoRecord)
+                    .appFont(.footnote)
+                    .foregroundStyle(.secondary)
+                    .cardListRow()
+            }
+            ForEach(viewModel.listedMeals) { entry in
+                Button { onSelectMeal(entry.id) } label: {
+                    // 日付だけでは何を作った日か分からない。
+                    MealRowView(
+                        meal: entry.meal,
+                        title: entry.dishNames.isEmpty ? nil : entry.dishNames.joined(separator: "・")
+                    )
+                }
+                .buttonStyle(.plain)
+                .cardListRow()
+                // 端まで払っただけで消えると事故になる。確認を必ず通す。
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    Button(role: .destructive) {
+                        pendingDeletion = entry.id
+                        isConfirmingDelete = true
+                    } label: {
+                        Label(L10n.mealDetailDelete, systemImage: "trash")
                     }
                 }
             }
         }
+    }
+
+    private var mealsTitle: some View {
+        Group {
+            if let selectedDate = viewModel.selectedDate {
+                Text(selectedDate, format: .dateTime.month().day().weekday())
+            } else {
+                Text(L10n.calendarMonthSection)
+            }
+        }
+        .appFont(.headline)
+        .accessibilityAddTraits(.isHeader)
+        .cardListRow()
+        .id(Self.mealsTitleRowID)
     }
 }

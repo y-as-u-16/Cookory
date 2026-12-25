@@ -66,7 +66,6 @@ enum L10n {
 
     // 記録の詳細
     static var mealDetailTitle: LocalizedStringResource { t("mealDetail.title") }
-    static var mealDetailDishesSection: LocalizedStringResource { t("mealDetail.section.dishes") }
     static var mealDetailAddDish: LocalizedStringResource { t("mealDetail.field.addDish") }
     static var mealDetailAdd: LocalizedStringResource { t("mealDetail.button.add") }
     static var mealDetailDishName: LocalizedStringResource { t("mealDetail.field.dishName") }
@@ -80,7 +79,11 @@ enum L10n {
     static var mealDetailOpenDish: LocalizedStringResource { t("mealDetail.button.openDish") }
     static var mealDetailRemoveDish: LocalizedStringResource { t("mealDetail.button.removeDish") }
     static var mealDetailRecipeFilled: LocalizedStringResource { t("mealDetail.recipe.filled") }
-    static var mealDetailUnsavedHint: LocalizedStringResource { t("mealDetail.unsaved.hint") }
+    static var mealDetailTip: LocalizedStringResource { t("mealDetail.field.tip") }
+    static var mealDetailTipExample: LocalizedStringResource { t("mealDetail.field.tip.example") }
+    static var a11yRating: LocalizedStringResource { t("mealDetail.a11y.rating") }
+    static var a11yRatingNone: LocalizedStringResource { t("mealDetail.a11y.rating.none") }
+    static var a11yShowPhoto: LocalizedStringResource { t("mealDetail.a11y.photo.show") }
 
     // 食事の種類
     static var mealTypeUnspecified: LocalizedStringResource { t("mealType.unspecified") }
@@ -92,6 +95,8 @@ enum L10n {
     // カレンダー
     static var calendarTitle: LocalizedStringResource { t("calendar.title") }
     static var calendarNoRecord: LocalizedStringResource { t("calendar.empty") }
+    static var calendarMonthSection: LocalizedStringResource { t("calendar.section.month") }
+    static var calendarMonthEmpty: LocalizedStringResource { t("calendar.month.empty") }
     static var calendarPreviousMonth: LocalizedStringResource { t("calendar.a11y.previousMonth") }
     static func a11yMealCount(_ count: Int) -> LocalizedStringResource {
         t("calendar.a11y.mealCount \(count)")
@@ -173,6 +178,9 @@ enum L10n {
     static var searchPrompt: LocalizedStringResource { t("search.prompt") }
     static var searchDishesSection: LocalizedStringResource { t("search.section.dishes") }
     static var searchNotesSection: LocalizedStringResource { t("search.section.notes") }
+    static var searchRecentSection: LocalizedStringResource { t("search.section.recent") }
+    static var searchStartTitle: LocalizedStringResource { t("search.start.title") }
+    static var searchStartMessage: LocalizedStringResource { t("search.start.message") }
 
     // 設定
     static var settingsTitle: LocalizedStringResource { t("settings.title") }

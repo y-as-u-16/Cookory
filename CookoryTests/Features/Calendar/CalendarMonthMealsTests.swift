@@ -1,0 +1,84 @@
+import Foundation
+import Testing
+@testable import Cookory
+
+/// 日を選ぶ前に、その月の記録を見せること (#117)。
+@MainActor
+struct CalendarMonthMealsTests {
+    private let query = StubCalendarMealQuery()
+
+    private var tokyo: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        return calendar
+    }
+
+    private func date(_ iso: String) throws -> Date {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        formatter.timeZone = tokyo.timeZone
+        return try #require(formatter.date(from: iso))
+    }
+
+    private func makeLoaded() async throws -> CalendarViewModel {
+        for day in ["2026-08-05", "2026-08-20", "2026-09-01"] {
+            let midnight = try date("\(day) 00:00")
+            query.setMeals([MealRecord(occurredAt: try date("\(day) 19:00"))], on: midnight)
+        }
+        let viewModel = CalendarViewModel(
+            query: query,
+            deleteMealRecord: DeleteMealRecordUseCase(
+                mealRepository: InMemoryMealRecordRepository(),
+                dishRepository: InMemoryDishRepository(),
+                imageStorage: InMemoryImageStorage()
+            ),
+            calendar: tokyo,
+            now: try date("2026-08-15 12:00")
+        )
+        await viewModel.load()
+        return viewModel
+    }
+
+    @Test func 日を選ぶ前は月の記録が並ぶ() async throws {
+        let viewModel = try await makeLoaded()
+
+        #expect(viewModel.listedMeals.map(\.meal.occurredAt) == [
+            try date("2026-08-20 19:00"), try date("2026-08-05 19:00"),
+        ])
+    }
+
+    @Test func 日を選ぶとその日だけになり_もう一度押すと戻る() async throws {
+        let viewModel = try await makeLoaded()
+        let day = try date("2026-08-05 00:00")
+
+        await viewModel.toggleSelection(day)
+        #expect(viewModel.listedMeals.count == 1)
+
+        await viewModel.toggleSelection(day)
+        #expect(viewModel.selectedDate == nil)
+        #expect(viewModel.listedMeals.count == 2)
+    }
+
+    @Test func 月を移すとその月の記録に替わる() async throws {
+        let viewModel = try await makeLoaded()
+
+        await viewModel.showNextMonth()
+
+        #expect(viewModel.listedMeals.map(\.meal.occurredAt) == [try date("2026-09-01 19:00")])
+    }
+
+    @Test func 保存先から月の記録を新しい順に読む() async throws {
+        let store = try SwiftDataStore.makeInMemory()
+        let meals = SwiftDataMealRecordRepository(store: store)
+        for time in ["2026-07-31 23:59", "2026-08-01 00:00", "2026-08-31 23:59", "2026-09-01 00:00"] {
+            try await meals.save(MealRecord(occurredAt: try date(time)))
+        }
+
+        let found = try await SwiftDataCalendarMealQuery(store: store)
+            .meals(year: 2026, month: 8, calendar: tokyo)
+
+        #expect(found.map(\.meal.occurredAt) == [
+            try date("2026-08-31 23:59"), try date("2026-08-01 00:00"),
+        ])
+    }
+}

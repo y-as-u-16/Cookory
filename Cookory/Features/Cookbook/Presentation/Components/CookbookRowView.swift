@@ -4,29 +4,25 @@ struct CookbookRowView: View {
     let item: CookbookItem
 
     var body: some View {
-        HStack(spacing: 12) {
-            PhotoThumbnailView(photoID: item.latestPhotoID)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 4) {
-                    Text(item.dish.name.value).appFont(.body, weight: .medium)
+        DishRowCard(photoID: item.latestPhotoID) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(verbatim: "No.\(item.number)").appFont(.caption1, weight: .heavy)
                     if item.dish.isFavorite {
                         Image(systemName: "heart.fill")
                             .appFont(.caption2)
-                            .foregroundStyle(Color.accentColor)
+                            .accessibilityLabel(Text(L10n.sortFavorite))
                     }
                 }
-                if let lastCookedAt = item.lastCookedAt {
-                    Text(lastCookedAt, format: .relative(presentation: .named))
-                        .appFont(.caption1)
-                        .foregroundStyle(.secondary)
+                Text(item.dish.name.value).appFont(.headline).lineLimit(2)
+                HStack(spacing: 8) {
+                    Text(L10n.cookCount(item.cookCount))
+                    if let lastCookedAt = item.lastCookedAt {
+                        Text(lastCookedAt, format: .relative(presentation: .named))
+                    }
                 }
+                .appFont(.footnote)
             }
-            Spacer()
-            Text(L10n.cookCount(item.cookCount))
-                .appFont(.subheadline)
-                .foregroundStyle(.secondary)
         }
-        // まとめないと 1 行に到達するのに 5 回スワイプが要る。
-        .accessibilityElement(children: .combine)
     }
 }

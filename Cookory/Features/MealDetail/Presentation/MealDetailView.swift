@@ -13,6 +13,7 @@ struct MealDetailView: View {
     private let onSelectDish: (UUID) -> Void
     private let onDeleted: () -> Void
     private static let addDishRowID = "addDishRow"
+    private static let errorRowID = "errorRow"
 
     init(
         viewModel: MealDetailViewModel,
@@ -29,17 +30,28 @@ struct MealDetailView: View {
             Form {
                 content
             }
+            .contentMargins(.top, 8, for: .scrollContent)
             // 欄までしか自動では送られず、下に出る理由がキーボードに隠れる。
             .onChange(of: viewModel.addDishMessage != nil) { _, hasMessage in
                 guard hasMessage else { return }
                 withAnimation { proxy.scrollTo(Self.addDishRowID, anchor: .bottom) }
             }
+            // 保存ボタンは画面の上にあり、失敗の理由が見えない所に出ることがある。
+            .onChange(of: viewModel.errorMessage != nil) { _, hasMessage in
+                guard hasMessage else { return }
+                withAnimation { proxy.scrollTo(Self.errorRowID, anchor: .center) }
+            }
         }
-        .navigationTitle(Text(L10n.mealDetailTitle))
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .confirmsDiscardOnBack(viewModel)
         .task { await viewModel.load() }
         .toolbar {
+            // 画面の下に置くと、下のタブと重なって見える。
+            ToolbarItem(placement: .confirmationAction) {
+                Button(String(localized: L10n.mealDetailSave), action: save)
+                    .disabled(!viewModel.hasUnsavedChanges)
+            }
             // 複数行入力では改行が入力になる。閉じる手段がないと入力が詰まる。
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -62,6 +74,17 @@ struct MealDetailView: View {
         }
     }
 
+    private var title: Text {
+        guard let meal = viewModel.detail?.meal else { return Text(L10n.mealDetailTitle) }
+        return Text(meal.occurredAt, format: .dateTime.month().day().hour().minute())
+    }
+
+    private func save() {
+        isEditingText = false
+        isAddingDish = false
+        Task { await viewModel.saveAll() }
+    }
+
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
@@ -70,42 +93,26 @@ struct MealDetailView: View {
         case .failed(let message):
             Text(message).foregroundStyle(.secondary)
         case .loaded(let detail):
-            photoSection(detail)
-            dishSection(detail)
+            Section {
+                MealPhotoPanel(photoIDs: detail.meal.photoIDs)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+            dishSections(detail)
+            addDishSection(detail)
             noteSection(detail)
 
             if let message = viewModel.errorMessage {
-                Section { InlineErrorView(message: message) }
+                Section { InlineErrorView(message: message) }.id(Self.errorRowID)
             }
 
-            saveSection
             deleteSection
         }
     }
 
-    private func photoSection(_ detail: MealDetail) -> some View {
-        Section {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(Array(detail.meal.photoIDs.enumerated()), id: \.element) { index, photoID in
-                        PhotoImageView(photoID: photoID, size: .hero)
-                            .frame(width: 160, height: 160)
-                            .clipShape(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous))
-                            .accessibilityLabel(
-                                Text(L10n.a11yPhotoIndex(index + 1, detail.meal.photoIDs.count))
-                            )
-                    }
-                }
-                .padding(.vertical, 4)
-            }
-        } header: {
-            Text(detail.meal.occurredAt, format: Date.FormatStyle(date: .long, time: .shortened))
-        }
-    }
-
-    private func dishSection(_ detail: MealDetail) -> some View {
-        Section {
-            ForEach(detail.dishes) { entry in
+    private func dishSections(_ detail: MealDetail) -> some View {
+        ForEach(detail.dishes) { entry in
+            Section {
                 MealDishRowView(
                     entry: entry,
                     isExpanded: viewModel.isExpanded(dishID: entry.dish.id),
@@ -113,6 +120,14 @@ struct MealDetailView: View {
                     name: Binding(
                         get: { viewModel.dishName(for: entry.dish.id) },
                         set: { viewModel.setDishName($0, for: entry.dish.id) }
+                    ),
+                    rating: Binding(
+                        get: { viewModel.rating(for: entry.log.id) },
+                        set: { viewModel.setRating($0, for: entry.log.id) }
+                    ),
+                    tip: Binding(
+                        get: { viewModel.tip(for: entry.log.id) },
+                        set: { viewModel.setTip($0, for: entry.log.id) }
                     ),
                     nameMessage: viewModel.dishNameMessage(for: entry.dish.id),
                     isEditingText: $isEditingText,
@@ -142,7 +157,11 @@ struct MealDetailView: View {
                     }
                 }
             }
+        }
+    }
 
+    private func addDishSection(_ detail: MealDetail) -> some View {
+        Section {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     TextField(String(localized: L10n.mealDetailAddDish), text: $viewModel.dishNameDraft)
@@ -167,8 +186,6 @@ struct MealDetailView: View {
                 }
             }
             .id(Self.addDishRowID)
-        } header: {
-            Text(L10n.mealDetailDishesSection)
         } footer: {
             if detail.hasDishes {
                 Text(L10n.mealDetailDishHint)
@@ -184,37 +201,6 @@ struct MealDetailView: View {
         }
     }
 
-    private var saveSection: some View {
-        Section {
-            Button {
-                isEditingText = false
-                isAddingDish = false
-                Task { await viewModel.saveAll() }
-            } label: {
-                // 高さは行に任せる。数値で合わせると Dynamic Type や
-                // OS 更新で削除ボタンと揃わなくなる。
-                Text(L10n.mealDetailSave)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(viewModel.hasUnsavedChanges ? Color.white : Color.secondary)
-                    .frame(maxWidth: .infinity)
-            }
-            .disabled(!viewModel.hasUnsavedChanges)
-            // 主要な操作はこの画面で保存だけ。塗りつぶしは 1 つに絞る。
-            // buttonStyle ではなく行の背景を変え、削除ボタンと高さを揃える。
-            .listRowBackground(
-                viewModel.hasUnsavedChanges ? AppColor.prominentFill : Color(.secondarySystemGroupedBackground)
-            )
-
-            // 未保存の注記は Section の footer にしない。変更が無いときも
-            // 空の footer が高さを取り、削除ボタンとの間が空く。
-            if viewModel.hasUnsavedChanges {
-                Text(L10n.mealDetailUnsavedHint)
-                    .appFont(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
     private var deleteSection: some View {
         Section {
             // 破壊的操作は中央に寄せる。左寄せだと項目のラベルに見え、
@@ -226,7 +212,5 @@ struct MealDetailView: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        // 保存の直下に置く。標準の節間だと同じ操作群に見えないほど離れる。
-        .listSectionSpacing(8)
     }
 }

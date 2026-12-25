@@ -20,6 +20,14 @@ final class StubCalendarMealQuery: CalendarMealQuery {
         return mealsByDay[calendar.startOfDay(for: date)] ?? []
     }
 
+    func meals(year: Int, month: Int, calendar: Calendar) async throws -> [CalendarMeal] {
+        if let errorToThrow { throw errorToThrow }
+        return mealsByDay
+            .filter { calendar.dateComponents([.year, .month], from: $0.key) == DateComponents(year: year, month: month) }
+            .flatMap(\.value)
+            .sorted { $0.meal.occurredAt > $1.meal.occurredAt }
+    }
+
     func setSummaries(_ summaries: [CalendarDaySummary], year: Int, month: Int) {
         summariesByMonth["\(year)-\(month)"] = summaries
     }

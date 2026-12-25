@@ -73,10 +73,10 @@ struct PhotoCountBadge: View {
     var body: some View {
         Label("\(count)", systemImage: "square.on.square")
             .appFont(.caption1, weight: .semibold)
-            .foregroundStyle(.primary)
+            .foregroundStyle(AppColor.cardInk)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(.regularMaterial, in: Capsule())
+            .background(.white.opacity(0.85), in: Capsule())
             .accessibilityLabel(Text(L10n.photoCount(count)))
     }
 }

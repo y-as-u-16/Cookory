@@ -10,11 +10,18 @@ struct MultiPhotoCameraView: View {
     @State private var session: CameraSession
 
     private let onFinish: ([Data]) -> Void
+    private let onChooseFromLibrary: () -> Void
     private let onCancel: () -> Void
 
-    init(limit: Int, onFinish: @escaping ([Data]) -> Void, onCancel: @escaping () -> Void) {
+    init(
+        limit: Int,
+        onFinish: @escaping ([Data]) -> Void,
+        onChooseFromLibrary: @escaping () -> Void,
+        onCancel: @escaping () -> Void
+    ) {
         _session = State(wrappedValue: CameraSession(limit: limit))
         self.onFinish = onFinish
+        self.onChooseFromLibrary = onChooseFromLibrary
         self.onCancel = onCancel
     }
 
@@ -55,8 +62,20 @@ struct MultiPhotoCameraView: View {
             CameraPreviewView(session: session.session)
                 .ignoresSafeArea(edges: .top)
                 .overlay(alignment: .topTrailing) { counter }
+                // 撮った後に移ると、撮った写真が消えてしまう。
+                .overlay(alignment: .bottom) { if !session.hasCaptured { libraryButton.padding() } }
             controls
         }
+    }
+
+    private var libraryButton: some View {
+        Button(action: onChooseFromLibrary) {
+            Label(L10n.captureChoosePhoto, systemImage: "photo.on.rectangle.angled")
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+        }
+        .buttonStyle(.glass)
+        .foregroundStyle(.white)
     }
 
     private var counter: some View {
@@ -154,6 +173,7 @@ struct MultiPhotoCameraView: View {
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
             action()
+            libraryButton
             Button(String(localized: L10n.cameraCancel), action: onCancel)
                 .foregroundStyle(.white)
         }
