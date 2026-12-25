@@ -5,30 +5,22 @@ struct MealRowView: View {
     var title: String?
 
     var body: some View {
-        HStack(spacing: 12) {
-            PhotoThumbnailView(photoID: meal.photoIDs.first)
-            VStack(alignment: .leading, spacing: 4) {
+        DishRowCard(photoID: meal.photoIDs.first) {
+            VStack(alignment: .leading, spacing: 3) {
                 if let title {
-                    Text(title).font(.body.weight(.medium))
-                    Text(meal.occurredAt, format: .relative(presentation: .named))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(title).appFont(.headline).lineLimit(2)
+                    occurredAt.appFont(.footnote)
                 } else {
-                    Text(meal.occurredAt, format: .relative(presentation: .named))
-                        .font(.body)
+                    occurredAt.appFont(.headline)
                 }
                 if let note = meal.note {
-                    Text(note)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    Text(note).appFont(.footnote).lineLimit(1)
                 }
             }
-            Spacer()
         }
-        // 行のどこを押しても開けるようにする。写真と文字の隙間が反応しないと、
-        // 狙って突く操作になる。
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+    }
+
+    private var occurredAt: Text {
+        Text(meal.occurredAt, format: .relative(presentation: .named))
     }
 }

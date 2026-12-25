@@ -77,7 +77,7 @@ struct RecipePhotoStrip: View {
                 .frame(width: 72, height: 72)
                 .overlay {
                     Image(systemName: "plus")
-                        .font(.title3)
+                        .appFont(.title3)
                         .foregroundStyle(.secondary)
                 }
                 .contentShape(Rectangle())
@@ -130,7 +130,7 @@ private struct RecipePhotoViewer: View {
         .overlay(alignment: .topTrailing) {
             Button(action: onClose) {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.title)
+                    .appFont(.title1)
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.white, .white.opacity(0.25))
             }

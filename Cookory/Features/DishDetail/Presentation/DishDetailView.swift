@@ -4,10 +4,17 @@ import SwiftUI
 struct DishDetailView: View {
     @State private var viewModel: DishDetailViewModel
     private let onOpenRecipe: () -> Void
+    private let onDeleted: () -> Void
+    @State private var isConfirmingDelete = false
 
-    init(viewModel: DishDetailViewModel, onOpenRecipe: @escaping () -> Void) {
+    init(
+        viewModel: DishDetailViewModel,
+        onOpenRecipe: @escaping () -> Void,
+        onDeleted: @escaping () -> Void
+    ) {
         _viewModel = State(wrappedValue: viewModel)
         self.onOpenRecipe = onOpenRecipe
+        self.onDeleted = onDeleted
     }
 
     var body: some View {
@@ -16,6 +23,8 @@ struct DishDetailView: View {
         }
         .navigationTitle(viewModel.history?.dish.name.value ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        // 名前はカードに大きく出す。題名は戻るボタンの長押しと読み上げのために残す。
+        .toolbar(removing: .title)
         .toolbar {
             shareButton
             favoriteButton
@@ -29,6 +38,14 @@ struct DishDetailView: View {
             if let image = viewModel.shareImage {
                 ShareSheetView(image: image)
             }
+        }
+        .alert(Text(L10n.dishDeleteConfirm), isPresented: $isConfirmingDelete) {
+            Button(String(localized: L10n.commonCancel), role: .cancel) {}
+            Button(String(localized: L10n.dishDelete), role: .destructive) {
+                Task { if await viewModel.deleteDish() { onDeleted() } }
+            }
+        } message: {
+            Text(L10n.dishDeleteMessage)
         }
         .task { await viewModel.load() }
     }
@@ -50,15 +67,33 @@ struct DishDetailView: View {
                 }
                 .buttonStyle(.glass)
                 if !history.entries.isEmpty {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(L10n.dishHistoryTitle).font(.headline)
-                        ForEach(history.entries) { entry in
-                            DishHistoryRowView(entry: entry)
-                        }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L10n.dishJourney(history.cookCount))
+                            .appFont(.title3, weight: .bold)
+                            .accessibilityIdentifier("dishCookCount")
+                        DishJourneyView(entries: history.entries)
                     }
                 }
+                if viewModel.canDelete { deleteSection }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var deleteSection: some View {
+        VStack(spacing: 12) {
+            Button(role: .destructive) {
+                isConfirmingDelete = true
+            } label: {
+                Label(L10n.dishDelete, systemImage: "trash")
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.glass)
+            if let error = viewModel.deleteError {
+                InlineErrorView(message: error)
+            }
         }
     }
 
@@ -75,6 +110,7 @@ struct DishDetailView: View {
                 }
             }
             .accessibilityLabel(Text(L10n.dishShare))
+            .barItemTypeSize()
         }
     }
 
@@ -85,9 +121,10 @@ struct DishDetailView: View {
                 Task { await viewModel.toggleFavorite() }
             } label: {
                 Image(systemName: history.dish.isFavorite ? "heart.fill" : "heart")
-                    .foregroundStyle(history.dish.isFavorite ? .pink : .secondary)
+                    .foregroundStyle(history.dish.isFavorite ? Color.accentColor : .secondary)
             }
             .accessibilityLabel(Text(history.dish.isFavorite ? L10n.dishRemoveFavorite : L10n.dishAddFavorite))
+            .barItemTypeSize()
         }
     }
 }
@@ -111,6 +148,7 @@ private struct ShareSheetView: View {
                     .padding(.vertical, 12)
             }
             .buttonStyle(.glassProminent)
+            .tint(AppColor.prominentFill)
         }
         .padding()
         .presentationDetents([.large])

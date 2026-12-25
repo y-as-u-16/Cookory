@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// 記録に紐づく料理 1 品。タップでレシピ欄が開く。
+/// 記録に紐づく料理 1 品。評価とコツはすぐ書け、「作り方」でレシピ欄が開く。
 ///
 /// 別画面に飛ばさないのは、料理名を書いた直後に作り方まで
-/// 書き切れるようにするため。保存は画面下部の 1 つに集約する。
+/// 書き切れるようにするため。保存は画面に 1 つだけのボタンに任せる。
 struct MealDishRowView: View {
     let entry: MealDishEntry
     let isExpanded: Bool
     @Bindable var draft: DishRecipeDraft
     @Binding var name: String
+    @Binding var rating: DishRating?
+    @Binding var tip: String
     let nameMessage: LocalizedStringResource?
     @FocusState.Binding var isEditingText: Bool
 
@@ -22,8 +24,9 @@ struct MealDishRowView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        summary
         VStack(alignment: .leading, spacing: 0) {
-            header
+            recipeToggle
             if isExpanded {
                 // 作り方画面と同じ「見出しはカードの外、中身は白いカード」に
                 // 揃える。List の行の中なので Section は使えず、器だけ再現する。
@@ -32,28 +35,28 @@ struct MealDishRowView: View {
                     // 記録に出る名前もまとめて変わる。
                     RecipeFieldCard(label: L10n.mealDetailDishName) {
                         VStack(alignment: .leading, spacing: 8) {
-                            TextField("", text: $name)
+                            TextField(String(localized: L10n.mealDetailDishName), text: $name)
                                 .focused($isEditingText)
                             if let nameMessage { InlineErrorView(message: nameMessage) }
                         }
                     }
 
-                    RecipeFieldCard(
-                        label: L10n.recipeIngredients,
-                        example: L10n.recipeIngredientsExample
-                    ) {
-                        TextField("", text: $draft.ingredients, axis: .vertical)
-                            .lineLimit(3...10)
-                            .focused($isEditingText)
+                    RecipeFieldCard(label: L10n.recipeIngredients) {
+                        TextField(
+                            String(localized: L10n.recipeIngredients), text: $draft.ingredients,
+                            prompt: Text(L10n.recipeIngredientsExample), axis: .vertical
+                        )
+                        .lineLimit(3...10)
+                        .focused($isEditingText)
                     }
 
-                    RecipeFieldCard(
-                        label: L10n.recipeSteps,
-                        example: L10n.recipeStepsExample
-                    ) {
-                        TextField("", text: $draft.steps, axis: .vertical)
-                            .lineLimit(3...12)
-                            .focused($isEditingText)
+                    RecipeFieldCard(label: L10n.recipeSteps) {
+                        TextField(
+                            String(localized: L10n.recipeSteps), text: $draft.steps,
+                            prompt: Text(L10n.recipeStepsExample), axis: .vertical
+                        )
+                        .lineLimit(3...12)
+                        .focused($isEditingText)
                     }
 
                     RecipeFieldCard(label: L10n.recipePhotos) {
@@ -70,16 +73,62 @@ struct MealDishRowView: View {
                 .padding(.top, 16)
             }
         }
+    }
+
+    private var summary: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            titleLayout {
+                Text(entry.dish.name.value).appFont(.title2, weight: .bold)
+                Text(L10n.cookOrdinal(entry.ordinal))
+                    .appFont(.footnote, weight: .bold)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color(.systemGroupedBackground), in: Capsule())
+                    .fixedSize()
+            }
+            .accessibilityElement(children: .combine)
+
+            DishRatingInput(rating: $rating)
+                // 星の余白のぶん、名前より内側に見えるのを揃える。
+                .padding(.leading, -8)
+
+            RecipeFieldCard(label: L10n.mealDetailTip) {
+                TextField(
+                    String(localized: L10n.mealDetailTip), text: $tip,
+                    prompt: Text(L10n.mealDetailTipExample), axis: .vertical
+                )
+                .lineLimit(1...6)
+                .focused($isEditingText)
+            }
+        }
         .padding(.vertical, 6)
     }
 
-    private var header: some View {
+    /// 大きな文字では横に並べきれず、料理名が 1 文字ずつ折り返す。
+    private var titleLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))
+    }
+
+    private var recipeToggle: some View {
         Button(action: onToggle) {
-            headerLayout
-                // 行のどこを押しても開く。文字とシェブロンの隙間が反応しないと、
-                // 狙って突く操作になる。
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+            HStack(spacing: 8) {
+                Label(L10n.recipeTitle, systemImage: "list.bullet.rectangle")
+                Spacer(minLength: 8)
+                // 閉じても中身があることが分かるようにする。
+                if !isExpanded, draft.hasContent {
+                    Text(L10n.mealDetailRecipeFilled)
+                        .appFont(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                chevron
+            }
+            .padding(.vertical, 6)
+            // 行のどこを押しても開く。文字とシェブロンの隙間が反応しないと、
+            // 狙って突く操作になる。
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .animation(.snappy(duration: 0.2), value: isExpanded)
@@ -91,49 +140,9 @@ struct MealDishRowView: View {
         .accessibilityHint(Text(isExpanded ? L10n.a11yCollapseRecipe : L10n.a11yExpandRecipe))
     }
 
-    @ViewBuilder
-    private var headerLayout: some View {
-        // 大きな文字では横に並べきれず、料理名が 1 文字ずつ折り返す。
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 6) {
-                title
-                HStack(spacing: 8) {
-                    if let rating = entry.log.rating { RatingView(rating: rating) }
-                    Spacer()
-                    chevron
-                }
-            }
-        } else {
-            HStack(spacing: 8) {
-                title
-                Spacer(minLength: 8)
-                if let rating = entry.log.rating { RatingView(rating: rating) }
-                chevron
-            }
-        }
-    }
-
-    private var title: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(entry.dish.name.value)
-                .font(.body.weight(isExpanded ? .semibold : .regular))
-                .foregroundStyle(.primary)
-            if let note = entry.log.note {
-                Text(note).font(.caption).foregroundStyle(.secondary)
-            }
-            // 閉じても中身があることが分かるようにする。畳んだだけで
-            // 「消えた」と受け取られないため。
-            if !isExpanded, draft.hasContent {
-                Label(L10n.mealDetailRecipeFilled, systemImage: "text.alignleft")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
     private var chevron: some View {
         Image(systemName: "chevron.right")
-            .font(.caption.weight(.semibold))
+            .appFont(.caption1, weight: .semibold)
             .foregroundStyle(.tertiary)
             // 回転で開閉を示す。別アイコンに差し替えるより位置が安定する。
             .rotationEffect(.degrees(isExpanded ? 90 : 0))
@@ -198,7 +207,7 @@ struct MealDishRowView: View {
                 Text(L10n.mealDetailOpenDish)
                 Image(systemName: "arrow.right")
             }
-            .font(.footnote)
+            .appFont(.footnote)
             .padding(.vertical, 8)
             .contentShape(Rectangle())
         }

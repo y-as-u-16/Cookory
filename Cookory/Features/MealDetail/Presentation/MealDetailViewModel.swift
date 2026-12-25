@@ -35,6 +35,11 @@ final class MealDetailViewModel: DiscardConfirming {
     /// 書き換え中の料理名。保存済みの名前と違うものだけを持つ。
     private var dishNameDrafts: [UUID: String] = [:]
 
+    /// 書き換え中の評価とコツ。保存済みと違うものだけを、履歴の ID ごとに持つ。
+    /// 組にすると、触っていない方が別の画面で変わっていても古い値で上書きする。
+    private var ratingDrafts: [UUID: DishRating?] = [:]
+    private var tipDrafts: [UUID: String] = [:]
+
     private let mealID: UUID
     private let getMealDetail: GetMealDetailUseCase
     private let updateMealRecord: UpdateMealRecordUseCase
@@ -80,6 +85,8 @@ final class MealDetailViewModel: DiscardConfirming {
         noteDraft != appliedNote
             || recipeDrafts.values.contains { $0.isDirty }
             || !dishNameDrafts.isEmpty
+            || !ratingDrafts.isEmpty
+            || !tipDrafts.isEmpty
     }
 
     /// 戻る前に確認が要るか。追加前の料理名やリンクは保存ボタンの対象では
@@ -94,6 +101,8 @@ final class MealDetailViewModel: DiscardConfirming {
         noteDraft = appliedNote
         dishNameDraft = ""
         dishNameDrafts.removeAll()
+        ratingDrafts.removeAll()
+        tipDrafts.removeAll()
         recipeDrafts.removeAll()
     }
 
@@ -114,6 +123,29 @@ final class MealDetailViewModel: DiscardConfirming {
         }
     }
 
+    func rating(for logID: UUID) -> DishRating? {
+        if let draft = ratingDrafts[logID] { return draft }
+        return savedLog(logID)?.rating
+    }
+
+    func setRating(_ rating: DishRating?, for logID: UUID) {
+        if rating == savedLog(logID)?.rating {
+            ratingDrafts.removeValue(forKey: logID)
+        } else {
+            ratingDrafts.updateValue(rating, forKey: logID)
+        }
+    }
+
+    func tip(for logID: UUID) -> String { tipDrafts[logID] ?? savedLog(logID)?.note ?? "" }
+
+    func setTip(_ tip: String, for logID: UUID) {
+        tipDrafts[logID] = tip == savedLog(logID)?.note ?? "" ? nil : tip
+    }
+
+    private func savedLog(_ id: UUID) -> DishLog? {
+        detail?.dishes.first { $0.log.id == id }?.log
+    }
+
     /// 書き換え中の料理名の下に出す理由。
     func dishNameMessage(for dishID: UUID) -> LocalizedStringResource? {
         dishNameDrafts[dishID].flatMap(Self.tooLongMessage)
@@ -129,7 +161,7 @@ final class MealDetailViewModel: DiscardConfirming {
             let detail = try await getMealDetail.execute(id: mealID)
             state = .loaded(detail)
             applyNote(detail.meal.note)
-            discardDraftsOfRemovedDishes(in: detail)
+            discardFinishedDrafts(in: detail)
             if mealTypeDraft == nil { mealTypeDraft = detail.meal.mealType }
             errorMessage = nil
         } catch {
@@ -174,12 +206,13 @@ final class MealDetailViewModel: DiscardConfirming {
             applyNote(updated.note)
             for (dishID, name) in dishNameDrafts {
                 guard let newName = DishName(name) else {
-                    errorMessage = Self.tooLongMessage(for: name) ?? L10n.errorDishNameRequired
+                    await showSaveFailure(Self.tooLongMessage(for: name) ?? L10n.errorDishNameRequired)
                     return
                 }
                 try await updateMealRecord.renameDish(id: dishID, to: newName)
             }
             dishNameDrafts.removeAll()
+            try await saveLogDrafts()
             // 開いただけの料理まで保存すると、書いていないのに更新日時が動く。
             for dishID in recipeDrafts.keys where recipeDraft(for: dishID).isDirty {
                 try await recipeDraft(for: dishID).save(dishID: dishID, using: editRecipe)
@@ -188,10 +221,34 @@ final class MealDetailViewModel: DiscardConfirming {
             await load()
         } catch DomainError.duplicateDishName {
             // 理由が言えるものを保存失敗で潰すと直しようがない。
-            errorMessage = L10n.errorDishNameDuplicate
+            await showSaveFailure(L10n.errorDishNameDuplicate)
         } catch {
-            errorMessage = L10n.errorSave
+            await showSaveFailure(L10n.errorSave)
         }
+    }
+
+    private func saveLogDrafts() async throws {
+        let logIDs = Set(ratingDrafts.keys).union(tipDrafts.keys)
+        guard !logIDs.isEmpty else { return }
+        let latest = try await getMealDetail.execute(id: mealID).dishes.map(\.log)
+        for logID in logIDs {
+            let log = latest.first { $0.id == logID }
+            try await updateMealRecord.updateLog(
+                id: logID, mealRecordID: mealID,
+                rating: ratingDrafts[logID] ?? log?.rating, note: tipDrafts[logID] ?? log?.note
+            )
+        }
+    }
+
+    /// 途中まで保存できていることがある。保存済みの値を古いままにすると、
+    /// 元の値に戻す入力が「変更なし」と見なされて保存されない。
+    private func showSaveFailure(_ message: LocalizedStringResource) async {
+        if let latest = try? await getMealDetail.execute(id: mealID) {
+            state = .loaded(latest)
+            applyNote(latest.meal.note)
+            discardFinishedDrafts(in: latest)
+        }
+        errorMessage = message
     }
 
     /// 料理名を追加する。同じ名前なら既存の料理に紐づく。
@@ -231,10 +288,21 @@ final class MealDetailViewModel: DiscardConfirming {
     }
 
     /// 画面に無い料理の下書きを残すと、見えない入力が保存され続ける。
-    private func discardDraftsOfRemovedDishes(in detail: MealDetail) {
+    /// 評価とコツは、保存済みと同じになった分もここで片づける。
+    private func discardFinishedDrafts(in detail: MealDetail) {
         let listed = Set(detail.dishes.map(\.dish.id))
         recipeDrafts = recipeDrafts.filter { listed.contains($0.key) }
-        dishNameDrafts = dishNameDrafts.filter { listed.contains($0.key) }
+        dishNameDrafts = dishNameDrafts.filter { dishID, name in
+            guard let dish = detail.dishes.first(where: { $0.dish.id == dishID })?.dish else { return false }
+            return DishName(name) != dish.name
+        }
+        let logs = Dictionary(uniqueKeysWithValues: detail.dishes.map { ($0.log.id, $0.log) })
+        ratingDrafts = ratingDrafts.filter { logID, rating in
+            logs[logID].map { rating != $0.rating } ?? false
+        }
+        tipDrafts = tipDrafts.filter { logID, tip in
+            logs[logID].map { tip.normalizedOrNil != $0.note } ?? false
+        }
         if let expandedDishID, !listed.contains(expandedDishID) { self.expandedDishID = nil }
     }
 

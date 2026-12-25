@@ -40,6 +40,7 @@ struct RecipeEditorView: View {
                 Button(String(localized: L10n.recipeSave)) {
                     Task { await viewModel.save() }
                 }
+                .barItemTypeSize()
             }
         }
         .confirmsDiscardOnBack(viewModel)

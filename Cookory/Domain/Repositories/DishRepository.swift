@@ -17,6 +17,9 @@ protocol DishRepository: Sendable {
 
     func save(_ dish: Dish) async throws
 
+    /// 図鑑の番号。登録のときに配られ、変わらない。
+    func number(dishID: UUID) async throws -> Int?
+
     /// 紐づく DishLog もあわせて削除する。
     func delete(id: UUID) async throws
 

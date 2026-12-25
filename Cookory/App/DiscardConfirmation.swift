@@ -30,6 +30,7 @@ private struct DiscardGuard<Model: DiscardConfirming>: ViewModifier {
                             Image(systemName: "chevron.backward")
                         }
                         .accessibilityLabel(Text(L10n.commonBack))
+                        .barItemTypeSize()
                     }
                 }
             }

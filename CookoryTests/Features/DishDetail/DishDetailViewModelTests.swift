@@ -16,6 +16,9 @@ struct DishDetailViewModelTests {
                 getDishHistory: history,
                 shareDish: ShareDishUseCase(
                     getDishHistory: history, imageStorage: InMemoryImageStorage()
+                ),
+                deleteDish: DeleteDishUseCase(
+                    dishRepository: dishes, imageStorage: InMemoryImageStorage()
                 )
             )
         }()
@@ -89,5 +92,43 @@ struct DishDetailViewModelTests {
 
         #expect(viewModel.state == .loading)
         #expect(try await dishes.find(id: dish.id)?.isFavorite == false)
+    }
+
+    @Test func 記録のない料理だけ消せる() async throws {
+        let dishes = InMemoryDishRepository()
+        let unused = Dish(name: try name("スープ"))
+        let cooked = Dish(name: try name("唐揚げ"))
+        try await dishes.save(unused)
+        try await dishes.save(cooked)
+        try await dishes.save(DishLog(dishID: cooked.id, mealRecordID: UUID(), cookedAt: Date()))
+        let unusedModel = make(dishes: dishes, dishID: unused.id)
+        let cookedModel = make(dishes: dishes, dishID: cooked.id)
+
+        #expect(!unusedModel.canDelete)
+        await unusedModel.load()
+        await cookedModel.load()
+
+        #expect(unusedModel.canDelete)
+        #expect(!cookedModel.canDelete)
+        #expect(await unusedModel.deleteDish())
+        #expect(try await dishes.find(id: unused.id) == nil)
+    }
+
+    /// 失敗しても画面の中身は残り、もう一度押せる。
+    @Test func 削除に失敗したらやり直せる() async throws {
+        let dishes = InMemoryDishRepository()
+        let dish = Dish(name: try name("スープ"))
+        try await dishes.save(dish)
+        let viewModel = make(dishes: dishes, dishID: dish.id)
+        await viewModel.load()
+        dishes.setError(.persistenceFailed)
+
+        #expect(await viewModel.deleteDish() == false)
+        #expect(viewModel.deleteError != nil)
+        #expect(viewModel.canDelete)
+
+        dishes.setError(nil)
+        #expect(await viewModel.deleteDish())
+        #expect(viewModel.deleteError == nil)
     }
 }

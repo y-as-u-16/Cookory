@@ -13,7 +13,7 @@ struct InlineErrorView: View {
         } icon: {
             Image(systemName: "exclamationmark.triangle.fill")
         }
-        .font(.footnote)
+        .appFont(.footnote)
         .foregroundStyle(.red)
     }
 }

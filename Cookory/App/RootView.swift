@@ -126,7 +126,9 @@ private struct TabStack: View {
             .toolbar { settingsButton }
         case .search:
             SearchView(
-                viewModel: SearchViewModel(query: container.searchQuery),
+                viewModel: SearchViewModel(
+                    query: container.searchQuery, cookbookQuery: container.cookbookQuery
+                ),
                 onSelectDish: { router.push(.dishDetail($0)) },
                 onSelectMeal: { router.push(.mealDetail($0)) }
             )
@@ -140,6 +142,7 @@ private struct TabStack: View {
                 Image(systemName: "gearshape")
             }
             .accessibilityLabel(Text(L10n.settingsOpen))
+            .barItemTypeSize()
         }
     }
 
@@ -170,9 +173,11 @@ private struct TabStack: View {
                 viewModel: DishDetailViewModel(
                     dishID: id,
                     getDishHistory: container.getDishHistory,
-                    shareDish: container.shareDish
+                    shareDish: container.shareDish,
+                    deleteDish: container.deleteDish
                 ),
-                onOpenRecipe: { router.push(.recipe(id)) }
+                onOpenRecipe: { router.push(.recipe(id)) },
+                onDeleted: { router.pop() }
             )
         case .calendar(let month):
             CalendarView(
@@ -191,14 +196,16 @@ private struct TabStack: View {
             )
         case .search:
             SearchView(
-                viewModel: SearchViewModel(query: container.searchQuery),
+                viewModel: SearchViewModel(
+                    query: container.searchQuery, cookbookQuery: container.cookbookQuery
+                ),
                 onSelectDish: { router.push(.dishDetail($0)) },
                 onSelectMeal: { router.push(.mealDetail($0)) }
             )
         case .capture(let day):
             CaptureView(
                 viewModel: CaptureViewModel(createMealRecord: container.createMealRecord, day: day),
-                onSaved: { router.push(.mealDetail($0)) }
+                onSaved: { router.replaceTop(with: .mealDetail($0)) }
             )
         case .settings:
             SettingsView(

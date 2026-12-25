@@ -11,8 +11,6 @@ struct HomeView: View {
     private let onSelectMeal: (UUID) -> Void
     private let onSelectDish: (UUID) -> Void
 
-    private static let carouselItemSize: CGFloat = 140
-
     init(
         viewModel: HomeViewModel,
         onRecord: @escaping () -> Void,
@@ -63,7 +61,7 @@ struct HomeView: View {
 
         if let latest = content.recentMeals.first {
             Button { onSelectMeal(latest.meal.id) } label: {
-                MealHeroCard(recent: latest)
+                MealHeroCard(recent: latest, latestDish: content.latestDish)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("recentMealRow")
@@ -89,9 +87,9 @@ struct HomeView: View {
     private func summaryLine(_ summary: CookingSummary) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(L10n.homeWeeklyCount(summary.daysCookedThisWeek))
-                .font(.title3.weight(.semibold))
+                .appFont(.title3, weight: .semibold)
             Text(L10n.homeTotalCount(summary.totalRecords, summary.distinctDishes))
-                .font(.subheadline)
+                .appFont(.subheadline)
                 .foregroundStyle(.secondary)
         }
     }
@@ -101,7 +99,13 @@ struct HomeView: View {
             LazyHStack(spacing: 12) {
                 ForEach(meals) { recent in
                     Button { onSelectMeal(recent.meal.id) } label: {
-                        MealCarouselCell(recent: recent, size: Self.carouselItemSize)
+                        DishCard(
+                            title: recent.title ?? "",
+                            subtitle: Text(
+                                recent.meal.occurredAt, format: .relative(presentation: .named)
+                            ),
+                            photoID: recent.meal.photoIDs.first
+                        )
                     }
                     .buttonStyle(.plain)
                 }
@@ -117,7 +121,11 @@ struct HomeView: View {
             LazyHStack(spacing: 12) {
                 ForEach(dishes) { forgotten in
                     Button { onSelectDish(forgotten.dish.id) } label: {
-                        ForgottenDishCard(forgotten: forgotten, size: Self.carouselItemSize)
+                        DishCard(
+                            title: forgotten.dish.name.value,
+                            subtitle: Text(L10n.daysSinceLastCooked(forgotten.daysSinceLastCooked)),
+                            photoID: forgotten.latestPhotoID
+                        )
                     }
                     .buttonStyle(.plain)
                 }
@@ -130,11 +138,12 @@ struct HomeView: View {
     private var recordButton: some View {
         Button(action: onRecord) {
             Label(L10n.homeRecordButton, systemImage: "plus.circle.fill")
-                .font(.title3.weight(.semibold))
+                .appFont(.title3, weight: .semibold)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
         }
         .buttonStyle(.borderedProminent)
+        .tint(AppColor.prominentFill)
     }
 
     // MARK: - 記録が無い状態
@@ -147,9 +156,9 @@ struct HomeView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.homeEmptyTitle).font(.headline)
+                Text(L10n.homeEmptyTitle).appFont(.headline)
                 Text(L10n.homeEmptyDescription)
-                    .font(.subheadline)
+                    .appFont(.subheadline)
                     .foregroundStyle(.secondary)
             }
 
@@ -166,7 +175,7 @@ private struct TitledSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline)
+            Text(title).appFont(.headline)
             content
         }
     }

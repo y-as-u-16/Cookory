@@ -10,11 +10,18 @@ struct MultiPhotoCameraView: View {
     @State private var session: CameraSession
 
     private let onFinish: ([Data]) -> Void
+    private let onChooseFromLibrary: () -> Void
     private let onCancel: () -> Void
 
-    init(limit: Int, onFinish: @escaping ([Data]) -> Void, onCancel: @escaping () -> Void) {
+    init(
+        limit: Int,
+        onFinish: @escaping ([Data]) -> Void,
+        onChooseFromLibrary: @escaping () -> Void,
+        onCancel: @escaping () -> Void
+    ) {
         _session = State(wrappedValue: CameraSession(limit: limit))
         self.onFinish = onFinish
+        self.onChooseFromLibrary = onChooseFromLibrary
         self.onCancel = onCancel
     }
 
@@ -43,6 +50,7 @@ struct MultiPhotoCameraView: View {
             message(L10n.cameraPermissionDenied) {
                 Button(String(localized: L10n.cameraOpenSettings), action: openSettings)
                     .buttonStyle(.borderedProminent)
+                    .tint(AppColor.prominentFill)
             }
         case .unavailable:
             message(L10n.cameraUnavailable)
@@ -54,13 +62,25 @@ struct MultiPhotoCameraView: View {
             CameraPreviewView(session: session.session)
                 .ignoresSafeArea(edges: .top)
                 .overlay(alignment: .topTrailing) { counter }
+                // 撮った後に移ると、撮った写真が消えてしまう。
+                .overlay(alignment: .bottom) { if !session.hasCaptured { libraryButton.padding() } }
             controls
         }
     }
 
+    private var libraryButton: some View {
+        Button(action: onChooseFromLibrary) {
+            Label(L10n.captureChoosePhoto, systemImage: "photo.on.rectangle.angled")
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+        }
+        .buttonStyle(.glass)
+        .foregroundStyle(.white)
+    }
+
     private var counter: some View {
         Text(L10n.cameraCount(session.captured.count, session.limit))
-            .font(.footnote.weight(.semibold).monospacedDigit())
+            .appFont(.footnote, weight: .semibold, monospacedDigits: true)
             .foregroundStyle(.white)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -81,7 +101,7 @@ struct MultiPhotoCameraView: View {
                 shutter
                 Spacer()
                 Button(String(localized: L10n.cameraDone), action: finish)
-                    .font(.body.weight(.semibold))
+                    .appFont(.body, weight: .semibold)
                     // 固定色のグレーは Increase Contrast でも変化せず、
                     // 押せるかどうかが色だけの差になる。
                     .foregroundStyle(.white)
@@ -153,6 +173,7 @@ struct MultiPhotoCameraView: View {
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
             action()
+            libraryButton
             Button(String(localized: L10n.cameraCancel), action: onCancel)
                 .foregroundStyle(.white)
         }

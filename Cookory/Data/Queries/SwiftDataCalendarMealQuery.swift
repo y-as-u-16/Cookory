@@ -47,12 +47,22 @@ struct SwiftDataCalendarMealQuery: CalendarMealQuery {
     func meals(on date: Date, calendar: Calendar) async throws -> [CalendarMeal] {
         let start = calendar.startOfDay(for: date)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+        return try await meals(from: start, to: end, order: .forward)
+    }
 
-        return try await withPersistenceError {
+    func meals(year: Int, month: Int, calendar: Calendar) async throws -> [CalendarMeal] {
+        guard let range = Self.monthRange(year: year, month: month, calendar: calendar) else {
+            return []
+        }
+        return try await meals(from: range.start, to: range.end, order: .reverse)
+    }
+
+    private func meals(from start: Date, to end: Date, order: SortOrder) async throws -> [CalendarMeal] {
+        try await withPersistenceError {
             try await store.perform { context -> [CalendarMeal] in
                 let meals = try context.fetch(FetchDescriptor<MealRecordModel>(
                     predicate: #Predicate { $0.occurredAt >= start && $0.occurredAt < end },
-                    sortBy: [SortDescriptor(\.occurredAt)]
+                    sortBy: [SortDescriptor(\.occurredAt, order: order)]
                 ))
                 guard !meals.isEmpty else { return [] }
 

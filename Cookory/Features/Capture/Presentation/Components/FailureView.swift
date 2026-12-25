@@ -13,6 +13,7 @@ struct FailureView: View {
         } actions: {
             Button(String(localized: L10n.captureRetry), action: onRetry)
                 .buttonStyle(.borderedProminent)
+                .tint(AppColor.prominentFill)
             Button(String(localized: L10n.captureChooseAgain), action: onChooseAgain)
         }
     }

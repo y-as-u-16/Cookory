@@ -21,7 +21,11 @@ struct GetMealDetailUseCase: Sendable {
         var entries: [MealDishEntry] = []
         for log in try await dishRepository.fetchLogs(mealRecordID: id) {
             guard let dish = try await dishRepository.find(id: log.dishID) else { continue }
-            entries.append(MealDishEntry(dish: dish, log: log))
+            let history = try await dishRepository.fetchLogs(dishID: log.dishID)
+            let newerCount = history.firstIndex { $0.id == log.id } ?? 0
+            entries.append(MealDishEntry(
+                dish: dish, log: log, ordinal: max(history.count - newerCount, 1)
+            ))
         }
 
         return MealDetail(meal: meal, dishes: entries)
@@ -40,6 +44,9 @@ struct MealDetail: Equatable, Sendable {
 struct MealDishEntry: Equatable, Sendable, Identifiable {
     let dish: Dish
     let log: DishLog
+
+    /// この料理を作った何回目の記録か。
+    let ordinal: Int
 
     var id: UUID { log.id }
 }

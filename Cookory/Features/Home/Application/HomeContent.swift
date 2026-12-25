@@ -6,13 +6,14 @@ import Foundation
 /// 画面の都合が Domain 側へ漏れるのを防ぐ。
 struct HomeContent: Equatable, Sendable {
     var recentMeals: [RecentMeal]
+    var latestDish: LatestDish?
     var forgottenDishes: [ForgottenDish]
     var summary: CookingSummary
 
     var isEmpty: Bool { recentMeals.isEmpty && forgottenDishes.isEmpty }
 
     static let empty = HomeContent(
-        recentMeals: [], forgottenDishes: [], summary: .empty
+        recentMeals: [], latestDish: nil, forgottenDishes: [], summary: .empty
     )
 }
 
@@ -30,6 +31,12 @@ struct RecentMeal: Equatable, Sendable, Identifiable {
     var title: String? {
         dishNames.isEmpty ? nil : dishNames.map(\.value).joined(separator: "、")
     }
+}
+
+/// 最新の一皿の番号と、そのとき何回目だったか。
+struct LatestDish: Equatable, Sendable {
+    let number: Int
+    let cookCount: Int
 }
 
 /// しばらく作っていない料理。

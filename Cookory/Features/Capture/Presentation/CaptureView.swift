@@ -5,7 +5,8 @@ import SwiftUI
 ///
 /// 選択した時点で保存する。確認ボタンを挟まないのは
 /// 「Record Now, Organize Later」の実装（APP_DESIGN.md #4.3）。
-/// 保存できたら料理名とレシピの入力画面へそのまま進む。
+/// 開いたらすぐカメラ（無ければ写真選び）を出し、保存できたら入力画面へ進む。
+/// この画面そのものが見えるのは、取り消したときと保存に失敗したとき。
 struct CaptureView: View {
     /// 1 回の食卓で扱える枚数の上限。撮影と選択で揃える。
     /// 画像の保存が直列なため、多すぎると待ち時間が体感できるほど伸びる。
@@ -14,6 +15,9 @@ struct CaptureView: View {
     @State private var viewModel: CaptureViewModel
     @State private var selection: [PhotosPickerItem] = []
     @State private var isShowingCamera = false
+    @State private var isShowingLibrary = false
+    @State private var opensLibraryAfterCamera = false
+    @State private var hasOpenedPicker = false
 
     private let onSaved: (UUID) -> Void
 
@@ -29,6 +33,14 @@ struct CaptureView: View {
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(Text(L10n.captureTitle))
+        .onAppear(perform: openPickerOnce)
+        .photosPicker(
+            isPresented: $isShowingLibrary,
+            selection: $selection,
+            maxSelectionCount: Self.photoLimit,
+            matching: .images,
+            photoLibrary: .shared()
+        )
         .onChange(of: selection) { _, items in
             guard !items.isEmpty else { return }
             Task { await load(items) }
@@ -41,13 +53,17 @@ struct CaptureView: View {
             viewModel.reset()
             onSaved(id)
         }
-        .fullScreenCover(isPresented: $isShowingCamera) {
+        .fullScreenCover(isPresented: $isShowingCamera, onDismiss: openLibraryIfRequested) {
             MultiPhotoCameraView(
                 limit: Self.photoLimit,
                 onFinish: { images in
                     isShowingCamera = false
                     guard !images.isEmpty else { return }
                     Task { await viewModel.save(images: images) }
+                },
+                onChooseFromLibrary: {
+                    opensLibraryAfterCamera = true
+                    isShowingCamera = false
                 },
                 onCancel: { isShowingCamera = false }
             )
@@ -79,21 +95,19 @@ struct CaptureView: View {
                     isShowingCamera = true
                 } label: {
                     Label(L10n.captureTakePhoto, systemImage: "camera.fill")
-                        .font(.title3.weight(.semibold))
+                        .appFont(.title3, weight: .semibold)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                 }
                 .buttonStyle(.glassProminent)
+                .tint(AppColor.prominentFill)
             }
 
-            PhotosPicker(
-                selection: $selection,
-                maxSelectionCount: Self.photoLimit,
-                matching: .images,
-                photoLibrary: .shared()
-            ) {
+            Button {
+                isShowingLibrary = true
+            } label: {
                 Label(L10n.captureChoosePhoto, systemImage: "photo.on.rectangle.angled")
-                    .font(.title3.weight(.semibold))
+                    .appFont(.title3, weight: .semibold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
             }
@@ -101,9 +115,27 @@ struct CaptureView: View {
             .buttonStyle(.glass)
 
             Text(L10n.capturePhotoLimit(Self.photoLimit))
-                .font(.caption)
+                .appFont(.caption1)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    /// 選ぶ画面を閉じて戻ったときに、また開かないようにする。
+    private func openPickerOnce() {
+        guard !hasOpenedPicker else { return }
+        hasOpenedPicker = true
+        if CameraSession.isAvailable {
+            isShowingCamera = true
+        } else {
+            isShowingLibrary = true
+        }
+    }
+
+    /// カメラが閉じきる前に開くと、写真選びが出ないことがある。
+    private func openLibraryIfRequested() {
+        guard opensLibraryAfterCamera else { return }
+        opensLibraryAfterCamera = false
+        isShowingLibrary = true
     }
 
     private func load(_ items: [PhotosPickerItem]) async {

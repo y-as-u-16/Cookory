@@ -14,12 +14,15 @@ actor SwiftDataStore {
     private var currentContext: ModelContext { renewedContext ?? modelContext }
 
     /// アプリ本体用。ディスクに永続化する。
-    static func makePersistent() throws -> SwiftDataStore {
+    static func makePersistent(at url: URL? = nil) throws -> SwiftDataStore {
+        let schema = Schema(versionedSchema: SchemaV1.self)
         let container = try ModelContainer(
-            for: Schema(versionedSchema: SchemaV1.self),
+            for: schema,
             migrationPlan: CookoryMigrationPlan.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: false)
+            configurations: url.map { ModelConfiguration(schema: schema, url: $0) }
+                ?? ModelConfiguration(isStoredInMemoryOnly: false)
         )
+        try ModelContext(container).numberUnnumberedDishes()
         return SwiftDataStore(modelContainer: container)
     }
 

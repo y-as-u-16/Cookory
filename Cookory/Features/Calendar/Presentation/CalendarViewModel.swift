@@ -6,8 +6,13 @@ import Observation
 final class CalendarViewModel {
     private(set) var summaries: [CalendarDaySummary] = []
     private(set) var selectedDayMeals: [CalendarMeal] = []
+    private(set) var monthMeals: [CalendarMeal] = []
     private(set) var selectedDate: Date?
-    private(set) var errorMessage: LocalizedStringResource?
+
+    /// 月を読めなかったことは、日を選べても残す。消すと「記録がない」と見分けられない。
+    private var monthError: LocalizedStringResource?
+    private var actionError: LocalizedStringResource?
+    var errorMessage: LocalizedStringResource? { monthError ?? actionError }
 
     /// 表示中の月の 1 日。
     private(set) var displayedMonth: Date
@@ -35,9 +40,14 @@ final class CalendarViewModel {
 
         do {
             summaries = try await query.daySummaries(year: year, month: month, calendar: calendar)
-            errorMessage = nil
+            monthMeals = try await query.meals(year: year, month: month, calendar: calendar)
+            monthError = nil
+            actionError = nil
         } catch {
-            errorMessage = L10n.errorLoad
+            // 前の月の記録が、新しい月の題名の下に残るのを防ぐ。
+            summaries = []
+            monthMeals = []
+            monthError = L10n.errorLoad
         }
     }
 
@@ -55,14 +65,25 @@ final class CalendarViewModel {
         await load()
     }
 
+    /// 日付のマスを押したとき。選んでいる日をもう一度押すと、月の一覧に戻る。
+    func toggleSelection(_ date: Date) async {
+        // 日のマスの上から払うと、月が移ったあとに元の月の日が押されることがある。
+        guard calendar.isDate(date, equalTo: displayedMonth, toGranularity: .month) else { return }
+        if selectedDate == calendar.startOfDay(for: date) {
+            clearSelection()
+        } else {
+            await select(date)
+        }
+    }
+
     func select(_ date: Date) async {
         selectedDate = calendar.startOfDay(for: date)
         do {
             selectedDayMeals = try await query.meals(on: date, calendar: calendar)
-            errorMessage = nil
+            actionError = nil
         } catch {
             selectedDayMeals = []
-            errorMessage = L10n.errorLoad
+            actionError = L10n.errorLoad
         }
     }
 
@@ -70,10 +91,10 @@ final class CalendarViewModel {
     func delete(mealID: UUID) async {
         do {
             try await deleteMealRecord.execute(id: mealID)
-            errorMessage = nil
+            actionError = nil
             await reload()
         } catch {
-            errorMessage = L10n.errorGeneric
+            actionError = L10n.errorGeneric
         }
     }
 
@@ -86,6 +107,9 @@ final class CalendarViewModel {
         guard let selectedDate else { return }
         await select(selectedDate)
     }
+
+    /// 下に並べる記録。日を選ぶ前は、その月の記録をすべて見せる。
+    var listedMeals: [CalendarMeal] { selectedDate == nil ? monthMeals : selectedDayMeals }
 
     func summary(for date: Date) -> CalendarDaySummary? {
         let day = calendar.startOfDay(for: date)

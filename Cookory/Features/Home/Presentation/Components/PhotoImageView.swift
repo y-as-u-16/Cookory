@@ -25,6 +25,8 @@ struct PhotoImageView: View {
 
     @Environment(\.dependencies) private var dependencies
     @State private var image: UIImage?
+    /// 切り替えが続いたとき、先に頼んだ写真が後から届いて上書きするのを防ぐ。
+    @State private var requestedID: UUID?
 
     var body: some View {
         Group {
@@ -43,6 +45,7 @@ struct PhotoImageView: View {
     }
 
     private func load() async {
+        requestedID = photoID
         guard let photoID, let storage = dependencies?.imageStorage else {
             image = nil
             return
@@ -68,6 +71,7 @@ struct PhotoImageView: View {
         if let loaded {
             PhotoImageCache.shared.store(loaded, for: photoID, maxDimension: size.maxDimension)
         }
+        guard requestedID == photoID else { return }
         image = loaded
     }
 }

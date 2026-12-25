@@ -18,7 +18,9 @@ struct SearchView: View {
 
     var body: some View {
         List {
-            if viewModel.hasNoMatch {
+            if viewModel.isKeywordEmpty {
+                recentSection
+            } else if viewModel.hasNoMatch {
                 noMatchState.listRowSeparator(.hidden)
             } else {
                 if !viewModel.results.dishes.isEmpty {
@@ -28,6 +30,7 @@ struct SearchView: View {
                                 CookbookRowView(item: item)
                             }
                             .buttonStyle(.plain)
+                            .cardListRow()
                         }
                     }
                 }
@@ -38,12 +41,15 @@ struct SearchView: View {
                                 MealRowView(meal: meal)
                             }
                             .buttonStyle(.plain)
+                            .cardListRow()
                         }
                     }
                 }
             }
         }
         .listStyle(.plain)
+        // 詳細画面で記録を消して戻ったときも、最新の並びにする。
+        .onAppear { Task { await viewModel.refresh() } }
         .navigationTitle(Text(L10n.searchTitle))
         .searchable(
             text: Binding(
@@ -63,6 +69,26 @@ struct SearchView: View {
                 }
                 .background(.background)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var recentSection: some View {
+        if !viewModel.recentDishes.isEmpty {
+            Section(String(localized: L10n.searchRecentSection)) {
+                ForEach(viewModel.recentDishes) { item in
+                    Button { onSelectDish(item.dish.id) } label: { CookbookRowView(item: item) }
+                        .buttonStyle(.plain)
+                        .cardListRow()
+                }
+            }
+        } else if viewModel.hasLoadedRecent {
+            ContentUnavailableView(
+                String(localized: L10n.searchStartTitle),
+                systemImage: "magnifyingglass",
+                description: Text(L10n.searchStartMessage)
+            )
+            .listRowSeparator(.hidden)
         }
     }
 

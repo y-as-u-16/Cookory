@@ -50,8 +50,18 @@ struct SwiftDataDishRepository: DishRepository {
                 if let existing {
                     existing.update(from: dish)
                 } else {
-                    context.insert(DishModel(from: dish))
+                    context.insert(DishModel(from: dish, number: try context.issueDishNumber()))
                 }
+            }
+        }
+    }
+
+    func number(dishID: UUID) async throws -> Int? {
+        try await withPersistenceError {
+            try await store.perform { context in
+                try context.fetchOne(FetchDescriptor<DishModel>(
+                    predicate: #Predicate { $0.id == dishID }
+                ))?.number
             }
         }
     }
