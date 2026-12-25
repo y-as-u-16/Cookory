@@ -73,6 +73,7 @@ struct CookbookView: View {
             Image(systemName: "arrow.up.arrow.down")
         }
         .accessibilityLabel(Text(L10n.cookbookSortLabel))
+        .barItemTypeSize()
     }
 
     private var sortBinding: Binding<CookbookSort> {

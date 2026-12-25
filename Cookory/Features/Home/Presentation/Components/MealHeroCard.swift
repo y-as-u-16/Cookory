@@ -7,7 +7,7 @@ struct MealHeroCard: View {
     let recent: RecentMeal
     let latestDish: LatestDish?
 
-    private static let plateSize: CGFloat = 230
+    private static let maxPlateSize: CGFloat = 230
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -19,7 +19,8 @@ struct MealHeroCard: View {
                     caption
                 } else {
                     HStack(alignment: .top, spacing: 8) {
-                        caption
+                        // 狭い端末では皿の方を縮める。文字を縮めると単語の途中で折れる。
+                        caption.fixedSize()
                         Spacer(minLength: 0)
                         plate
                     }
@@ -55,9 +56,11 @@ struct MealHeroCard: View {
     }
 
     private var plate: some View {
-        PhotoImageView(photoID: recent.meal.photoIDs.first, size: .hero)
-            .frame(width: Self.plateSize, height: Self.plateSize)
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay { PhotoImageView(photoID: recent.meal.photoIDs.first, size: .hero) }
             .clipShape(Circle())
+            .frame(maxWidth: Self.maxPlateSize)
             .overlay(alignment: .bottomTrailing) {
                 if recent.meal.photoIDs.count > 1 {
                     PhotoCountBadge(count: recent.meal.photoIDs.count)

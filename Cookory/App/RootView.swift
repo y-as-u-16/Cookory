@@ -142,6 +142,7 @@ private struct TabStack: View {
                 Image(systemName: "gearshape")
             }
             .accessibilityLabel(Text(L10n.settingsOpen))
+            .barItemTypeSize()
         }
     }
 

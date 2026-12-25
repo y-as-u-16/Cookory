@@ -51,6 +51,7 @@ struct MealDetailView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button(String(localized: L10n.mealDetailSave), action: save)
                     .disabled(!viewModel.hasUnsavedChanges)
+                    .barItemTypeSize()
             }
             // 複数行入力では改行が入力になる。閉じる手段がないと入力が詰まる。
             ToolbarItemGroup(placement: .keyboard) {

@@ -5,6 +5,8 @@ import SwiftUI
 /// `.fontDesign(.rounded)` だけだと、日本語は角ゴシックのままになる。
 enum AppFont {
     private static let japaneseFontName = "HiraMaruProN-W4"
+    /// これより大きいと「わが家の料理図鑑」が小さい端末で切れる。
+    private static let maxTitleSize: CGFloat = 40
 
     static func uiFont(
         _ style: UIFont.TextStyle,
@@ -29,7 +31,11 @@ enum AppFont {
     /// 画面の題名は SwiftUI の文字の指定が届かないため、UIKit 側で揃える。
     static func applyToNavigationBar() {
         let bar = UINavigationBar.appearance()
-        bar.largeTitleTextAttributes = [.font: uiFont(.largeTitle, weight: .bold)]
+        bar.largeTitleTextAttributes = [
+            .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(
+                for: uiFont(.largeTitle, weight: .bold), maximumPointSize: maxTitleSize
+            ),
+        ]
         bar.titleTextAttributes = [.font: uiFont(.headline)]
     }
 }

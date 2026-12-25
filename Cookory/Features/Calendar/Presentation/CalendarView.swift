@@ -43,6 +43,7 @@ struct CalendarView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { onRecord(viewModel.selectedDate) } label: { Image(systemName: "plus") }
                     .accessibilityLabel(Text(L10n.homeRecordButton))
+                    .barItemTypeSize()
             }
         }
         // 詳細画面で削除して戻ったときに反映させるため、表示のたびに取り直す。
@@ -110,11 +111,15 @@ struct CalendarView: View {
                 Image(systemName: "chevron.left")
             }
             .accessibilityLabel(Text(L10n.calendarPreviousMonth))
+            .barItemTypeSize()
         }
 
         ToolbarItem(placement: .principal) {
-            Text(viewModel.displayedMonth, format: .dateTime.year().month(.wide))
+            Text(viewModel.displayedMonth, format: .dateTime.year().month(.abbreviated))
                 .appFont(.headline)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
 
         // 右端は設定ボタンが使う。月送りは 2 つとも左へ寄せる。
@@ -123,6 +128,7 @@ struct CalendarView: View {
                 Image(systemName: "chevron.right")
             }
             .accessibilityLabel(Text(L10n.calendarNextMonth))
+            .barItemTypeSize()
         }
     }
 

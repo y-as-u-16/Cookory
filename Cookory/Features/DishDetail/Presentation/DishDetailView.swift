@@ -110,6 +110,7 @@ struct DishDetailView: View {
                 }
             }
             .accessibilityLabel(Text(L10n.dishShare))
+            .barItemTypeSize()
         }
     }
 
@@ -123,6 +124,7 @@ struct DishDetailView: View {
                     .foregroundStyle(history.dish.isFavorite ? Color.accentColor : .secondary)
             }
             .accessibilityLabel(Text(history.dish.isFavorite ? L10n.dishRemoveFavorite : L10n.dishAddFavorite))
+            .barItemTypeSize()
         }
     }
 }
