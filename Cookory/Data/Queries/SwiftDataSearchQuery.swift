@@ -45,13 +45,15 @@ struct SwiftDataSearchQuery: SearchQuery {
             logsByDish[log.dishID, default: []].append(log)
         }
 
+        let photoByDish = try context.latestPhotoIDs(for: logsByDish)
+
         return try models.map { model in
             let dishLogs = logsByDish[model.id] ?? []
             return CookbookItem(
                 dish: try model.toDomain(),
                 cookCount: dishLogs.count,
                 lastCookedAt: dishLogs.first?.cookedAt,
-                latestPhotoID: nil
+                latestPhotoID: photoByDish[model.id]
             )
         }
     }

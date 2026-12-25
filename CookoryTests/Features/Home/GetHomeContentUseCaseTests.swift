@@ -219,17 +219,29 @@ struct HomeProgressiveContentTests {
         #expect(content.forgottenDishes.first?.latestPhotoID == nil)
     }
 
-    /// 全件を読むと記録が増えるほど重くなる。上限で打ち切る。
-    @Test func 通算件数は上限で打ち切る() async throws {
+    /// 「最近の料理」に載る件数を超えて記録しても、週の日数が減らない。
+    @Test func 毎日何度も記録しても週の日数が正しい() async throws {
         let (useCase, meals, _) = make()
-        for index in 0..<(GetHomeContentUseCase.totalCountCap + 20) {
+        for day in 0..<7 {
+            for _ in 0..<3 {
+                try await meals.save(MealRecord(occurredAt: daysAgo(day)))
+            }
+        }
+
+        let content = try await useCase.execute(now: now)
+
+        #expect(content.summary.daysCookedThisWeek == 7)
+        #expect(content.recentMeals.count == GetHomeContentUseCase.recentMealLimit)
+    }
+
+    @Test func 通算件数は記録が多くても実際の件数になる() async throws {
+        let (useCase, meals, _) = make()
+        for index in 0..<617 {
             try await meals.save(
                 MealRecord(occurredAt: now.addingTimeInterval(-Double(index) * 3600))
             )
         }
 
-        let content = try await useCase.execute(now: now)
-
-        #expect(content.summary.totalRecords >= GetHomeContentUseCase.totalCountCap)
+        #expect(try await useCase.execute(now: now).summary.totalRecords == 617)
     }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 struct FailureView: View {
     let message: LocalizedStringResource
     let onRetry: () -> Void
+    let onChooseAgain: () -> Void
 
     var body: some View {
         ContentUnavailableView {
@@ -12,6 +13,7 @@ struct FailureView: View {
         } actions: {
             Button(String(localized: L10n.captureRetry), action: onRetry)
                 .buttonStyle(.borderedProminent)
+            Button(String(localized: L10n.captureChooseAgain), action: onChooseAgain)
         }
     }
 }

@@ -116,4 +116,29 @@ struct SwiftDataSearchQueryTests {
 
         #expect(try await query.search(keyword: "  唐揚げ  ", limit: 50).dishes.count == 1)
     }
+
+    /// 図鑑と検索で違う写真が出ると、同じ料理に見えない。
+    @Test func 図鑑と同じ最新の写真が付く() async throws {
+        let store = try SwiftDataStore.makeInMemory()
+        let dishes = SwiftDataDishRepository(store: store)
+        let meals = SwiftDataMealRecordRepository(store: store)
+        let dish = Dish(name: try name("豚汁"))
+        try await dishes.save(dish)
+        let latestPhotoID = UUID()
+        for (daysAgo, photoIDs) in [(5, [UUID()]), (1, [latestPhotoID, UUID()])] {
+            let cookedAt = Date().addingTimeInterval(-Double(daysAgo) * 86_400)
+            let meal = MealRecord(occurredAt: cookedAt, photoIDs: photoIDs)
+            try await meals.save(meal)
+            try await dishes.save(
+                DishLog(dishID: dish.id, mealRecordID: meal.id, cookedAt: cookedAt)
+            )
+        }
+
+        let found = try await SwiftDataSearchQuery(store: store).search(keyword: "豚汁", limit: 50)
+        let listed = try await SwiftDataCookbookQuery(store: store)
+            .items(sort: .recentlyCooked, limit: 50, offset: 0)
+
+        #expect(found.dishes.first?.latestPhotoID == latestPhotoID)
+        #expect(found.dishes == listed)
+    }
 }

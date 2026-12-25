@@ -26,23 +26,30 @@ struct CookingSummary: Equatable, Sendable {
 }
 
 extension CookingSummary {
+    /// 今日を含む直近 7 日。終わりは明日の 0 時で、明日は含まない。
+    static func week(endingAt now: Date, calendar: Calendar) -> Range<Date> {
+        let today = calendar.startOfDay(for: now)
+        let start = calendar.date(byAdding: .day, value: -6, to: today) ?? today
+        let end = calendar.date(byAdding: .day, value: 1, to: today) ?? now
+        return start..<end
+    }
+
     /// 直近 7 日の記録から週の記録日数を数える。
     ///
     /// 同じ日に複数回記録しても 1 日として数える。回数ではなく
     /// 「何日料理したか」のほうが実感に近いため。
     static func make(
-        recentMeals: [MealRecord],
+        weekMeals: [MealRecord],
         totalRecords: Int,
         distinctDishes: Int,
         now: Date,
         calendar: Calendar
     ) -> CookingSummary {
-        let weekStart = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now))
-            ?? calendar.startOfDay(for: now)
+        let week = week(endingAt: now, calendar: calendar)
 
         let days = Set(
-            recentMeals
-                .filter { $0.occurredAt >= weekStart }
+            weekMeals
+                .filter { week.contains($0.occurredAt) }
                 .map { calendar.startOfDay(for: $0.occurredAt) }
         )
 

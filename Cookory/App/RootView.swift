@@ -103,7 +103,7 @@ private struct TabStack: View {
         case .home:
             HomeView(
                 viewModel: HomeViewModel(getHomeContent: container.getHomeContent),
-                onRecord: { router.push(.capture) },
+                onRecord: { router.push(.capture(on: nil)) },
                 onSelectMeal: { router.push(.mealDetail($0)) },
                 onSelectDish: { router.push(.dishDetail($0)) }
             )
@@ -115,7 +115,7 @@ private struct TabStack: View {
                     deleteMealRecord: container.deleteMealRecord
                 ),
                 onSelectMeal: { router.push(.mealDetail($0)) },
-                onRecord: { router.push(.capture) }
+                onRecord: { router.push(.capture(on: $0)) }
             )
             .toolbar { settingsButton }
         case .cookbook:
@@ -182,7 +182,7 @@ private struct TabStack: View {
                     now: month
                 ),
                 onSelectMeal: { router.push(.mealDetail($0)) },
-                onRecord: { router.push(.capture) }
+                onRecord: { router.push(.capture(on: $0)) }
             )
         case .cookbook:
             CookbookView(
@@ -195,9 +195,9 @@ private struct TabStack: View {
                 onSelectDish: { router.push(.dishDetail($0)) },
                 onSelectMeal: { router.push(.mealDetail($0)) }
             )
-        case .capture:
+        case .capture(let day):
             CaptureView(
-                viewModel: CaptureViewModel(createMealRecord: container.createMealRecord),
+                viewModel: CaptureViewModel(createMealRecord: container.createMealRecord, day: day),
                 onSaved: { router.push(.mealDetail($0)) }
             )
         case .settings:

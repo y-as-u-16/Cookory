@@ -17,7 +17,7 @@ struct CookingSummaryTests {
 
     @Test func 記録が無ければ0になる() {
         let summary = CookingSummary.make(
-            recentMeals: [], totalRecords: 0, distinctDishes: 0, now: now, calendar: tokyo
+            weekMeals: [], totalRecords: 0, distinctDishes: 0, now: now, calendar: tokyo
         )
 
         #expect(summary.daysCookedThisWeek == 0)
@@ -34,7 +34,7 @@ struct CookingSummaryTests {
         ]
 
         let summary = CookingSummary.make(
-            recentMeals: meals, totalRecords: 3, distinctDishes: 1, now: now, calendar: tokyo
+            weekMeals: meals, totalRecords: 3, distinctDishes: 1, now: now, calendar: tokyo
         )
 
         #expect(summary.daysCookedThisWeek == 1)
@@ -44,7 +44,7 @@ struct CookingSummaryTests {
         let meals = [1, 3, 5].map { MealRecord(occurredAt: daysAgo($0)) }
 
         let summary = CookingSummary.make(
-            recentMeals: meals, totalRecords: 3, distinctDishes: 3, now: now, calendar: tokyo
+            weekMeals: meals, totalRecords: 3, distinctDishes: 3, now: now, calendar: tokyo
         )
 
         #expect(summary.daysCookedThisWeek == 3)
@@ -59,7 +59,17 @@ struct CookingSummaryTests {
         ]
 
         let summary = CookingSummary.make(
-            recentMeals: meals, totalRecords: 3, distinctDishes: 3, now: now, calendar: tokyo
+            weekMeals: meals, totalRecords: 3, distinctDishes: 3, now: now, calendar: tokyo
+        )
+
+        #expect(summary.daysCookedThisWeek == 1)
+    }
+
+    /// 今日を含めて 7 日。同じ曜日が 2 度入らない。
+    @Test func 七日前の記録は週に含めない() {
+        let summary = CookingSummary.make(
+            weekMeals: [MealRecord(occurredAt: daysAgo(6)), MealRecord(occurredAt: daysAgo(7))],
+            totalRecords: 2, distinctDishes: 1, now: now, calendar: tokyo
         )
 
         #expect(summary.daysCookedThisWeek == 1)
@@ -69,7 +79,18 @@ struct CookingSummaryTests {
         let meals = (0..<7).map { MealRecord(occurredAt: daysAgo($0)) }
 
         let summary = CookingSummary.make(
-            recentMeals: meals, totalRecords: 7, distinctDishes: 7, now: now, calendar: tokyo
+            weekMeals: meals, totalRecords: 7, distinctDishes: 7, now: now, calendar: tokyo
+        )
+
+        #expect(summary.daysCookedThisWeek == 7)
+    }
+
+    /// 端末の時計を戻すと、明日以降の日付の記録があり得る。
+    @Test func 明日以降の記録は週に含めない() {
+        let meals = (-3..<7).map { MealRecord(occurredAt: daysAgo($0)) }
+
+        let summary = CookingSummary.make(
+            weekMeals: meals, totalRecords: 10, distinctDishes: 1, now: now, calendar: tokyo
         )
 
         #expect(summary.daysCookedThisWeek == 7)

@@ -63,7 +63,11 @@ struct CaptureView: View {
         case .saving:
             ProgressView { Text(L10n.captureSaving) }
         case .failed(let message):
-            FailureView(message: message, onRetry: reset)
+            FailureView(
+                message: message,
+                onRetry: { Task { await viewModel.retry() } },
+                onChooseAgain: reset
+            )
         }
     }
 
