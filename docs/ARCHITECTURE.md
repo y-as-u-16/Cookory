@@ -487,6 +487,8 @@ final class DishModel {
 
     var createdAt: Date
     var updatedAt: Date
+    /// 図鑑の番号。料理を消しても詰めず、使い回さない。
+    var number: Int
 }
 ```
 
@@ -1625,6 +1627,11 @@ SchemaV3
 ```
 
 と明示的に進化させる。
+
+`SchemaV2` は、料理に図鑑の番号（`DishModel.number`）を足した版。前の版の料理には、登録した順に番号を付けて引き継ぐ。
+最後に配った番号は `DishNumberCounterModel` に残す。残っている料理の最大値から決めると、最後の料理を消したとき番号を使い回してしまう。
+
+引き継ぎのテストは、前の版のアプリが書いた `CookoryTests/Fixtures/*.store` を開いて確かめる。
 
 ---
 

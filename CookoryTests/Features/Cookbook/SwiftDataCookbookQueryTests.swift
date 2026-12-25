@@ -41,15 +41,16 @@ struct SwiftDataCookbookQueryTests {
         return dish
     }
 
-    @Test func 作った料理だけが並ぶ() async throws {
+    @Test(arguments: CookbookSort.allCases)
+    func 記録のない料理はどの並び順でも最後に並ぶ(sort: CookbookSort) async throws {
         let (query, dishes, _) = try make()
+        try await dishes.save(Dish(name: try name("A未調理")).favoriteToggled())
         try await seed(dishes, name: "唐揚げ", cookedAt: [daysAgo(1)])
-        try await dishes.save(Dish(name: try name("未調理")))
 
-        let items = try await query.items(sort: .name, limit: 50, offset: 0)
+        let items = try await query.items(sort: sort, limit: 50, offset: 0)
 
-        #expect(items.count == 1)
-        #expect(items.first?.dish.name.value == "唐揚げ")
+        #expect(items.map(\.dish.name.value) == ["唐揚げ", "A未調理"])
+        #expect(items.last?.cookCount == 0)
     }
 
     @Test func 調理回数が正確() async throws {

@@ -25,20 +25,15 @@ struct SwiftDataCookbookQuery: CookbookQuery {
                     logsByDish[log.dishID, default: []].append(log)
                 }
 
-                // 作った料理だけを並べる。履歴の無い Dish は図鑑に出さないので、
-                // 全件を読まず履歴のある ID に絞って引く。
-                let cookedDishIDs = Set(logsByDish.keys)
-                guard !cookedDishIDs.isEmpty else { return [] }
-                let dishes = try context.fetch(FetchDescriptor<DishModel>(
-                    predicate: #Predicate { cookedDishIDs.contains($0.id) }
-                ))
+                let dishes = try context.fetch(FetchDescriptor<DishModel>())
 
                 let photoByDish = try context.latestPhotoIDs(for: logsByDish)
 
-                return try dishes.compactMap { model -> CookbookItem? in
-                    guard let dishLogs = logsByDish[model.id], !dishLogs.isEmpty else { return nil }
+                return try dishes.map { model in
+                    let dishLogs = logsByDish[model.id] ?? []
                     return CookbookItem(
                         dish: try model.toDomain(),
+                        number: model.number,
                         cookCount: dishLogs.count,
                         lastCookedAt: dishLogs.first?.cookedAt,
                         latestPhotoID: photoByDish[model.id]
@@ -55,7 +50,15 @@ struct SwiftDataCookbookQuery: CookbookQuery {
             .map { $0 }
     }
 
+    /// 記録のない料理は、どの並び順でも最後に置く。
     static func sorted(_ items: [CookbookItem], by sort: CookbookSort) -> [CookbookItem] {
+        let uncooked = items.filter { $0.cookCount == 0 }.sorted { $0.number < $1.number }
+        return sortedCooked(items.filter { $0.cookCount > 0 }, by: sort) + uncooked
+    }
+
+    private static func sortedCooked(
+        _ items: [CookbookItem], by sort: CookbookSort
+    ) -> [CookbookItem] {
         switch sort {
         case .recentlyCooked:
             return items.sorted { ($0.lastCookedAt ?? .distantPast) > ($1.lastCookedAt ?? .distantPast) }

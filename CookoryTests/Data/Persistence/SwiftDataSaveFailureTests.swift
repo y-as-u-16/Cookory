@@ -120,7 +120,7 @@ private struct FailingDatabase {
 
     private static func open(_ file: URL) throws -> SwiftDataStore {
         SwiftDataStore(modelContainer: try ModelContainer(
-            for: Schema(versionedSchema: SchemaV1.self),
+            for: Schema(versionedSchema: SchemaV2.self),
             configurations: ModelConfiguration(url: file)
         ))
     }

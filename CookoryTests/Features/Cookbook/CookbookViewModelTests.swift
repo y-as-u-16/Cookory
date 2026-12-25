@@ -6,7 +6,7 @@ import Testing
 struct CookbookViewModelTests {
     private func item(_ name: String, count: Int = 1) throws -> CookbookItem {
         CookbookItem(
-            dish: Dish(name: try #require(DishName(name))),
+            dish: Dish(name: try #require(DishName(name))), number: 1,
             cookCount: count,
             lastCookedAt: Date(),
             latestPhotoID: nil
@@ -101,7 +101,7 @@ struct CookbookViewModelTests {
     private func items(_ count: Int) throws -> [CookbookItem] {
         try (0..<count).map { index in
             CookbookItem(
-                dish: Dish(name: try #require(DishName("料理\(index)"))),
+                dish: Dish(name: try #require(DishName("料理\(index)"))), number: 1,
                 cookCount: 1,
                 lastCookedAt: Date(timeIntervalSince1970: 1_700_000_000 - Double(index)),
                 latestPhotoID: nil

@@ -6,7 +6,7 @@ import Testing
 struct SearchViewModelTests {
     private func item(_ name: String) throws -> CookbookItem {
         CookbookItem(
-            dish: Dish(name: try #require(DishName(name))),
+            dish: Dish(name: try #require(DishName(name))), number: 1,
             cookCount: 1, lastCookedAt: Date(), latestPhotoID: nil
         )
     }

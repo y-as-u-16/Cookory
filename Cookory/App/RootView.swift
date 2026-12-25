@@ -170,9 +170,11 @@ private struct TabStack: View {
                 viewModel: DishDetailViewModel(
                     dishID: id,
                     getDishHistory: container.getDishHistory,
-                    shareDish: container.shareDish
+                    shareDish: container.shareDish,
+                    deleteDish: container.deleteDish
                 ),
-                onOpenRecipe: { router.push(.recipe(id)) }
+                onOpenRecipe: { router.push(.recipe(id)) },
+                onDeleted: { router.pop() }
             )
         case .calendar(let month):
             CalendarView(

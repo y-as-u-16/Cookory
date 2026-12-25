@@ -22,13 +22,14 @@ extension DishModel {
         updatedAt = dish.updatedAt
     }
 
-    convenience init(from dish: Dish) {
+    convenience init(from dish: Dish, number: Int) {
         self.init(
             id: dish.id,
             name: dish.name.value,
             isFavorite: dish.isFavorite,
             createdAt: dish.createdAt,
-            updatedAt: dish.updatedAt
+            updatedAt: dish.updatedAt,
+            number: number
         )
     }
 }

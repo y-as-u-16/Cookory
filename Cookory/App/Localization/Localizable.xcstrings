@@ -657,6 +657,22 @@
         }
       }
     },
+    "cookbook.noRecord": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録なし"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No records"
+          }
+        }
+      }
+    },
     "cookbook.sort.recent": {
       "localizations": {
         "ja": {
@@ -829,6 +845,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove from favorites"
+          }
+        }
+      }
+    },
+    "dishDetail.button.delete": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この料理を削除"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Dish"
+          }
+        }
+      }
+    },
+    "dishDetail.delete.confirm": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この料理を削除しますか？"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this dish?"
+          }
+        }
+      }
+    },
+    "dishDetail.delete.message": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レシピもあわせて削除されます。元には戻せません。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its recipe will be deleted too. This can't be undone."
+          }
+        }
+      }
+    },
+    "dishDetail.delete.failed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除できませんでした。もう一度お試しください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't delete the dish. Please try again."
           }
         }
       }

@@ -13,12 +13,15 @@ final class DishModel {
     var isFavorite: Bool
     var createdAt: Date
     var updatedAt: Date
+    /// 図鑑の番号。登録のときに 1 度だけ配り、料理を消しても詰めない。
+    var number: Int = 0
 
-    init(id: UUID, name: String, isFavorite: Bool, createdAt: Date, updatedAt: Date) {
+    init(id: UUID, name: String, isFavorite: Bool, createdAt: Date, updatedAt: Date, number: Int = 0) {
         self.id = id
         self.name = name
         self.isFavorite = isFavorite
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.number = number
     }
 }

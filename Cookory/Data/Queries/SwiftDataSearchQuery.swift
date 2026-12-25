@@ -51,6 +51,7 @@ struct SwiftDataSearchQuery: SearchQuery {
             let dishLogs = logsByDish[model.id] ?? []
             return CookbookItem(
                 dish: try model.toDomain(),
+                number: model.number,
                 cookCount: dishLogs.count,
                 lastCookedAt: dishLogs.first?.cookedAt,
                 latestPhotoID: photoByDish[model.id]

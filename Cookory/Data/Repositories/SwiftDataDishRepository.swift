@@ -50,7 +50,7 @@ struct SwiftDataDishRepository: DishRepository {
                 if let existing {
                     existing.update(from: dish)
                 } else {
-                    context.insert(DishModel(from: dish))
+                    context.insert(DishModel(from: dish, number: try context.issueDishNumber()))
                 }
             }
         }

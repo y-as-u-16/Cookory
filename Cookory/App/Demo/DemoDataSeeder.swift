@@ -51,7 +51,7 @@ struct DemoDataSeeder: Sendable {
         // 書き込む前にすべての写真を読み切る。
         let loaded = try DemoEntry.all.map { (entry: $0, images: try loadPhotos($0.photoNames)) }
 
-        for (entry, images) in loaded {
+        for (entry, images) in loaded.reversed() {
             try await save(entry, images: images, now: now, calendar: calendar)
         }
 

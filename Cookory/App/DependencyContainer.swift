@@ -121,6 +121,10 @@ extension DependencyContainer {
         UpdateMealRecordUseCase(mealRepository: mealRepository, dishRepository: dishRepository)
     }
 
+    var deleteDish: DeleteDishUseCase {
+        DeleteDishUseCase(dishRepository: dishRepository, imageStorage: imageStorage)
+    }
+
     var deleteMealRecord: DeleteMealRecordUseCase {
         DeleteMealRecordUseCase(
             mealRepository: mealRepository,

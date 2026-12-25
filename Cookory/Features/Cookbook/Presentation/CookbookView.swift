@@ -3,6 +3,7 @@ import SwiftUI
 /// 実際に作った料理だけが並ぶ「わが家の料理図鑑」（APP_DESIGN.md）。
 struct CookbookView: View {
     @State private var viewModel: CookbookViewModel
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let onSelectDish: (UUID) -> Void
 
     init(viewModel: CookbookViewModel, onSelectDish: @escaping (UUID) -> Void) {
@@ -11,20 +12,20 @@ struct CookbookView: View {
     }
 
     var body: some View {
-        List {
+        ScrollView {
             if viewModel.isEmpty {
-                emptyState.listRowSeparator(.hidden)
+                emptyState.containerRelativeFrame(.vertical)
             } else {
-                ForEach(viewModel.items) { item in
-                    Button { onSelectDish(item.dish.id) } label: {
-                        CookbookRowView(item: item)
-                            // 行全体をタップ対象にする。label だけだと余白が
-                            // 反応せず、行の端を押しても遷移しない。
-                            .contentShape(Rectangle())
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(viewModel.items) { item in
+                        Button { onSelectDish(item.dish.id) } label: {
+                            CookbookCardView(item: item)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("cookbookRow")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("cookbookRow")
                 }
+                .padding(.horizontal, 16)
                 if viewModel.hasMore {
                     ProgressView()
                         .frame(maxWidth: .infinity)
@@ -34,7 +35,6 @@ struct CookbookView: View {
                 }
             }
         }
-        .listStyle(.plain)
         // 読み込みに失敗すると一覧が空になる。空状態と区別がつかないので、
         // 画面を占める形にして異常であることを伝える。
         .overlay {
@@ -52,6 +52,11 @@ struct CookbookView: View {
         // 詳細画面で削除して戻ったときに反映させるため、表示のたびに取り直す。
         .onAppear { Task { await viewModel.reload() } }
         .refreshable { await viewModel.load() }
+    }
+
+    private var columns: [GridItem] {
+        let count = typeSize.isAccessibilitySize ? 1 : 2
+        return Array(repeating: GridItem(.flexible(), spacing: 12), count: count)
     }
 
     private var sortMenu: some View {
