@@ -64,6 +64,13 @@ extension RecipeModel {
         decodeElements(json, as: UUID.self)
     }
 
+    /// decodeIDs と違い、読めない要素があれば失敗する。
+    /// 参照の見落としが写真の削除につながる場面で使う。
+    static func decodeAllIDs(_ json: String?) throws -> [UUID] {
+        guard let json else { return [] }
+        return try JSONDecoder().decode([UUID].self, from: Data(json.utf8))
+    }
+
     private static func decodeElements<T: Decodable>(_ json: String?, as type: T.Type) -> [T] {
         guard let json, let data = json.data(using: .utf8),
               let elements = try? JSONDecoder().decode([DecodedElement<T>].self, from: data) else {

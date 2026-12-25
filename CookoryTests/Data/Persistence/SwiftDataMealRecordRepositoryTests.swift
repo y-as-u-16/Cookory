@@ -113,4 +113,29 @@ struct SwiftDataMealRecordRepositoryTests {
 
         #expect(try await repository.fetchRecent(limit: 0).isEmpty)
     }
+
+    @Test func 期間内の記録だけを古い順に返す() async throws {
+        let repository = try makeRepository()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let end = start.addingTimeInterval(3600)
+        let first = MealRecord(occurredAt: start)
+        let last = MealRecord(occurredAt: end.addingTimeInterval(-1))
+        for meal in [
+            last, first,
+            MealRecord(occurredAt: start.addingTimeInterval(-1)), MealRecord(occurredAt: end),
+        ] {
+            try await repository.save(meal)
+        }
+
+        #expect(try await repository.fetch(in: start..<end).map(\.id) == [first.id, last.id])
+    }
+
+    @Test func 件数を数えられる() async throws {
+        let repository = try makeRepository()
+        #expect(try await repository.count() == 0)
+
+        for _ in 0..<3 { try await repository.save(MealRecord(occurredAt: Date())) }
+
+        #expect(try await repository.count() == 3)
+    }
 }

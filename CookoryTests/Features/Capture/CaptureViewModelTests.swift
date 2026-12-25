@@ -6,12 +6,16 @@ import Testing
 struct CaptureViewModelTests {
     private func makeViewModel(
         repository: InMemoryMealRecordRepository = InMemoryMealRecordRepository(),
-        storage: InMemoryImageStorage = InMemoryImageStorage()
+        storage: InMemoryImageStorage = InMemoryImageStorage(),
+        day: Date? = nil,
+        calendar: Calendar = .current
     ) -> CaptureViewModel {
         CaptureViewModel(
             createMealRecord: CreateMealRecordUseCase(
                 mealRepository: repository, imageStorage: storage
-            )
+            ),
+            day: day,
+            calendar: calendar
         )
     }
 
@@ -34,7 +38,7 @@ struct CaptureViewModelTests {
         let viewModel = makeViewModel(repository: repository)
         let occurredAt = Date(timeIntervalSince1970: 1_700_000_000)
 
-        await viewModel.save(images: [image], occurredAt: occurredAt)
+        await viewModel.save(images: [image], now: occurredAt)
 
         #expect(viewModel.savedRecord?.occurredAt == occurredAt)
         #expect(await repository.count == 1)
@@ -96,6 +100,132 @@ struct CaptureViewModelTests {
         await viewModel.save(images: [image])
 
         #expect(viewModel.savedRecord != nil)
+    }
+
+    @Test func やり直すと選んだ写真をそのまま保存する() async throws {
+        let storage = InMemoryImageStorage()
+        storage.setError(.imageStorageFailed)
+        let repository = InMemoryMealRecordRepository()
+        let viewModel = makeViewModel(repository: repository, storage: storage)
+        let images = [Data("1枚目".utf8), Data("2枚目".utf8)]
+        let recordedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        await viewModel.save(images: images, now: recordedAt)
+
+        storage.setError(nil)
+        await viewModel.retry()
+
+        let saved = try #require(viewModel.savedRecord)
+        var stored: [Data] = []
+        for id in saved.photoIDs { stored.append(try await storage.load(id: id)) }
+        #expect(stored == images)
+        #expect(saved.occurredAt == recordedAt)
+        #expect(repository.count == 1)
+    }
+
+    @Test func やり直しても失敗したら何度でもやり直せる() async {
+        let repository = InMemoryMealRecordRepository()
+        repository.setError(.persistenceFailed)
+        let viewModel = makeViewModel(repository: repository)
+        await viewModel.save(images: [image])
+
+        await viewModel.retry()
+        #expect(viewModel.state == .failed(L10n.errorSave))
+
+        repository.setError(nil)
+        await viewModel.retry()
+        #expect(viewModel.savedRecord != nil)
+        #expect(repository.count == 1)
+
+        await viewModel.retry()
+        #expect(repository.count == 1)
+    }
+
+    /// 選び直すと決めた写真が、あとから保存されない。
+    @Test func 選び直すと前の写真は保存されない() async {
+        let storage = InMemoryImageStorage()
+        storage.setError(.imageStorageFailed)
+        let viewModel = makeViewModel(storage: storage)
+        await viewModel.save(images: [image])
+        storage.setError(nil)
+
+        viewModel.reset()
+        await viewModel.retry()
+
+        #expect(viewModel.state == .idle)
+        #expect(storage.savedCount == 0)
+    }
+}
+
+/// カレンダーで選んだ日の記録になるかの検証。
+@MainActor
+struct CaptureDayTests {
+    private var tokyo: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        return calendar
+    }
+
+    private func date(_ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) throws -> Date {
+        try #require(tokyo.date(from: DateComponents(
+            year: 2026, month: month, day: day, hour: hour, minute: minute
+        )))
+    }
+
+    private func savedDate(day: Date?, now: Date) async -> Date? {
+        let viewModel = CaptureViewModel(
+            createMealRecord: CreateMealRecordUseCase(
+                mealRepository: InMemoryMealRecordRepository(), imageStorage: InMemoryImageStorage()
+            ),
+            day: day,
+            calendar: tokyo
+        )
+        await viewModel.save(images: [Data("a".utf8)], now: now)
+        return viewModel.savedRecord?.occurredAt
+    }
+
+    @Test func 日を選んでいなければ今の時刻になる() async throws {
+        let now = try date(12, 24, 19, 30)
+        #expect(await savedDate(day: nil, now: now) == now)
+    }
+
+    @Test func 今日を選んでいれば今の時刻になる() async throws {
+        let now = try date(12, 24, 19, 30)
+        #expect(await savedDate(day: try date(12, 24), now: now) == now)
+    }
+
+    /// 時刻は今のものを使う。同じ日に続けて記録しても、記録した順に並ぶ。
+    @Test func 過去の日を選ぶとその日の記録になる() async throws {
+        let now = try date(12, 24, 19, 30).addingTimeInterval(45)
+        let saved = await savedDate(day: try date(12, 8), now: now)
+        #expect(saved == (try date(12, 8, 19, 30).addingTimeInterval(45)))
+    }
+
+    /// まだ来ていない日に料理はできない。
+    @Test func 未来の日を選んでも今日の記録になる() async throws {
+        let now = try date(12, 24, 19, 30)
+        #expect(await savedDate(day: try date(12, 25), now: now) == now)
+    }
+
+    /// 夏時間の切り替えで存在しない時刻でも、選んだ日からずれない。
+    @Test func 夏時間で存在しない時刻でも選んだ日になる() async throws {
+        var newYork = Calendar(identifier: .gregorian)
+        newYork.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let changeDay = try #require(newYork.date(from: DateComponents(year: 2026, month: 3, day: 8)))
+        let now = try #require(newYork.date(
+            from: DateComponents(year: 2026, month: 3, day: 20, hour: 2, minute: 30)
+        ))
+        let viewModel = CaptureViewModel(
+            createMealRecord: CreateMealRecordUseCase(
+                mealRepository: InMemoryMealRecordRepository(), imageStorage: InMemoryImageStorage()
+            ),
+            day: changeDay,
+            calendar: newYork
+        )
+
+        await viewModel.save(images: [Data("a".utf8)], now: now)
+
+        let saved = try #require(viewModel.savedRecord?.occurredAt)
+        #expect(newYork.isDate(saved, inSameDayAs: changeDay))
     }
 }
 

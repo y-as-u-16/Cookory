@@ -6,8 +6,10 @@ import Foundation
 final class InMemoryImageStorage: ImageStorage {
     private var originals: [UUID: Data] = [:]
     private var thumbnails: [UUID: Data] = [:]
+    private var createdDates: [UUID: Date] = [:]
 
     var errorToThrow: DomainError?
+    private var undeletableIDs: Set<UUID> = []
 
     /// 設定されている間、save はここで待たされる。
     private var gate: AsyncGate?
@@ -29,6 +31,7 @@ final class InMemoryImageStorage: ImageStorage {
         let id = UUID()
         originals[id] = data
         thumbnails[id] = data
+        createdDates[id] = Date()
         return PhotoAsset(id: id, filename: "original.jpg", width: width, height: height)
     }
 
@@ -52,8 +55,17 @@ final class InMemoryImageStorage: ImageStorage {
 
     func delete(id: UUID) async throws {
         try throwIfNeeded()
+        if undeletableIDs.contains(id) { throw DomainError.imageStorageFailed }
         originals.removeValue(forKey: id)
         thumbnails.removeValue(forKey: id)
+    }
+
+    func storedIDs(createdBefore date: Date) async throws -> [UUID] {
+        try throwIfNeeded()
+        return createdDates
+            .filter { originals[$0.key] != nil && $0.value < date }
+            .sorted { $0.value < $1.value }
+            .map(\.key)
     }
 
     // MARK: - Test helpers
@@ -64,6 +76,11 @@ final class InMemoryImageStorage: ImageStorage {
 
     func setError(_ error: DomainError?) {
         errorToThrow = error
+    }
+
+    /// 指定した画像の削除だけを失敗させる。
+    func rejectDeletion(of id: UUID) {
+        undeletableIDs.insert(id)
     }
 
     private func throwIfNeeded() throws {

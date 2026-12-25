@@ -28,7 +28,9 @@ struct CookbookView: View {
                 if viewModel.hasMore {
                     ProgressView()
                         .frame(maxWidth: .infinity)
-                        .task { await viewModel.loadMore() }
+                        // 取り直しの間は続きを読まない。見えたままだと .task が動き直さず、
+                        // 読み込み中の表示が残り続けるので、終わったら改めて読む。
+                        .task(id: viewModel.isReloading) { await viewModel.loadMore() }
                 }
             }
         }
@@ -48,7 +50,7 @@ struct CookbookView: View {
         .navigationTitle(Text(L10n.cookbookTitle))
         .toolbar { sortMenu }
         // 詳細画面で削除して戻ったときに反映させるため、表示のたびに取り直す。
-        .onAppear { Task { await viewModel.load() } }
+        .onAppear { Task { await viewModel.reload() } }
         .refreshable { await viewModel.load() }
     }
 

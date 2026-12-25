@@ -46,6 +46,18 @@ final class InMemoryMealRecordRepository: MealRecordRepository {
             .map { $0 }
     }
 
+    func fetch(in period: Range<Date>) async throws -> [MealRecord] {
+        try throwIfNeeded()
+        return storage.values
+            .filter { period.contains($0.occurredAt) }
+            .sorted { $0.occurredAt < $1.occurredAt }
+    }
+
+    func count() async throws -> Int {
+        try throwIfNeeded()
+        return storage.count
+    }
+
     func save(_ meal: MealRecord) async throws {
         try throwIfNeeded()
         storage[meal.id] = meal

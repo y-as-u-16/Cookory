@@ -11,6 +11,7 @@ struct DependencyContainer: Sendable {
     let calendarMealQuery: CalendarMealQuery
     let cookbookQuery: CookbookQuery
     let searchQuery: SearchQuery
+    let photoReferenceQuery: PhotoReferenceQuery
 
     init(
         mealRepository: MealRecordRepository,
@@ -18,7 +19,8 @@ struct DependencyContainer: Sendable {
         imageStorage: ImageStorage,
         calendarMealQuery: CalendarMealQuery,
         cookbookQuery: CookbookQuery,
-        searchQuery: SearchQuery
+        searchQuery: SearchQuery,
+        photoReferenceQuery: PhotoReferenceQuery
     ) {
         self.mealRepository = mealRepository
         self.dishRepository = dishRepository
@@ -26,6 +28,7 @@ struct DependencyContainer: Sendable {
         self.calendarMealQuery = calendarMealQuery
         self.cookbookQuery = cookbookQuery
         self.searchQuery = searchQuery
+        self.photoReferenceQuery = photoReferenceQuery
     }
 }
 
@@ -39,7 +42,8 @@ extension DependencyContainer {
             imageStorage: try LocalImageStorage(),
             calendarMealQuery: SwiftDataCalendarMealQuery(store: store),
             cookbookQuery: SwiftDataCookbookQuery(store: store),
-            searchQuery: SwiftDataSearchQuery(store: store)
+            searchQuery: SwiftDataSearchQuery(store: store),
+            photoReferenceQuery: SwiftDataPhotoReferenceQuery(store: store)
         )
     }
 
@@ -60,7 +64,8 @@ extension DependencyContainer {
             ),
             calendarMealQuery: SwiftDataCalendarMealQuery(store: store),
             cookbookQuery: SwiftDataCookbookQuery(store: store),
-            searchQuery: SwiftDataSearchQuery(store: store)
+            searchQuery: SwiftDataSearchQuery(store: store),
+            photoReferenceQuery: SwiftDataPhotoReferenceQuery(store: store)
         )
     }
 }
@@ -68,6 +73,12 @@ extension DependencyContainer {
 extension DependencyContainer {
     var createMealRecord: CreateMealRecordUseCase {
         CreateMealRecordUseCase(mealRepository: mealRepository, imageStorage: imageStorage)
+    }
+
+    var removeUnusedPhotos: RemoveUnusedPhotosUseCase {
+        RemoveUnusedPhotosUseCase(
+            photoReferenceQuery: photoReferenceQuery, imageStorage: imageStorage
+        )
     }
 
     var exportData: ExportDataUseCase {

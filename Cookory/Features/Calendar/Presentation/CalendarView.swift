@@ -8,14 +8,15 @@ struct CalendarView: View {
     @Environment(\.locale) private var locale
 
     private let onSelectMeal: (UUID) -> Void
-    private let onRecord: () -> Void
+    /// 選んでいる日を渡す。選んでいなければ nil。
+    private let onRecord: (Date?) -> Void
 
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
     init(
         viewModel: CalendarViewModel,
         onSelectMeal: @escaping (UUID) -> Void,
-        onRecord: @escaping () -> Void
+        onRecord: @escaping (Date?) -> Void
     ) {
         _viewModel = State(wrappedValue: viewModel)
         self.onSelectMeal = onSelectMeal
@@ -60,7 +61,7 @@ struct CalendarView: View {
     }
 
     private var recordButton: some View {
-        Button(action: onRecord) {
+        Button { onRecord(viewModel.selectedDate) } label: {
             Image(systemName: "plus")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(.white)

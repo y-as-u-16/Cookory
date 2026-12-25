@@ -37,6 +37,13 @@ final class AppEnvironment {
     private(set) var state: State = .loading
     let routers = AppRouter.perTab()
 
+    private let launchedAt: Date
+    private var hasRemovedUnusedPhotos = false
+
+    init(launchedAt: Date = Date()) {
+        self.launchedAt = launchedAt
+    }
+
     func bootstrap(using build: () throws -> DependencyContainer = { try DependencyContainer.live() }) {
         do {
             state = .ready(try build())
@@ -51,6 +58,7 @@ final class AppEnvironment {
     func start(using build: () throws -> DependencyContainer = { try DependencyContainer.live() }) async {
         do {
             let container = try build()
+            await removeUnusedPhotosOnce(in: container)
             if DemoDataSeeder.isRequested {
                 try? await DemoDataSeeder(container: container).seed()
             }
@@ -58,5 +66,14 @@ final class AppEnvironment {
         } catch {
             state = .failed
         }
+    }
+
+    /// 保存中の写真は launchedAt の条件で守られる。端末の時計が戻された場合にも
+    /// 備えて、起動直後の 1 度だけにする（start は再び呼ばれ得る）。
+    private func removeUnusedPhotosOnce(in container: DependencyContainer) async {
+        guard !hasRemovedUnusedPhotos else { return }
+        hasRemovedUnusedPhotos = true
+        // 失敗しても困るのは容量だけで、次の起動でまた試す。起動は止めない。
+        try? await container.removeUnusedPhotos.execute(launchedAt: launchedAt)
     }
 }
