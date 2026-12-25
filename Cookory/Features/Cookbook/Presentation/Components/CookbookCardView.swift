@@ -43,6 +43,8 @@ struct CookbookCardView: View {
             .frame(maxWidth: .infinity, minHeight: 184, maxHeight: .infinity)
             .background { background(tint) }
         }
+        // 点線のカードは塗りが無く、余白を押しても反応しない。
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
