@@ -30,18 +30,18 @@ struct ShareDishUseCase: Sendable {
 
         return try renderer.render(ShareImageRenderer.Content(
             dishName: history.dish.name.value,
-            headline: Self.headline(for: history),
+            headline: String(localized: Self.headline(for: history)),
             subline: Self.subline(for: history),
             photo: photo
         ))
     }
 
     /// 回数を物語にする。1 回目は「はじめて作った」と伝えるほうが自然。
-    static func headline(for history: DishHistory) -> String {
+    static func headline(for history: DishHistory) -> LocalizedStringResource {
         switch history.cookCount {
-        case 0: "これから作ります"
-        case 1: "はじめて作りました"
-        default: "\(history.cookCount)回 作りました"
+        case 0: L10n.shareHeadlineNone
+        case 1: L10n.shareHeadlineFirst
+        default: L10n.shareHeadlineCount(history.cookCount)
         }
     }
 

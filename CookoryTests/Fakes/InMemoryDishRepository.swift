@@ -10,6 +10,9 @@ final class InMemoryDishRepository: DishRepository {
 
     var errorToThrow: DomainError?
 
+    /// 調理履歴を保存する直前に 1 回だけ割り込ませる処理。
+    var interruptionBeforeSavingLog: (() async -> Void)?
+
     nonisolated init(dishes seedDishes: [Dish] = [], logs seedLogs: [DishLog] = []) {
         for dish in seedDishes {
             dishes[dish.id] = dish
@@ -61,6 +64,10 @@ final class InMemoryDishRepository: DishRepository {
     }
 
     func save(_ log: DishLog) async throws {
+        if let interruption = interruptionBeforeSavingLog {
+            interruptionBeforeSavingLog = nil
+            await interruption()
+        }
         try throwIfNeeded()
         logs[log.id] = log
     }

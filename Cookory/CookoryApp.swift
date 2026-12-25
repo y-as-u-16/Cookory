@@ -4,6 +4,7 @@ import SwiftUI
 struct CookoryApp: App {
     @State private var environment = AppEnvironment()
     @State private var settings = AppSettings()
+    @State private var launchedAt = Date()
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +15,7 @@ struct CookoryApp: App {
                 .preferredColorScheme(settings.theme.colorScheme)
                 .environment(\.locale, settings.language.locale ?? Locale.current)
                 .task {
+                    ExportDataUseCase.removeLeftovers(createdBefore: launchedAt)
                     await environment.start()
                 }
         }

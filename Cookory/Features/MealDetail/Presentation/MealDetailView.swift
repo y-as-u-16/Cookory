@@ -8,9 +8,11 @@ struct MealDetailView: View {
     @State private var viewModel: MealDetailViewModel
     @State private var isConfirmingDelete = false
     @FocusState private var isEditingText: Bool
+    @FocusState private var isAddingDish: Bool
 
     private let onSelectDish: (UUID) -> Void
     private let onDeleted: () -> Void
+    private static let addDishRowID = "addDishRow"
 
     init(
         viewModel: MealDetailViewModel,
@@ -23,8 +25,15 @@ struct MealDetailView: View {
     }
 
     var body: some View {
-        Form {
-            content
+        ScrollViewReader { proxy in
+            Form {
+                content
+            }
+            // 欄までしか自動では送られず、下に出る理由がキーボードに隠れる。
+            .onChange(of: viewModel.addDishMessage != nil) { _, hasMessage in
+                guard hasMessage else { return }
+                withAnimation { proxy.scrollTo(Self.addDishRowID, anchor: .bottom) }
+            }
         }
         .navigationTitle(Text(L10n.mealDetailTitle))
         .navigationBarTitleDisplayMode(.inline)
@@ -34,7 +43,11 @@ struct MealDetailView: View {
             // 複数行入力では改行が入力になる。閉じる手段がないと入力が詰まる。
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button(String(localized: L10n.commonDone)) { isEditingText = false }
+                // 追加欄は確定キーで閉じられ、出すと「追加」に重なる。
+                // 項目ごと外すと、2 回目に開いたとき欄がキーボードに隠れる。
+                if !isAddingDish {
+                    Button(String(localized: L10n.commonDone)) { isEditingText = false }
+                }
             }
         }
         .alert(
@@ -86,7 +99,7 @@ struct MealDetailView: View {
                 .padding(.vertical, 4)
             }
         } header: {
-            Text(detail.meal.occurredAt.formatted(date: .long, time: .shortened))
+            Text(detail.meal.occurredAt, format: Date.FormatStyle(date: .long, time: .shortened))
         }
     }
 
@@ -101,6 +114,7 @@ struct MealDetailView: View {
                         get: { viewModel.dishName(for: entry.dish.id) },
                         set: { viewModel.setDishName($0, for: entry.dish.id) }
                     ),
+                    nameMessage: viewModel.dishNameMessage(for: entry.dish.id),
                     isEditingText: $isEditingText,
                     onToggle: {
                         Task { await viewModel.toggleExpansion(dishID: entry.dish.id) }
@@ -129,16 +143,30 @@ struct MealDetailView: View {
                 }
             }
 
-            HStack {
-                TextField(String(localized: L10n.mealDetailAddDish), text: $viewModel.dishNameDraft)
-                    .submitLabel(.done)
-                    .focused($isEditingText)
-                    .onSubmit { Task { await viewModel.addDish() } }
-                Button(String(localized: L10n.mealDetailAdd)) {
-                    Task { await viewModel.addDish() }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    TextField(String(localized: L10n.mealDetailAddDish), text: $viewModel.dishNameDraft)
+                        .submitLabel(.done)
+                        .focused($isAddingDish)
+                        .onSubmit { Task { await viewModel.addDish() } }
+                    Button {
+                        Task { await viewModel.addDish() }
+                    } label: {
+                        Text(L10n.mealDetailAdd)
+                            .frame(minWidth: 44, maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                    }
+                    // 既定のスタイルは行全体を押せる範囲にしてしまう。
+                    .buttonStyle(.borderless)
+                    .disabled(!viewModel.canAddDish)
                 }
-                .disabled(!viewModel.canAddDish)
+                if let message = viewModel.addDishMessage {
+                    InlineErrorView(message: message)
+                        // 「追加」の高さが伸びる分に押され、大きな文字で「…」になる。
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .id(Self.addDishRowID)
         } header: {
             Text(L10n.mealDetailDishesSection)
         } footer: {
@@ -160,6 +188,7 @@ struct MealDetailView: View {
         Section {
             Button {
                 isEditingText = false
+                isAddingDish = false
                 Task { await viewModel.saveAll() }
             } label: {
                 // 高さは行に任せる。数値で合わせると Dynamic Type や

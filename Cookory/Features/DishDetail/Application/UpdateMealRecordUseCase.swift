@@ -38,7 +38,7 @@ struct UpdateMealRecordUseCase: Sendable {
         guard dish.name != newName else { return dish }
 
         if let existing = try await dishRepository.find(name: newName), existing.id != id {
-            throw DomainError.invalidInput(reason: "同じ名前の料理があります")
+            throw DomainError.duplicateDishName
         }
 
         let updated = dish.renamed(to: newName, at: now)

@@ -70,6 +70,12 @@ struct ShareDishUseCaseTests {
 
     // MARK: - 文言
 
+    private func japanese(_ resource: LocalizedStringResource) -> String {
+        var resource = resource
+        resource.locale = Locale(identifier: "ja_JP")
+        return String(localized: resource)
+    }
+
     /// 数字をそのまま出さず物語にする。
     @Test func 初回は回数を出さない() throws {
         let dish = Dish(name: try name("唐揚げ"))
@@ -80,7 +86,7 @@ struct ShareDishUseCaseTests {
             ),
         ])
 
-        #expect(ShareDishUseCase.headline(for: history) == "はじめて作りました")
+        #expect(japanese(ShareDishUseCase.headline(for: history)) == "はじめて作りました")
     }
 
     @Test func 複数回なら回数を出す() throws {
@@ -92,7 +98,7 @@ struct ShareDishUseCaseTests {
             )
         }
 
-        #expect(ShareDishUseCase.headline(for: DishHistory(dish: dish, entries: entries))
+        #expect(japanese(ShareDishUseCase.headline(for: DishHistory(dish: dish, entries: entries)))
             == "3回 作りました")
     }
 
@@ -100,7 +106,7 @@ struct ShareDishUseCaseTests {
         let dish = Dish(name: try name("唐揚げ"))
         let history = DishHistory(dish: dish, entries: [])
 
-        #expect(!ShareDishUseCase.headline(for: history).isEmpty)
+        #expect(!japanese(ShareDishUseCase.headline(for: history)).isEmpty)
         #expect(ShareDishUseCase.subline(for: history) == nil)
     }
 

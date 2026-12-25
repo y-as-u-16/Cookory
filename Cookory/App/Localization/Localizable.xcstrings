@@ -1361,6 +1361,118 @@
         }
       }
     },
+    "error.dishNameTooLong %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "料理名は%lld文字までです。短くしてください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dish names can be up to %lld characters. Please shorten it."
+          }
+        }
+      }
+    },
+    "error.dishNameDuplicate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ名前の料理がすでにあります。別の名前にしてください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another dish already has this name. Please use a different one."
+          }
+        }
+      }
+    },
+    "error.dishAlreadyAdded": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この料理はすでに追加されています。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This dish is already added."
+          }
+        }
+      }
+    },
+    "share.headline.none": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これから作ります"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not made yet"
+          }
+        }
+      }
+    },
+    "share.headline.first": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "はじめて作りました"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made it for the first time"
+          }
+        }
+      }
+    },
+    "share.headline.count %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld回 作りました"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made it %lld times"
+          }
+        }
+      }
+    },
+    "settings.license.body": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cookory\n\nCopyright (c) 2026 y-as-u-16\n\nMIT License. 全文はリポジトリの LICENSE を参照してください。\nhttps://github.com/y-as-u-16/Cookory\n\n本アプリは外部のサードパーティライブラリを使用していません。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cookory\n\nCopyright (c) 2026 y-as-u-16\n\nMIT License. See LICENSE in the repository for the full text.\nhttps://github.com/y-as-u-16/Cookory\n\nThis app uses no third-party libraries."
+          }
+        }
+      }
+    },
     "error.noPhoto": {
       "localizations": {
         "ja": {

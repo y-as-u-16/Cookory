@@ -13,7 +13,7 @@ struct DishSummaryView: View {
                 .font(.title3.weight(.semibold))
                 .accessibilityIdentifier("dishCookCount")
             if let lastCookedAt = history.lastCookedAt {
-                Text(L10n.dishLastCooked(lastCookedAt.formatted(date: .numeric, time: .omitted)))
+                Text(L10n.dishLastCooked(lastCookedAt))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

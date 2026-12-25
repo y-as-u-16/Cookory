@@ -24,6 +24,19 @@ struct DishNameTests {
         #expect(DishName(String(repeating: "あ", count: DishName.maxLength + 1)) == nil)
     }
 
+    /// 直し方が違うため、空と長すぎを区別する。
+    @Test func 成立しない理由を区別できる() {
+        #expect(DishName.problem(in: " \n") == .empty)
+        #expect(DishName.problem(in: String(repeating: "あ", count: DishName.maxLength + 1)) == .tooLong)
+        #expect(DishName.problem(in: " 唐揚げ ") == nil)
+    }
+
+    /// 前後の空白は保存されないため、長さに数えない。
+    @Test func 前後の空白は長さに数えない() {
+        let name = String(repeating: "あ", count: DishName.maxLength)
+        #expect(DishName.problem(in: "  \(name)  ") == nil)
+    }
+
     @Test func 同じ名前は等価になる() {
         #expect(DishName("唐揚げ") == DishName(" 唐揚げ "))
     }

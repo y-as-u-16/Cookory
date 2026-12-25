@@ -34,6 +34,8 @@ struct RecipeLinkFields: View {
                     Link(destination: link.url) {
                         Label(link.displayName, systemImage: "link").lineLimit(1)
                     }
+                    // 既定のスタイルは行全体を押せる範囲にしてしまう。
+                    .buttonStyle(.borderless)
                     Spacer()
                     Button {
                         onRemove(link.id)

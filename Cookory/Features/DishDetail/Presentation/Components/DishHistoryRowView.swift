@@ -7,7 +7,7 @@ struct DishHistoryRowView: View {
         HStack(alignment: .top, spacing: 12) {
             PhotoThumbnailView(photoID: entry.photoID)
             VStack(alignment: .leading, spacing: 4) {
-                Text(entry.log.cookedAt.formatted(date: .numeric, time: .omitted))
+                Text(entry.log.cookedAt, format: Date.FormatStyle(date: .numeric, time: .omitted))
                     .font(.subheadline.weight(.medium))
                 if let rating = entry.log.rating {
                     RatingView(rating: rating)

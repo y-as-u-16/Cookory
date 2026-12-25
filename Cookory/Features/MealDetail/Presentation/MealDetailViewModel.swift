@@ -16,10 +16,16 @@ final class MealDetailViewModel: DiscardConfirming {
     /// 入力中の値。保存するまで記録には反映しない。
     var noteDraft: String = ""
     var mealTypeDraft: MealType?
-    var dishNameDraft: String = ""
+    var dishNameDraft: String = "" {
+        didSet { if dishNameDraft != oldValue { isDishAlreadyAdded = false } }
+    }
 
     /// レシピ欄を開いている料理。同時に 1 品だけ開く。
     private(set) var expandedDishID: UUID?
+
+    /// 直前に追加しようとした料理が、既にこの記録に付いていたか。
+    private var isDishAlreadyAdded = false
+    private var isAddingDish = false
 
     /// 最後に取り込んだ保存済みのメモ。書きかけかどうかの判定に使う。
     private var appliedNote = ""
@@ -60,8 +66,10 @@ final class MealDetailViewModel: DiscardConfirming {
         return detail
     }
 
-    /// 入力欄に出す文字数の上限。Domain の制約と揃える。
-    var dishNameLimit: Int { DishName.maxLength }
+    /// 追加欄のすぐ下に出す理由。画面の下にまとめると、キーボードに隠れる。
+    var addDishMessage: LocalizedStringResource? {
+        isDishAlreadyAdded ? L10n.errorDishAlreadyAdded : Self.tooLongMessage(for: dishNameDraft)
+    }
 
     var canAddDish: Bool {
         DishName(dishNameDraft) != nil
@@ -106,9 +114,14 @@ final class MealDetailViewModel: DiscardConfirming {
         }
     }
 
-    /// 名前として成立しない入力のまま保存させない。
-    func canSaveDishName(for dishID: UUID) -> Bool {
-        dishNameDrafts[dishID].map { DishName($0) != nil } ?? true
+    /// 書き換え中の料理名の下に出す理由。
+    func dishNameMessage(for dishID: UUID) -> LocalizedStringResource? {
+        dishNameDrafts[dishID].flatMap(Self.tooLongMessage)
+    }
+
+    /// 空は書き始める前の普通の状態なので、入力中は長すぎるときだけ知らせる。
+    private static func tooLongMessage(for name: String) -> LocalizedStringResource? {
+        DishName.problem(in: name) == .tooLong ? L10n.errorDishNameTooLong(DishName.maxLength) : nil
     }
 
     func load() async {
@@ -161,7 +174,8 @@ final class MealDetailViewModel: DiscardConfirming {
             applyNote(updated.note)
             for (dishID, name) in dishNameDrafts {
                 guard let newName = DishName(name) else {
-                    throw DomainError.invalidInput(reason: "料理名が入力されていません")
+                    errorMessage = Self.tooLongMessage(for: name) ?? L10n.errorDishNameRequired
+                    return
                 }
                 try await updateMealRecord.renameDish(id: dishID, to: newName)
             }
@@ -172,9 +186,9 @@ final class MealDetailViewModel: DiscardConfirming {
             }
             errorMessage = nil
             await load()
-        } catch DomainError.invalidInput(let reason) {
-            // 名前の重複や空欄は理由が言える。保存失敗で潰すと直しようがない。
-            errorMessage = LocalizedStringResource(stringLiteral: reason)
+        } catch DomainError.duplicateDishName {
+            // 理由が言えるものを保存失敗で潰すと直しようがない。
+            errorMessage = L10n.errorDishNameDuplicate
         } catch {
             errorMessage = L10n.errorSave
         }
@@ -185,10 +199,10 @@ final class MealDetailViewModel: DiscardConfirming {
     /// 追加した料理のレシピ欄をそのまま開く。料理名を書いた直後こそ
     /// 作り方を覚えているため、別画面に移らせない。
     func addDish() async {
-        guard let name = DishName(dishNameDraft) else {
-            errorMessage = L10n.errorDishNameRequired
-            return
-        }
+        // 素早い 2 回押しの 2 回目が「追加済み」に見えないよう、終わるまで受け付けない。
+        guard !isAddingDish, let name = DishName(dishNameDraft) else { return }
+        isAddingDish = true
+        defer { isAddingDish = false }
 
         do {
             let log = try await assignDishToMeal.execute(mealRecordID: mealID, dishName: name)
@@ -196,6 +210,9 @@ final class MealDetailViewModel: DiscardConfirming {
             errorMessage = nil
             await load()
             await expand(dishID: log.dishID)
+        } catch DomainError.dishAlreadyInMeal {
+            errorMessage = nil
+            isDishAlreadyAdded = true
         } catch {
             errorMessage = L10n.errorGeneric
         }
@@ -206,6 +223,7 @@ final class MealDetailViewModel: DiscardConfirming {
         do {
             try await removeDishFromMeal.execute(mealRecordID: mealID, dishLogID: entry.log.id)
             errorMessage = nil
+            isDishAlreadyAdded = false
             await load()
         } catch {
             errorMessage = L10n.errorGeneric

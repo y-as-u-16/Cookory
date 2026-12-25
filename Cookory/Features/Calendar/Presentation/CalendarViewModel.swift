@@ -108,8 +108,13 @@ final class CalendarViewModel {
     }
 
     /// 曜日の見出し。firstWeekday はロケールで変わるため並べ替える。
-    var weekdaySymbols: [String] {
-        let symbols = calendar.shortStandaloneWeekdaySymbols
+    ///
+    /// 言語だけを差し替え、週の始まりは元の calendar から取る。
+    /// locale を変えた Calendar は firstWeekday も変わり、日付のマスとずれる。
+    func weekdaySymbols(locale: Locale) -> [String] {
+        var localized = calendar
+        localized.locale = locale
+        let symbols = localized.shortStandaloneWeekdaySymbols
         let offset = calendar.firstWeekday - 1
         return Array(symbols[offset...] + symbols[..<offset])
     }
