@@ -7,12 +7,11 @@ import UniformTypeIdentifiers
 
 /// 文字が長くても、写真が見える大きさで残ること。
 struct ShareImageRendererTests {
-    private let contentWidth = ShareImageRenderer.width
-        - ShareImageRenderer.safeLeading - ShareImageRenderer.safeTrailing
+    private let contentWidth = ShareImageRenderer.contentWidth
 
     private func content(name: String, subline: String? = nil) throws -> ShareImageRenderer.Content {
         ShareImageRenderer.Content(
-            dishName: name, headline: "3回 作りました", subline: subline, photo: try redPhoto()
+            number: 100, dishName: name, headline: "3回 作りました", subline: subline, photo: try redPhoto()
         )
     }
 
@@ -83,8 +82,25 @@ struct ShareImageRendererTests {
         #expect(fitted.dishName.hasSuffix("…"))
         #expect(fitted.dishName.count > 20)
         #expect(ShareImageRenderer.lineCount(
-            fitted.dishName, width: contentWidth, size: 88, weight: .bold
+            fitted.dishName, width: contentWidth, size: ShareImageRenderer.nameSize, isBold: true
         ) == ShareImageRenderer.maxNameLines)
+    }
+
+    /// 背景の色は写真から取る。写真が無くても文字が読める明るさにする。
+    @Test(arguments: [true, false])
+    func 背景は明るい色になる(hasPhoto: Bool) throws {
+        let data = try ShareImageRenderer().render(ShareImageRenderer.Content(
+            dishName: "唐揚げ", headline: "はじめて作りました", subline: nil,
+            photo: hasPhoto ? try redPhoto() : nil
+        ))
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let context = try bitmap(width: 1, height: 1)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let pixel = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+
+        #expect(Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2]) > 450)
+        #expect((pixel[0] > pixel[2] + 40) == hasPhoto)
     }
 
     @Test func 普通の長さの文字は変えない() throws {

@@ -29,6 +29,7 @@ struct ShareDishUseCase: Sendable {
         }
 
         return try renderer.render(ShareImageRenderer.Content(
+            number: history.number,
             dishName: history.dish.name.value,
             headline: String(localized: Self.headline(for: history)),
             subline: Self.subline(for: history),
