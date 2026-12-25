@@ -62,8 +62,7 @@ struct MultiPhotoCameraView: View {
             CameraPreviewView(session: session.session)
                 .ignoresSafeArea(edges: .top)
                 .overlay(alignment: .topTrailing) { counter }
-                // 撮った後に移ると、撮った写真が消えてしまう。
-                .overlay(alignment: .bottom) { if !session.hasCaptured { libraryButton.padding() } }
+                .overlay(alignment: .bottom) { if !session.shots.hasCaptured { libraryButton.padding() } }
             controls
         }
     }
@@ -76,10 +75,12 @@ struct MultiPhotoCameraView: View {
         }
         .buttonStyle(.glass)
         .foregroundStyle(.white)
+        .opacity(session.shots.canChooseFromLibrary ? 1 : 0.4)
+        .disabled(!session.shots.canChooseFromLibrary)
     }
 
     private var counter: some View {
-        Text(L10n.cameraCount(session.captured.count, session.limit))
+        Text(L10n.cameraCount(session.shots.captured.count, session.shots.limit))
             .appFont(.footnote, weight: .semibold, monospacedDigits: true)
             .foregroundStyle(.white)
             .padding(.horizontal, 12)
@@ -105,8 +106,8 @@ struct MultiPhotoCameraView: View {
                     // 固定色のグレーは Increase Contrast でも変化せず、
                     // 押せるかどうかが色だけの差になる。
                     .foregroundStyle(.white)
-                    .opacity(session.hasCaptured ? 1 : 0.4)
-                    .disabled(!session.hasCaptured)
+                    .opacity(session.shots.canFinish ? 1 : 0.4)
+                    .disabled(!session.shots.canFinish)
             }
             .padding(.horizontal, 24)
         }
@@ -135,10 +136,10 @@ struct MultiPhotoCameraView: View {
 
     @ViewBuilder
     private var thumbnails: some View {
-        if session.hasCaptured {
+        if session.shots.hasCaptured {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(session.captured) { shot in
+                    ForEach(session.shots.captured) { shot in
                         Image(uiImage: shot.thumbnail)
                             .resizable()
                             .scaledToFill()
@@ -146,7 +147,7 @@ struct MultiPhotoCameraView: View {
                             .clipShape(RoundedRectangle(cornerRadius: CornerRadius.thumbnail, style: .continuous))
                     }
 
-                    Button(action: session.undoLast) {
+                    Button(action: session.shots.undoLast) {
                         Label(L10n.cameraUndo, systemImage: "arrow.uturn.backward")
                             // 枠が 56pt 固定なので、Dynamic Type に追従させると
                             // アイコンがはみ出してクリップされる。
@@ -181,7 +182,7 @@ struct MultiPhotoCameraView: View {
     }
 
     private func finish() {
-        onFinish(session.capturedImages)
+        onFinish(session.shots.captured.map(\.data))
     }
 
     private func openSettings() {

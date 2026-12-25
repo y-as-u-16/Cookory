@@ -1,10 +1,5 @@
 @preconcurrency import AVFoundation
-import ImageIO
 import Observation
-import UIKit
-
-/// 一覧のサムネイルの一辺。Retina 3x の 56pt 枠に足りる大きさ。
-private nonisolated let thumbnailPixelSize = 200
 
 /// 連続撮影のためのカメラセッション。
 ///
@@ -21,25 +16,9 @@ final class CameraSession {
         case unavailable
     }
 
-    /// 撮影した 1 枚。
-    ///
-    /// サムネイルを撮影時に 1 度だけ作って持つ。表示のたびにフル解像度の
-    /// JPEG を展開すると、10 枚溜まった時点でメモリを圧迫する。
-    struct Shot: Identifiable {
-        let id = UUID()
-        let data: Data
-        let thumbnail: UIImage
-    }
-
     private(set) var status: Status = .idle
 
-    /// 撮影済みの写真。撮った順に並ぶ。
-    private(set) var captured: [Shot] = []
-
-    private(set) var isCapturing = false
-
-    /// 撮れる枚数の上限。写真ライブラリ選択と揃える。
-    let limit: Int
+    let shots: CameraShots
 
     /// `AVCaptureSession` はスレッドセーフではない。設定・開始・停止・撮影を
     /// すべてこの 1 本に載せて直列化する。
@@ -50,6 +29,8 @@ final class CameraSession {
     @ObservationIgnored private var rotationCoordinator: AVCaptureDevice.RotationCoordinator?
     @ObservationIgnored private var delegate: PhotoCaptureDelegate?
 
+    private static let captureTimeout: Duration = .seconds(10)
+
     /// カメラが使えるか。シミュレータでは false。
     /// 権限の可否はここでは分からないため、開いてから `denied` で伝える。
     static var isAvailable: Bool {
@@ -57,17 +38,10 @@ final class CameraSession {
     }
 
     init(limit: Int) {
-        self.limit = limit
+        shots = CameraShots(limit: limit)
     }
 
-    var canCapture: Bool {
-        status == .running && !isCapturing && captured.count < limit
-    }
-
-    var hasCaptured: Bool { !captured.isEmpty }
-
-    /// 保存に渡す実体。撮った順を保つ。
-    var capturedImages: [Data] { captured.map(\.data) }
+    var canCapture: Bool { status == .running && shots.canCapture }
 
     func start() async {
         guard status == .idle else { return }
@@ -90,9 +64,10 @@ final class CameraSession {
 
     func capture() async {
         guard canCapture else { return }
-        isCapturing = true
-        defer { isCapturing = false }
+        await shots.capture { await takePhoto() }
+    }
 
+    private func takePhoto() async -> Data? {
         applyRotation()
 
         let settings = AVCapturePhotoSettings()
@@ -100,22 +75,18 @@ final class CameraSession {
         settings.photoQualityPrioritization = .speed
 
         let output = output
-        guard let data = await withCheckedContinuation({ continuation in
+        return await withCheckedContinuation { continuation in
             let delegate = PhotoCaptureDelegate { continuation.resume(returning: $0) }
             // AVCapturePhotoOutput は delegate を保持しないため、
             // 撮影が終わるまでこちらで生かしておく必要がある。
             self.delegate = delegate
             queue.async { output.capturePhoto(with: settings, delegate: delegate) }
-        }) else { return }
-
-        guard let thumbnail = await Self.makeThumbnail(from: data) else { return }
-        captured.append(Shot(data: data, thumbnail: thumbnail))
-    }
-
-    /// 直前の 1 枚を取り消す。撮り直しのたびに画面を出入りさせないため。
-    func undoLast() {
-        guard !captured.isEmpty else { return }
-        captured.removeLast()
+            // 通知が届かないと「完了」が押せないままになり、撮れていた写真まで保存できない。
+            Task {
+                try? await Task.sleep(for: Self.captureTimeout)
+                delegate.finish(nil)
+            }
+        }
     }
 
     func stop() async {
@@ -164,22 +135,6 @@ final class CameraSession {
         }
     }
 
-    /// 撮影直後の 1 枚を一覧用に縮める。デコードは重いのでメインスレッドから外す。
-    private static func makeThumbnail(from data: Data) async -> UIImage? {
-        await Task.detached(priority: .userInitiated) {
-            guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: thumbnailPixelSize,
-            ]
-            guard let image = CGImageSourceCreateThumbnailAtIndex(
-                source, 0, options as CFDictionary
-            ) else { return nil }
-            return UIImage(cgImage: image)
-        }.value
-    }
-
     private static func requestAccess() async -> Bool {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
@@ -195,7 +150,7 @@ final class CameraSession {
 /// 1 回ぶんの撮影完了を待つ。
 ///
 /// 撮影が中断されると `didFinishProcessingPhoto` は呼ばれず
-/// `didFinishCaptureFor` だけが届く。どちらから来ても必ず一度だけ返す。
+/// `didFinishCaptureFor` だけが届く。打ち切りも含め、どれが先でも一度だけ返す。
 private nonisolated final class PhotoCaptureDelegate: NSObject, @unchecked Sendable, AVCapturePhotoCaptureDelegate {
     /// AVFoundation は隔離を知らない任意のスレッドから delegate を呼ぶ。
     private let lock = NSLock()
@@ -223,7 +178,7 @@ private nonisolated final class PhotoCaptureDelegate: NSObject, @unchecked Senda
     }
 
     /// continuation の二重 resume はクラッシュになる。必ず一度で止める。
-    private func finish(_ data: Data?) {
+    func finish(_ data: Data?) {
         lock.lock()
         let callback = onFinish
         onFinish = nil
