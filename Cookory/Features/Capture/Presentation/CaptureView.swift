@@ -84,6 +84,7 @@ struct CaptureView: View {
                         .padding(.vertical, 16)
                 }
                 .buttonStyle(.glassProminent)
+                .tint(AppColor.prominentFill)
             }
 
             PhotosPicker(

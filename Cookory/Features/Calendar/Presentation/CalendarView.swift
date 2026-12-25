@@ -66,7 +66,7 @@ struct CalendarView: View {
                 .appFont(.title2, weight: .semibold)
                 .foregroundStyle(.white)
                 .frame(width: 56, height: 56)
-                .background(Circle().fill(Color.accentColor))
+                .background(Circle().fill(AppColor.prominentFill))
                 .shadow(radius: 6, y: 3)
         }
         .padding(.trailing, 20)

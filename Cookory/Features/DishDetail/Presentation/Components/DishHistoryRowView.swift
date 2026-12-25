@@ -30,7 +30,7 @@ struct RatingView: View {
             ForEach(DishRating.range, id: \.self) { value in
                 Image(systemName: value <= rating.value ? "star.fill" : "star")
                     .appFont(.caption2)
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(AppColor.star)
             }
         }
         .accessibilityElement()

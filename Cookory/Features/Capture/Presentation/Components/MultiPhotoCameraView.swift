@@ -43,6 +43,7 @@ struct MultiPhotoCameraView: View {
             message(L10n.cameraPermissionDenied) {
                 Button(String(localized: L10n.cameraOpenSettings), action: openSettings)
                     .buttonStyle(.borderedProminent)
+                    .tint(AppColor.prominentFill)
             }
         case .unavailable:
             message(L10n.cameraUnavailable)

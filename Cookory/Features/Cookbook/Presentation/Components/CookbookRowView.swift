@@ -12,7 +12,7 @@ struct CookbookRowView: View {
                     if item.dish.isFavorite {
                         Image(systemName: "heart.fill")
                             .appFont(.caption2)
-                            .foregroundStyle(.pink)
+                            .foregroundStyle(Color.accentColor)
                     }
                 }
                 if let lastCookedAt = item.lastCookedAt {

@@ -202,7 +202,7 @@ struct MealDetailView: View {
             // 主要な操作はこの画面で保存だけ。塗りつぶしは 1 つに絞る。
             // buttonStyle ではなく行の背景を変え、削除ボタンと高さを揃える。
             .listRowBackground(
-                viewModel.hasUnsavedChanges ? Color.accentColor : Color(.secondarySystemGroupedBackground)
+                viewModel.hasUnsavedChanges ? AppColor.prominentFill : Color(.secondarySystemGroupedBackground)
             )
 
             // 未保存の注記は Section の footer にしない。変更が無いときも

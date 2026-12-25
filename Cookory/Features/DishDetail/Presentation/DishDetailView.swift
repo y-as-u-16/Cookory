@@ -118,7 +118,7 @@ struct DishDetailView: View {
                 Task { await viewModel.toggleFavorite() }
             } label: {
                 Image(systemName: history.dish.isFavorite ? "heart.fill" : "heart")
-                    .foregroundStyle(history.dish.isFavorite ? .pink : .secondary)
+                    .foregroundStyle(history.dish.isFavorite ? Color.accentColor : .secondary)
             }
             .accessibilityLabel(Text(history.dish.isFavorite ? L10n.dishRemoveFavorite : L10n.dishAddFavorite))
         }
@@ -144,6 +144,7 @@ private struct ShareSheetView: View {
                     .padding(.vertical, 12)
             }
             .buttonStyle(.glassProminent)
+            .tint(AppColor.prominentFill)
         }
         .padding()
         .presentationDetents([.large])
