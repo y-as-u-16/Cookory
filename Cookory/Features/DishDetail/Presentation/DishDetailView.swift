@@ -51,7 +51,7 @@ struct DishDetailView: View {
                 .buttonStyle(.glass)
                 if !history.entries.isEmpty {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text(L10n.dishHistoryTitle).font(.headline)
+                        Text(L10n.dishHistoryTitle).appFont(.headline)
                         ForEach(history.entries) { entry in
                             DishHistoryRowView(entry: entry)
                         }

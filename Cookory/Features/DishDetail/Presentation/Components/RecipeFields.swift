@@ -75,8 +75,8 @@ struct RecipeFieldCard<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(label).font(.footnote)
-                if let example { Text(example).font(.caption2) }
+                Text(label).appFont(.footnote)
+                if let example { Text(example).appFont(.caption2) }
             }
             .foregroundStyle(.secondary)
             .padding(.leading, 4)

@@ -209,7 +209,7 @@ struct MealDetailView: View {
             // 空の footer が高さを取り、削除ボタンとの間が空く。
             if viewModel.hasUnsavedChanges {
                 Text(L10n.mealDetailUnsavedHint)
-                    .font(.footnote)
+                    .appFont(.footnote)
                     .foregroundStyle(.secondary)
             }
         }

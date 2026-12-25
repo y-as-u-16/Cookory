@@ -7,9 +7,9 @@ struct ForgottenDishRowView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(forgotten.dish.name.value)
-                    .font(.body.weight(.medium))
+                    .appFont(.body, weight: .medium)
                 Text(L10n.daysSinceLastCooked(forgotten.daysSinceLastCooked))
-                    .font(.caption)
+                    .appFont(.caption1)
                     .foregroundStyle(.secondary)
             }
             Spacer()

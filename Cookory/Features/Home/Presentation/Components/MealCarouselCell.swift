@@ -13,10 +13,10 @@ struct MealCarouselCell: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(recent.title ?? "")
-                    .font(.subheadline.weight(.medium))
+                    .appFont(.subheadline, weight: .medium)
                     .lineLimit(1)
                 Text(recent.meal.occurredAt, format: .relative(presentation: .named))
-                    .font(.caption)
+                    .appFont(.caption1)
                     .foregroundStyle(.secondary)
             }
         }

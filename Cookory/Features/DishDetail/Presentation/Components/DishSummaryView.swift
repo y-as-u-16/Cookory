@@ -10,11 +10,11 @@ struct DishSummaryView: View {
                 .clipShape(RoundedRectangle(cornerRadius: CornerRadius.hero, style: .continuous))
                 .frame(maxWidth: .infinity)
             Text(L10n.dishCookCount(history.cookCount))
-                .font(.title3.weight(.semibold))
+                .appFont(.title3, weight: .semibold)
                 .accessibilityIdentifier("dishCookCount")
             if let lastCookedAt = history.lastCookedAt {
                 Text(L10n.dishLastCooked(lastCookedAt))
-                    .font(.subheadline)
+                    .appFont(.subheadline)
                     .foregroundStyle(.secondary)
             }
         }

@@ -116,16 +116,16 @@ struct MealDishRowView: View {
     private var title: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(entry.dish.name.value)
-                .font(.body.weight(isExpanded ? .semibold : .regular))
+                .appFont(.body, weight: isExpanded ? .semibold : .regular)
                 .foregroundStyle(.primary)
             if let note = entry.log.note {
-                Text(note).font(.caption).foregroundStyle(.secondary)
+                Text(note).appFont(.caption1).foregroundStyle(.secondary)
             }
             // 閉じても中身があることが分かるようにする。畳んだだけで
             // 「消えた」と受け取られないため。
             if !isExpanded, draft.hasContent {
                 Label(L10n.mealDetailRecipeFilled, systemImage: "text.alignleft")
-                    .font(.caption2)
+                    .appFont(.caption2)
                     .foregroundStyle(.secondary)
             }
         }
@@ -133,7 +133,7 @@ struct MealDishRowView: View {
 
     private var chevron: some View {
         Image(systemName: "chevron.right")
-            .font(.caption.weight(.semibold))
+            .appFont(.caption1, weight: .semibold)
             .foregroundStyle(.tertiary)
             // 回転で開閉を示す。別アイコンに差し替えるより位置が安定する。
             .rotationEffect(.degrees(isExpanded ? 90 : 0))
@@ -198,7 +198,7 @@ struct MealDishRowView: View {
                 Text(L10n.mealDetailOpenDish)
                 Image(systemName: "arrow.right")
             }
-            .font(.footnote)
+            .appFont(.footnote)
             .padding(.vertical, 8)
             .contentShape(Rectangle())
         }

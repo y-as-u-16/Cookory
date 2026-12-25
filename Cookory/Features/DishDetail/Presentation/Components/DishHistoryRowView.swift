@@ -8,12 +8,12 @@ struct DishHistoryRowView: View {
             PhotoThumbnailView(photoID: entry.photoID)
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.log.cookedAt, format: Date.FormatStyle(date: .numeric, time: .omitted))
-                    .font(.subheadline.weight(.medium))
+                    .appFont(.subheadline, weight: .medium)
                 if let rating = entry.log.rating {
                     RatingView(rating: rating)
                 }
                 if let note = entry.log.note {
-                    Text(note).font(.caption).foregroundStyle(.secondary)
+                    Text(note).appFont(.caption1).foregroundStyle(.secondary)
                 }
             }
             Spacer()
@@ -29,7 +29,7 @@ struct RatingView: View {
         HStack(spacing: 2) {
             ForEach(DishRating.range, id: \.self) { value in
                 Image(systemName: value <= rating.value ? "star.fill" : "star")
-                    .font(.caption2)
+                    .appFont(.caption2)
                     .foregroundStyle(.yellow)
             }
         }

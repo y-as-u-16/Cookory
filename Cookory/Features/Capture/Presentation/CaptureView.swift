@@ -79,7 +79,7 @@ struct CaptureView: View {
                     isShowingCamera = true
                 } label: {
                     Label(L10n.captureTakePhoto, systemImage: "camera.fill")
-                        .font(.title3.weight(.semibold))
+                        .appFont(.title3, weight: .semibold)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                 }
@@ -93,7 +93,7 @@ struct CaptureView: View {
                 photoLibrary: .shared()
             ) {
                 Label(L10n.captureChoosePhoto, systemImage: "photo.on.rectangle.angled")
-                    .font(.title3.weight(.semibold))
+                    .appFont(.title3, weight: .semibold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
             }
@@ -101,7 +101,7 @@ struct CaptureView: View {
             .buttonStyle(.glass)
 
             Text(L10n.capturePhotoLimit(Self.photoLimit))
-                .font(.caption)
+                .appFont(.caption1)
                 .foregroundStyle(.secondary)
         }
     }

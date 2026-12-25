@@ -12,7 +12,7 @@ struct CookCountDots: View {
         let rows = Self.rows(for: count)
         VStack(alignment: .leading, spacing: size / 2) {
             if count > Self.maximumDots {
-                Text(L10n.cookCount(count)).font(.subheadline.weight(.bold))
+                Text(L10n.cookCount(count)).appFont(.subheadline, weight: .bold)
             }
             ForEach(rows.indices, id: \.self) { row in
                 HStack(spacing: size / 2) {

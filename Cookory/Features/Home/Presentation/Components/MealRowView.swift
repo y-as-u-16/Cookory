@@ -9,17 +9,17 @@ struct MealRowView: View {
             PhotoThumbnailView(photoID: meal.photoIDs.first)
             VStack(alignment: .leading, spacing: 4) {
                 if let title {
-                    Text(title).font(.body.weight(.medium))
+                    Text(title).appFont(.body, weight: .medium)
                     Text(meal.occurredAt, format: .relative(presentation: .named))
-                        .font(.caption)
+                        .appFont(.caption1)
                         .foregroundStyle(.secondary)
                 } else {
                     Text(meal.occurredAt, format: .relative(presentation: .named))
-                        .font(.body)
+                        .appFont(.body)
                 }
                 if let note = meal.note {
                     Text(note)
-                        .font(.caption)
+                        .appFont(.caption1)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }

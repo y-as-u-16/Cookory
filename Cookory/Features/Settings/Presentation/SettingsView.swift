@@ -63,7 +63,7 @@ struct SettingsView: View {
             }
         case .failed(let message):
             VStack(alignment: .leading, spacing: 8) {
-                Text(message).font(.footnote).foregroundStyle(.secondary)
+                Text(message).appFont(.footnote).foregroundStyle(.secondary)
                 Button(String(localized: L10n.captureRetry)) { Task { await viewModel.export() } }
             }
         case .idle, .ready:

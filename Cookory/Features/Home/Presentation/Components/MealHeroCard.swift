@@ -30,10 +30,10 @@ struct MealHeroCard: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 if let title = recent.title {
-                    Text(title).font(.headline)
+                    Text(title).appFont(.headline)
                 }
                 Text(recent.meal.occurredAt, format: .relative(presentation: .named))
-                    .font(.subheadline)
+                    .appFont(.subheadline)
                     .foregroundStyle(.secondary)
             }
         }
@@ -46,7 +46,7 @@ struct PhotoCountBadge: View {
 
     var body: some View {
         Label("\(count)", systemImage: "square.on.square")
-            .font(.caption.weight(.semibold))
+            .appFont(.caption1, weight: .semibold)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(.ultraThinMaterial, in: Capsule())

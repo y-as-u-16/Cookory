@@ -63,7 +63,7 @@ struct CalendarView: View {
     private var recordButton: some View {
         Button { onRecord(viewModel.selectedDate) } label: {
             Image(systemName: "plus")
-                .font(.title2.weight(.semibold))
+                .appFont(.title2, weight: .semibold)
                 .foregroundStyle(.white)
                 .frame(width: 56, height: 56)
                 .background(Circle().fill(Color.accentColor))
@@ -118,7 +118,7 @@ struct CalendarView: View {
 
         ToolbarItem(placement: .principal) {
             Text(viewModel.displayedMonth, format: .dateTime.year().month(.wide))
-                .font(.headline)
+                .appFont(.headline)
         }
 
         // 右端は設定ボタンが使う。月送りは 2 つとも左へ寄せる。
@@ -133,7 +133,7 @@ struct CalendarView: View {
     private var weekdayHeader: some View {
         LazyVGrid(columns: Self.columns, spacing: 0) {
             ForEach(viewModel.weekdaySymbols(locale: locale), id: \.self) { symbol in
-                Text(symbol).font(.caption2).foregroundStyle(.secondary)
+                Text(symbol).appFont(.caption2).foregroundStyle(.secondary)
             }
         }
         .dynamicTypeSize(...CalendarDayCell.largestTypeSize)
@@ -177,7 +177,7 @@ struct CalendarView: View {
             Section {
                 if viewModel.selectedDayMeals.isEmpty {
                     Text(L10n.calendarNoRecord)
-                        .font(.footnote)
+                        .appFont(.footnote)
                         .foregroundStyle(.secondary)
                         .listRowSeparator(.hidden)
                 } else {

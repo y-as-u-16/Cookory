@@ -60,7 +60,7 @@ struct MultiPhotoCameraView: View {
 
     private var counter: some View {
         Text(L10n.cameraCount(session.captured.count, session.limit))
-            .font(.footnote.weight(.semibold).monospacedDigit())
+            .appFont(.footnote, weight: .semibold, monospacedDigits: true)
             .foregroundStyle(.white)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -81,7 +81,7 @@ struct MultiPhotoCameraView: View {
                 shutter
                 Spacer()
                 Button(String(localized: L10n.cameraDone), action: finish)
-                    .font(.body.weight(.semibold))
+                    .appFont(.body, weight: .semibold)
                     // 固定色のグレーは Increase Contrast でも変化せず、
                     // 押せるかどうかが色だけの差になる。
                     .foregroundStyle(.white)

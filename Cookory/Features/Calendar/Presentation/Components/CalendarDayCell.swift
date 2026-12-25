@@ -11,7 +11,7 @@ struct CalendarDayCell: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(date, format: .dateTime.day())
-                .font(.caption2)
+                .appFont(.caption2)
                 .foregroundStyle(summary == nil ? .secondary : .primary)
             // 記録の無い日には何も置かない。目印を出すと、記録が少ないうちは
             // ほぼ全日に付いて「何かある日」に見えてしまう。
@@ -21,7 +21,7 @@ struct CalendarDayCell: View {
                         // 2 件以上ある日だけ件数を出す。1 件のときは写真だけで足りる。
                         if summary.mealCount > 1 {
                             Text("\(summary.mealCount)")
-                                .font(.caption2.weight(.bold))
+                                .appFont(.caption2, weight: .bold)
                                 .padding(3)
                                 .background(.thinMaterial, in: Circle())
                         }

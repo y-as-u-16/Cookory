@@ -13,10 +13,10 @@ struct ForgottenDishCard: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(forgotten.dish.name.value)
-                    .font(.subheadline.weight(.medium))
+                    .appFont(.subheadline, weight: .medium)
                     .lineLimit(1)
                 Text(L10n.daysSinceLastCooked(forgotten.daysSinceLastCooked))
-                    .font(.caption)
+                    .appFont(.caption1)
                     .foregroundStyle(.secondary)
             }
         }

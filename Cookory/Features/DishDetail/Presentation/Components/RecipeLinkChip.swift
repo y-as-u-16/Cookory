@@ -9,7 +9,7 @@ struct RecipeLinkChip: View {
         HStack(spacing: 8) {
             Link(destination: link.url) {
                 Label(link.displayName, systemImage: "link")
-                    .font(.footnote)
+                    .appFont(.footnote)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)

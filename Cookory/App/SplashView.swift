@@ -25,7 +25,7 @@ struct SplashView: View {
                     .frame(width: 120, height: 120)
 
                 Text(verbatim: "Cookory")
-                    .font(.title.weight(.semibold))
+                    .appFont(.title1, weight: .semibold)
                     .foregroundStyle(.white)
             }
             .opacity(isVisible ? 1 : 0)
