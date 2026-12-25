@@ -12,6 +12,12 @@ final class InMemoryDishRepository: DishRepository {
 
     var errorToThrow: DomainError?
 
+    /// この件数だけ調理履歴を保存できたら、次から失敗させる。
+    var remainingLogSaves: Int?
+
+    /// 料理の削除だけを失敗させる。
+    var deletionError: DomainError?
+
     /// 調理履歴を保存する直前に 1 回だけ割り込ませる処理。
     var interruptionBeforeSavingLog: (() async -> Void)?
 
@@ -57,6 +63,7 @@ final class InMemoryDishRepository: DishRepository {
 
     func delete(id: UUID) async throws {
         try throwIfNeeded()
+        if let deletionError { throw deletionError }
         dishes.removeValue(forKey: id)
         numbers.removeValue(forKey: id)
         logs = logs.filter { $0.value.dishID != id }
@@ -78,6 +85,10 @@ final class InMemoryDishRepository: DishRepository {
     }
 
     func save(_ log: DishLog) async throws {
+        if let remainingLogSaves {
+            guard remainingLogSaves > 0 else { throw DomainError.persistenceFailed }
+            self.remainingLogSaves = remainingLogSaves - 1
+        }
         if let interruption = interruptionBeforeSavingLog {
             interruptionBeforeSavingLog = nil
             await interruption()

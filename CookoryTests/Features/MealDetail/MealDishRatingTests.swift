@@ -119,6 +119,24 @@ struct MealDishRatingTests {
         #expect(try await savedLog(id, in: viewModel).rating == DishRating(5))
     }
 
+    /// 1 品目だけ保存できたとき、画面が古い値のままだと、元に戻す入力が保存されない。
+    @Test func 途中で失敗しても_保存できた分を元の値に戻せる() async throws {
+        let viewModel = try await makeLoaded(dishNames: ["唐揚げ", "味噌汁"], rating: 3)
+        let ids = [try logID(in: viewModel), try logID("味噌汁", in: viewModel)]
+        for id in ids { viewModel.setRating(DishRating(5), for: id) }
+        dishes.remainingLogSaves = 1
+        await viewModel.saveAll()
+        #expect(viewModel.errorMessage != nil)
+
+        dishes.remainingLogSaves = nil
+        for id in ids { viewModel.setRating(DishRating(3), for: id) }
+        await viewModel.saveAll()
+
+        for id in ids {
+            #expect(try await savedLog(id, in: viewModel).rating == DishRating(3))
+        }
+    }
+
     /// 前後の空白は保存で落ちる。落ちた分を書きかけと見なすと、印が消えない。
     @Test func 空白つきで保存しても未保存の印は残らない() async throws {
         let viewModel = try await makeLoaded()

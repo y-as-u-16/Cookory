@@ -39,6 +39,9 @@ final class CalendarViewModel {
             monthMeals = try await query.meals(year: year, month: month, calendar: calendar)
             errorMessage = nil
         } catch {
+            // 前の月の記録が、新しい月の題名の下に残るのを防ぐ。
+            summaries = []
+            monthMeals = []
             errorMessage = L10n.errorLoad
         }
     }
@@ -59,6 +62,8 @@ final class CalendarViewModel {
 
     /// 日付のマスを押したとき。選んでいる日をもう一度押すと、月の一覧に戻る。
     func toggleSelection(_ date: Date) async {
+        // 日のマスの上から払うと、月が移ったあとに元の月の日が押されることがある。
+        guard calendar.isDate(date, equalTo: displayedMonth, toGranularity: .month) else { return }
         if selectedDate == calendar.startOfDay(for: date) {
             clearSelection()
         } else {

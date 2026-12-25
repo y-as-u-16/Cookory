@@ -14,6 +14,21 @@ final class DishNumberCounterModel {
 }
 
 extension ModelContext {
+    /// 番号の無かった版から引き継いだ料理に、登録順で番号を配る。
+    ///
+    /// 開くたびに呼ぶ。途中で終了しても、次に開いたとき残りから配り直せる。
+    func numberUnnumberedDishes() throws {
+        let dishes = try fetch(FetchDescriptor<DishModel>(
+            predicate: #Predicate { $0.number == 0 },
+            sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.name)]
+        ))
+        guard !dishes.isEmpty else { return }
+        for dish in dishes {
+            dish.number = try issueDishNumber()
+        }
+        try save()
+    }
+
     func issueDishNumber() throws -> Int {
         let counter: DishNumberCounterModel
         if let existing = try fetchOne(FetchDescriptor<DishNumberCounterModel>()) {

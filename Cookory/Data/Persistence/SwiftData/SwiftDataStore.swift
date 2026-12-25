@@ -15,20 +15,21 @@ actor SwiftDataStore {
 
     /// アプリ本体用。ディスクに永続化する。
     static func makePersistent(at url: URL? = nil) throws -> SwiftDataStore {
-        let schema = Schema(versionedSchema: SchemaV2.self)
+        let schema = Schema(versionedSchema: SchemaV1.self)
         let container = try ModelContainer(
             for: schema,
             migrationPlan: CookoryMigrationPlan.self,
             configurations: url.map { ModelConfiguration(schema: schema, url: $0) }
                 ?? ModelConfiguration(isStoredInMemoryOnly: false)
         )
+        try ModelContext(container).numberUnnumberedDishes()
         return SwiftDataStore(modelContainer: container)
     }
 
     /// テストとプレビュー用。プロセス終了で消える。
     static func makeInMemory() throws -> SwiftDataStore {
         let container = try ModelContainer(
-            for: Schema(versionedSchema: SchemaV2.self),
+            for: Schema(versionedSchema: SchemaV1.self),
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         return SwiftDataStore(modelContainer: container)

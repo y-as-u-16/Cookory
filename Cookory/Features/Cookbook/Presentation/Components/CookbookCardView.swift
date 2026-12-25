@@ -22,12 +22,12 @@ struct CookbookCardView: View {
                     .appFont(.headline)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
+                // 皿の横に置くと、小さい端末で途中で折れる。
+                if !hasRecord { Text(L10n.cookbookNoRecord).appFont(.footnote) }
                 Spacer(minLength: 6)
                 HStack(alignment: .bottom, spacing: 0) {
                     if hasRecord {
                         CookCountDots(count: item.cookCount).padding(.bottom, 4)
-                    } else {
-                        Text(L10n.cookbookNoRecord).appFont(.footnote).padding(.bottom, 4)
                     }
                     Spacer(minLength: 0)
                     DishPlate(

@@ -62,6 +62,18 @@ struct SearchViewModelTests {
         #expect(viewModel.results.dishes.count == 1)
     }
 
+    @Test func 戻ったときに消した料理が結果に残らない() async throws {
+        let query = StubSearchQuery(results: SearchResults(dishes: [try item("唐揚げ")], meals: []))
+        let viewModel = SearchViewModel(query: query, cookbookQuery: StubCookbookQuery(), debounce: noDebounce)
+        viewModel.keyword = "唐揚げ"
+        await viewModel.search()
+        query.setResults(.empty)
+
+        await viewModel.refresh()
+
+        #expect(viewModel.results.isEmpty)
+    }
+
     @Test func 空文字なら検索しない() async {
         let query = StubSearchQuery()
         let viewModel = SearchViewModel(query: query, cookbookQuery: StubCookbookQuery(), debounce: noDebounce)

@@ -77,7 +77,9 @@ struct MealDetailView: View {
 
     private var title: Text {
         guard let meal = viewModel.detail?.meal else { return Text(L10n.mealDetailTitle) }
-        return Text(meal.occurredAt, format: .dateTime.month().day().hour().minute())
+        let isThisYear = Calendar.current.isDate(meal.occurredAt, equalTo: Date(), toGranularity: .year)
+        let day = Date.FormatStyle.dateTime.month().day().hour().minute()
+        return Text(meal.occurredAt, format: isThisYear ? day : day.year())
     }
 
     private func save() {

@@ -56,6 +56,12 @@ final class SearchViewModel {
         hasLoadedRecent = true
     }
 
+    /// 詳細画面で料理や記録を消して戻ったとき、消したものを残さない。
+    func refresh() async {
+        await loadRecent()
+        if !isKeywordEmpty { await search() }
+    }
+
     /// 入力の変化を受けてデバウンス付きで検索する。
     func keywordChanged(to newKeyword: String) {
         keyword = newKeyword

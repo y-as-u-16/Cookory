@@ -8,6 +8,8 @@ struct CardPhotoReader<Content: View>: View {
     @Environment(\.dependencies) private var dependencies
     @Environment(\.colorScheme) private var colorScheme
     @State private var photo: CardPhoto?
+    /// 写真が差し替わったとき、前の写真が後から届いて上書きするのを防ぐ。
+    @State private var requestedID: UUID?
 
     var body: some View {
         content(photo, Color((photo?.tint ?? .neutral).rgb(isDark: colorScheme == .dark)))
@@ -15,11 +17,14 @@ struct CardPhotoReader<Content: View>: View {
     }
 
     private func load() async {
+        requestedID = photoID
         guard let photoID, let storage = dependencies?.imageStorage else {
             photo = nil
             return
         }
-        photo = await CardPhoto.load(id: photoID, from: storage)
+        let loaded = await CardPhoto.load(id: photoID, from: storage)
+        guard requestedID == photoID else { return }
+        photo = loaded
     }
 }
 

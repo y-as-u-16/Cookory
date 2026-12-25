@@ -203,7 +203,7 @@ final class MealDetailViewModel: DiscardConfirming {
             applyNote(updated.note)
             for (dishID, name) in dishNameDrafts {
                 guard let newName = DishName(name) else {
-                    errorMessage = Self.tooLongMessage(for: name) ?? L10n.errorDishNameRequired
+                    await showSaveFailure(Self.tooLongMessage(for: name) ?? L10n.errorDishNameRequired)
                     return
                 }
                 try await updateMealRecord.renameDish(id: dishID, to: newName)
@@ -222,10 +222,21 @@ final class MealDetailViewModel: DiscardConfirming {
             await load()
         } catch DomainError.duplicateDishName {
             // 理由が言えるものを保存失敗で潰すと直しようがない。
-            errorMessage = L10n.errorDishNameDuplicate
+            await showSaveFailure(L10n.errorDishNameDuplicate)
         } catch {
-            errorMessage = L10n.errorSave
+            await showSaveFailure(L10n.errorSave)
         }
+    }
+
+    /// 途中まで保存できていることがある。保存済みの値を古いままにすると、
+    /// 元の値に戻す入力が「変更なし」と見なされて保存されない。
+    private func showSaveFailure(_ message: LocalizedStringResource) async {
+        if let latest = try? await getMealDetail.execute(id: mealID) {
+            state = .loaded(latest)
+            applyNote(latest.meal.note)
+            discardFinishedDrafts(in: latest)
+        }
+        errorMessage = message
     }
 
     /// 料理名を追加する。同じ名前なら既存の料理に紐づく。

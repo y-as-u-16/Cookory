@@ -16,7 +16,7 @@ struct CookbookRowView: View {
                 }
                 Text(item.dish.name.value).appFont(.headline).lineLimit(2)
                 HStack(spacing: 8) {
-                    Text(L10n.cookCount(item.cookCount))
+                    Text(item.cookCount > 0 ? L10n.cookCount(item.cookCount) : L10n.cookbookNoRecord)
                     if let lastCookedAt = item.lastCookedAt {
                         Text(lastCookedAt, format: .relative(presentation: .named))
                     }

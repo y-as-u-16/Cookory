@@ -51,6 +51,18 @@ struct DeleteDishUseCaseTests {
         #expect(dishes.dishCount == 0)
     }
 
+    /// 先に画像を消すと、料理が残ったのに画像だけ失われる。
+    @Test func 料理を消せなければ画像も残る() async throws {
+        let dish = try await savedDish()
+        let photo = try await storage.save(Data([1]))
+        try await dishes.save(Recipe(dishID: dish.id).addingPhotos([photo.id], at: Date()))
+        dishes.deletionError = .persistenceFailed
+
+        await #expect(throws: DomainError.self) { try await useCase.execute(id: dish.id) }
+
+        #expect(storage.savedCount == 1)
+    }
+
     @Test func すでに無い料理を消しても失敗しない() async throws {
         try await useCase.execute(id: UUID())
 

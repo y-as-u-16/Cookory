@@ -1,4 +1,5 @@
 import Foundation
+import SQLite3
 import Testing
 @testable import Cookory
 
@@ -63,10 +64,9 @@ struct DishNumberTests {
     }
 }
 
-/// 1.0.3 までの端末のデータを、番号のある形へ引き継ぐ。
+/// 番号の無かった版の端末のデータを引き継ぐ。1.0.1 までは作り方の写真の欄も無い。
 ///
-/// Fixtures の .store は 1.0.3 のアプリが書いたもの。テストの中で前の版の形を作ると、
-/// 同じ名前のモデルが並行するテストと衝突して落ちる。
+/// Fixtures の .store は前の版の形で書いたもの。テストの中で作ると、同じ名前のモデルが衝突して落ちる。
 struct DishNumberMigrationTests {
     private final class BundleToken {}
 
@@ -137,5 +137,39 @@ struct DishNumberMigrationTests {
             let items = try await items(at: url)
             #expect(items.isEmpty)
         }
+    }
+
+    @Test func さらに前の版から飛ばして更新しても開ける() async throws {
+        try await withOldStore("dishes-1.0.1") { url in
+            let store = try SwiftDataStore.makePersistent(at: url)
+            let items = try await SwiftDataCookbookQuery(store: store)
+                .items(sort: .name, limit: 50, offset: 0)
+                .sorted { $0.number < $1.number }
+
+            #expect(items.map(\.dish.name.value) == ["唐揚げ", "カレー", "豚汁"])
+            #expect(items.map(\.number) == [1, 2, 3])
+            let recipe = try await SwiftDataDishRepository(store: store).findRecipe(dishID: items[1].id)
+            #expect(recipe?.ingredients == "玉ねぎ")
+        }
+    }
+
+    /// 形だけ新しくなり、番号を保存する前にアプリが終了した状態。
+    @Test func 番号を配る前に終了しても次に開くと付く() async throws {
+        try await withOldStore("dishes-1.0.3") { url in
+            _ = try await items(at: url)
+            try execute("UPDATE ZDISHMODEL SET ZNUMBER = 0; DELETE FROM ZDISHNUMBERCOUNTERMODEL", at: url)
+
+            let recovered = try await items(at: url)
+
+            #expect(recovered.map(\.number) == Array(1...8))
+            #expect(recovered.map(\.dish.name.value) == dishesInOrder)
+        }
+    }
+
+    private func execute(_ sql: String, at url: URL) throws {
+        var connection: OpaquePointer?
+        defer { sqlite3_close(connection) }
+        try #require(sqlite3_open(url.path, &connection) == SQLITE_OK)
+        try #require(sqlite3_exec(connection, sql, nil, nil, nil) == SQLITE_OK)
     }
 }

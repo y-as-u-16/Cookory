@@ -179,7 +179,7 @@ struct CalendarView: View {
     private var mealsSection: some View {
         Section {
             mealsTitle
-            if viewModel.listedMeals.isEmpty {
+            if viewModel.listedMeals.isEmpty, viewModel.errorMessage == nil {
                 Text(viewModel.selectedDate == nil ? L10n.calendarMonthEmpty : L10n.calendarNoRecord)
                     .appFont(.footnote)
                     .foregroundStyle(.secondary)

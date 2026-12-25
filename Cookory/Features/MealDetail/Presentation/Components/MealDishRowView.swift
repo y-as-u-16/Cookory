@@ -3,7 +3,7 @@ import SwiftUI
 /// 記録に紐づく料理 1 品。評価とコツはすぐ書け、「作り方」でレシピ欄が開く。
 ///
 /// 別画面に飛ばさないのは、料理名を書いた直後に作り方まで
-/// 書き切れるようにするため。保存は画面下部の 1 つに集約する。
+/// 書き切れるようにするため。保存は画面に 1 つだけのボタンに任せる。
 struct MealDishRowView: View {
     let entry: MealDishEntry
     let isExpanded: Bool

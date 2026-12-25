@@ -49,7 +49,7 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         // 詳細画面で記録を消して戻ったときも、最新の並びにする。
-        .onAppear { Task { await viewModel.loadRecent() } }
+        .onAppear { Task { await viewModel.refresh() } }
         .navigationTitle(Text(L10n.searchTitle))
         .searchable(
             text: Binding(

@@ -15,6 +15,7 @@ struct CalendarMonthMealsTests {
 
     private func date(_ iso: String) throws -> Date {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd HH:mm"
         formatter.timeZone = tokyo.timeZone
         return try #require(formatter.date(from: iso))
@@ -65,6 +66,26 @@ struct CalendarMonthMealsTests {
         await viewModel.showNextMonth()
 
         #expect(viewModel.listedMeals.map(\.meal.occurredAt) == [try date("2026-09-01 19:00")])
+    }
+
+    @Test func 月を移して読み込めないとき_前の月の記録を残さない() async throws {
+        let viewModel = try await makeLoaded()
+        query.setError(.persistenceFailed)
+
+        await viewModel.showNextMonth()
+
+        #expect(viewModel.listedMeals.isEmpty)
+        #expect(viewModel.errorMessage != nil)
+    }
+
+    /// 日のマスの上から払うと、月が移ったあとに元の月の日が押されることがある。
+    @Test func 表示していない月の日は選ばれない() async throws {
+        let viewModel = try await makeLoaded()
+        await viewModel.showNextMonth()
+
+        await viewModel.toggleSelection(try date("2026-08-05 00:00"))
+
+        #expect(viewModel.selectedDate == nil)
     }
 
     @Test func 保存先から月の記録を新しい順に読む() async throws {

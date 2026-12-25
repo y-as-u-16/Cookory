@@ -95,8 +95,10 @@ struct ShareImageRendererTests {
         ))
         let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
         let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        // 中央には写真があるので、背景だけの角を見る。
+        let corner = try #require(image.cropping(to: CGRect(x: 4, y: 4, width: 1, height: 1)))
         let context = try bitmap(width: 1, height: 1)
-        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        context.draw(corner, in: CGRect(x: 0, y: 0, width: 1, height: 1))
         let pixel = try #require(context.data).assumingMemoryBound(to: UInt8.self)
 
         #expect(Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2]) > 450)

@@ -1,37 +1,21 @@
 import Foundation
 import SwiftData
 
-/// 初版のスキーマ。1.0.3 までの端末のデータがこの形をしている。
-///
-/// 最初からバージョンを切っておく。料理記録は年単位で残るデータで、
-/// 移行が必要になってからバージョニングを導入すると既存データを救えない。
+/// 項目を足すだけの変更は、ここに直接足して自動の移行に任せる。
+/// 段階移行を入れると写しの無い版のデータが開けず、版を飛ばして更新した人の起動が止まる。
 enum SchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
 
     static var models: [any PersistentModel.Type] {
         [
-            MealRecordModel.self, SchemaV1.DishModel.self, DishLogModel.self,
-            PhotoAssetModel.self, RecipeModel.self,
+            MealRecordModel.self, DishModel.self, DishLogModel.self,
+            PhotoAssetModel.self, RecipeModel.self, DishNumberCounterModel.self,
         ]
     }
+}
 
-    /// 配信済みの形の写し。変えると、前の版のデータを見分けられず開けなくなる。
-    @Model
-    final class DishModel {
-        #Index<DishModel>([\.name])
+enum CookoryMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
 
-        @Attribute(.unique) var id: UUID
-        var name: String
-        var isFavorite: Bool
-        var createdAt: Date
-        var updatedAt: Date
-
-        init(id: UUID, name: String, isFavorite: Bool, createdAt: Date, updatedAt: Date) {
-            self.id = id
-            self.name = name
-            self.isFavorite = isFavorite
-            self.createdAt = createdAt
-            self.updatedAt = updatedAt
-        }
-    }
+    static var stages: [MigrationStage] { [] }
 }
