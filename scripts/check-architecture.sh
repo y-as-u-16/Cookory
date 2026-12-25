@@ -96,6 +96,25 @@ if [ -f "$STORAGE" ]; then
   done < <(grep -HnE '(var|let) +[A-Za-z_][A-Za-z0-9_]* *: *FileManager *=|(var|let) +[A-Za-z_][A-Za-z0-9_]* *= *FileManager\(\)' "$STORAGE" 2>/dev/null)
 fi
 
+# --- Rule: Demo code and photos must stay out of the shipped app -----------
+# デモ用のコードと写真を配布用アプリに入れない（#88）
+#
+# DemoDataSeeder embeds #filePath, which would leak a local path from a
+# Release binary, and anything placed under Cookory/ is bundled automatically.
+# DemoDataSeeder は #filePath を埋め込むため、Release に残ると手元のパスが漏れる。
+# また Cookory/ 配下に置いたファイルは自動でアプリに同梱される。
+if [ -d Cookory/App/Demo ]; then
+  while IFS= read -r file; do
+    [ "$(head -n 1 "$file")" = '#if DEBUG' ] && [ "$(tail -n 1 "$file")" = '#endif' ] && continue
+    fail "$file" 1 "Demo code must be wrapped in #if DEBUG ... #endif (#88) / デモ用のコードはファイル全体を #if DEBUG で囲んでください"
+  done < <(find Cookory/App/Demo -name '*.swift')
+fi
+
+while IFS= read -r file; do
+  fail "$file" 1 "Photos under Cookory/ are bundled into the app; keep demo photos in tools/appstore/demo-photos (#88) / Cookory/ 配下の写真はアプリに同梱されます。tools/appstore/demo-photos に置いてください"
+done < <(find Cookory -path Cookory/Assets.xcassets/AppIcon.appiconset -prune -o -type f \
+  \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.heic' \) -print)
+
 # --- Result ----------------------------------------------------------------
 if [ "$violations" -gt 0 ]; then
   echo ""

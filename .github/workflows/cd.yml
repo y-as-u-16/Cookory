@@ -19,6 +19,7 @@ on:
       - 'LICENSE'
       - '.gitignore'
       - 'scripts/**'
+      - 'tools/appstore/**'
       - '.github/workflows/ci.yml'
       - '.github/workflows/architecture.yml'
 

@@ -13,7 +13,6 @@ on:
       - 'LICENSE'
       - '.gitignore'
       - '**/*.png'
-      - '**/*.jpg'
       - '**/*.svg'
   push:
     branches: [main]
@@ -23,7 +22,6 @@ on:
       - 'LICENSE'
       - '.gitignore'
       - '**/*.png'
-      - '**/*.jpg'
       - '**/*.svg'
   workflow_dispatch:
 

@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 
 /// DependencyContainer を SwiftUI の Environment に載せるための橋渡し。
@@ -55,17 +56,31 @@ final class AppEnvironment {
     /// 組み立て後、必要ならデモデータを入れてから ready にする。
     ///
     /// 先に ready にすると Home が投入前に読み込みを始め、空の画面が撮れる。
-    func start(using build: () throws -> DependencyContainer = { try DependencyContainer.live() }) async {
+    func start(
+        using build: () throws -> DependencyContainer = { try DependencyContainer.live() },
+        seedingWith seed: (DependencyContainer) async throws -> Void = AppEnvironment.seedDemoDataIfRequested
+    ) async {
         do {
             let container = try build()
             await removeUnusedPhotosOnce(in: container)
-            if DemoDataSeeder.isRequested {
-                try? await DemoDataSeeder(container: container).seed()
-            }
+            try await seed(container)
             state = .ready(container)
         } catch {
             state = .failed
         }
+    }
+
+    static func seedDemoDataIfRequested(into container: DependencyContainer) async throws {
+        #if DEBUG
+        guard DemoDataSeeder.isRequested else { return }
+        do {
+            try await DemoDataSeeder(container: container).seed()
+        } catch {
+            Logger(subsystem: "Cookory", category: "DemoData")
+                .error("デモデータを投入できませんでした: \(String(describing: error), privacy: .public)")
+            throw error
+        }
+        #endif
     }
 
     /// 保存中の写真は launchedAt の条件で守られる。端末の時計が戻された場合にも
