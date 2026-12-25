@@ -10,10 +10,6 @@ struct GetHomeContentUseCase: Sendable {
     static let recentMealLimit = 10
     static let forgottenDishLimit = 6
 
-    /// 通算件数を数える上限。これを超えたら「たくさん」として扱えば足りる。
-    static let totalCountCap = 500
-    static let countPageSize = 100
-
     private let mealRepository: MealRecordRepository
     private let dishRepository: DishRepository
 
@@ -25,6 +21,7 @@ struct GetHomeContentUseCase: Sendable {
     func execute(now: Date = Date(), calendar: Calendar = .current) async throws -> HomeContent {
         let recent = try await recentMeals()
         let dishes = try await dishRepository.fetchAll()
+        let week = CookingSummary.week(endingAt: now, calendar: calendar)
 
         return HomeContent(
             recentMeals: recent,
@@ -32,29 +29,13 @@ struct GetHomeContentUseCase: Sendable {
                 dishes, now: now, calendar: calendar
             ),
             summary: CookingSummary.make(
-                recentMeals: recent.map(\.meal),
-                totalRecords: try await totalRecordCount(),
+                weekMeals: try await mealRepository.fetch(in: week),
+                totalRecords: try await mealRepository.count(),
                 distinctDishes: dishes.count,
                 now: now,
                 calendar: calendar
             )
         )
-    }
-
-    /// 通算の記録件数。上限まで数えて、それ以上は「上限以上」として扱う。
-    /// 全件を数えるために全件を読むのは、記録が増えるほど重くなる。
-    private func totalRecordCount() async throws -> Int {
-        var total = 0
-        var offset = 0
-        while total < Self.totalCountCap {
-            let page = try await mealRepository.fetchPage(
-                offset: offset, limit: Self.countPageSize
-            )
-            guard !page.isEmpty else { break }
-            total += page.count
-            offset += page.count
-        }
-        return total
     }
 
     /// 記録に紐づく料理名を解決する。

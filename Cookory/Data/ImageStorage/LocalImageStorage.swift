@@ -122,6 +122,20 @@ actor LocalImageStorage: ImageStorage {
         }
     }
 
+    func storedIDs(createdBefore date: Date) async throws -> [UUID] {
+        let fileManager = makeFileManager()
+        guard fileManager.fileExists(atPath: originalsDirectory.path) else { return [] }
+        // 画像ごとのフォルダは保存の最初に作られるため、その作成時刻で判断する。
+        return try fileManager
+            .contentsOfDirectory(at: originalsDirectory, includingPropertiesForKeys: [.creationDateKey])
+            .compactMap { url in
+                guard let id = UUID(uuidString: url.lastPathComponent),
+                      let createdAt = try? url.resourceValues(forKeys: [.creationDateKey]).creationDate,
+                      createdAt < date else { return nil }
+                return id
+            }
+    }
+
     // MARK: - Paths
 
     private nonisolated func originalDirectory(for id: UUID) -> URL {

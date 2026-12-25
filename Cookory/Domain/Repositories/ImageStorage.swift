@@ -20,6 +20,10 @@ protocol ImageStorage: Sendable {
     /// デコードが重い。必要な大きさだけを渡すための窓口。
     func loadDisplayImage(id: UUID, maxDimension: Int) async throws -> Data
 
+    /// 指定した時刻より前に保存が始まった画像の ID を返す。
+    /// 作成時刻が分からないものは含めない。
+    func storedIDs(createdBefore date: Date) async throws -> [UUID]
+
     /// 原本とサムネイルの両方を削除する。存在しなくても失敗させない。
     func delete(id: UUID) async throws
 }

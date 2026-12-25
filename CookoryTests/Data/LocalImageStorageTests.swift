@@ -299,3 +299,46 @@ struct LocalImageStorageConcurrencyTests {
         #expect(try await !storage.loadThumbnail(id: asset.id).isEmpty)
     }
 }
+
+/// 使われていない写真を片付けるための一覧の検証。
+struct LocalImageStorageListingTests {
+    private let root = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("CookoryTests-\(UUID().uuidString)", isDirectory: true)
+    private var originals: URL { root.appendingPathComponent("originals") }
+
+    private func makeStorage() throws -> LocalImageStorage {
+        try LocalImageStorage(
+            originalsDirectory: originals,
+            thumbnailsDirectory: root.appendingPathComponent("thumbnails")
+        )
+    }
+
+    private func makeFolder(_ name: String, createdAt: Date) throws {
+        try FileManager.default.createDirectory(
+            at: originals.appendingPathComponent(name), withIntermediateDirectories: true,
+            attributes: [.creationDate: createdAt]
+        )
+    }
+
+    @Test func まだ何も保存していなければ空を返す() async throws {
+        #expect(try await makeStorage().storedIDs(createdBefore: .distantFuture).isEmpty)
+    }
+
+    @Test func 指定した時刻より前に作られた画像だけを返す() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let launchedAt = Date()
+        let old = UUID()
+        try makeFolder(old.uuidString, createdAt: launchedAt.addingTimeInterval(-60))
+        try makeFolder(UUID().uuidString, createdAt: launchedAt)
+        try makeFolder(UUID().uuidString, createdAt: launchedAt.addingTimeInterval(60))
+
+        #expect(try await makeStorage().storedIDs(createdBefore: launchedAt) == [old])
+    }
+
+    @Test func 画像ではないフォルダは返さない() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try makeFolder("memo", createdAt: Date().addingTimeInterval(-60))
+
+        #expect(try await makeStorage().storedIDs(createdBefore: Date()).isEmpty)
+    }
+}
