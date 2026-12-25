@@ -11,12 +11,8 @@ enum AppColor {
     static let cardInk = Color(cardInkRGB)
     nonisolated static let cardInkRGB = OKLCH.RGB(red: 0x23 / 255, green: 0x18 / 255, blue: 0x15 / 255)
 
+    /// 履歴の道のりに添える黄色。文字には使わない。
     static let highlight = Color(hex: 0xFFD34A)
-
-    /// 評価の星。明るい背景に黄色のままだと形が見えないため、ライトだけ濃くする。
-    static let star = Color(uiColor: UIColor { traits in
-        UIColor(Color(hex: traits.userInterfaceStyle == .dark ? 0xFFD34A : 0xB87700))
-    })
 
     /// アプリアイコンの背景の上端と下端。
     static let brandTop = Color(hex: 0xED885C)

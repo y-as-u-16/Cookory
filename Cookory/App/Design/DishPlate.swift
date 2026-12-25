@@ -1,0 +1,82 @@
+import SwiftUI
+
+/// 写真を読み、写真から決めたカードの色と一緒に渡す。
+struct CardPhotoReader<Content: View>: View {
+    let photoID: UUID?
+    @ViewBuilder let content: (CardPhoto?, Color) -> Content
+
+    @Environment(\.dependencies) private var dependencies
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var photo: CardPhoto?
+
+    var body: some View {
+        content(photo, Color((photo?.tint ?? .neutral).rgb(isDark: colorScheme == .dark)))
+            .task(id: photoID) { await load() }
+    }
+
+    private func load() async {
+        guard let photoID, let storage = dependencies?.imageStorage else {
+            photo = nil
+            return
+        }
+        photo = await CardPhoto.load(id: photoID, from: storage)
+    }
+}
+
+/// 丸い皿の形に切った写真。写真がなければ食器の印を出す。
+struct DishPlate: View {
+    let image: UIImage?
+    let size: CGFloat
+    var emptyFill = AnyShapeStyle(.white.opacity(0.45))
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                Circle().fill(emptyFill)
+                    .overlay {
+                        Image(systemName: "fork.knife")
+                            .font(.system(size: size * 0.22))
+                            .opacity(0.45)
+                    }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+    }
+}
+
+/// 名前と一言を添えた、写真の色のカード。
+struct DishCard: View {
+    let title: String
+    let subtitle: Text
+    let photoID: UUID?
+
+    static let width: CGFloat = 160
+    private static let photoSize: CGFloat = 96
+
+    var body: some View {
+        CardPhotoReader(photoID: photoID) { photo, tint in
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .appFont(.headline)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                subtitle.appFont(.footnote)
+                Spacer(minLength: 8)
+                DishPlate(image: photo?.image, size: Self.photoSize)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .foregroundStyle(AppColor.cardInk)
+            .padding(EdgeInsets(top: 12, leading: 14, bottom: 10, trailing: 10))
+            .frame(width: Self.width)
+            .frame(minHeight: 176, maxHeight: .infinity)
+            .background(
+                tint, in: RoundedRectangle(cornerRadius: CornerRadius.dishCard, style: .continuous)
+            )
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

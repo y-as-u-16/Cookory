@@ -11,8 +11,6 @@ struct HomeView: View {
     private let onSelectMeal: (UUID) -> Void
     private let onSelectDish: (UUID) -> Void
 
-    private static let carouselItemSize: CGFloat = 140
-
     init(
         viewModel: HomeViewModel,
         onRecord: @escaping () -> Void,
@@ -63,7 +61,7 @@ struct HomeView: View {
 
         if let latest = content.recentMeals.first {
             Button { onSelectMeal(latest.meal.id) } label: {
-                MealHeroCard(recent: latest)
+                MealHeroCard(recent: latest, latestDish: content.latestDish)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("recentMealRow")
@@ -101,7 +99,13 @@ struct HomeView: View {
             LazyHStack(spacing: 12) {
                 ForEach(meals) { recent in
                     Button { onSelectMeal(recent.meal.id) } label: {
-                        MealCarouselCell(recent: recent, size: Self.carouselItemSize)
+                        DishCard(
+                            title: recent.title ?? "",
+                            subtitle: Text(
+                                recent.meal.occurredAt, format: .relative(presentation: .named)
+                            ),
+                            photoID: recent.meal.photoIDs.first
+                        )
                     }
                     .buttonStyle(.plain)
                 }
@@ -117,7 +121,11 @@ struct HomeView: View {
             LazyHStack(spacing: 12) {
                 ForEach(dishes) { forgotten in
                     Button { onSelectDish(forgotten.dish.id) } label: {
-                        ForgottenDishCard(forgotten: forgotten, size: Self.carouselItemSize)
+                        DishCard(
+                            title: forgotten.dish.name.value,
+                            subtitle: Text(L10n.daysSinceLastCooked(forgotten.daysSinceLastCooked)),
+                            photoID: forgotten.latestPhotoID
+                        )
                     }
                     .buttonStyle(.plain)
                 }

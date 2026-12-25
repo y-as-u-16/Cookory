@@ -7,6 +7,8 @@ final class InMemoryDishRepository: DishRepository {
     private var dishes: [UUID: Dish] = [:]
     private var logs: [UUID: DishLog] = [:]
     private var recipes: [UUID: Recipe] = [:]
+    private var numbers: [UUID: Int] = [:]
+    private var lastNumber = 0
 
     var errorToThrow: DomainError?
 
@@ -16,6 +18,8 @@ final class InMemoryDishRepository: DishRepository {
     nonisolated init(dishes seedDishes: [Dish] = [], logs seedLogs: [DishLog] = []) {
         for dish in seedDishes {
             dishes[dish.id] = dish
+            lastNumber += 1
+            numbers[dish.id] = lastNumber
         }
         for log in seedLogs {
             logs[log.id] = log
@@ -39,12 +43,22 @@ final class InMemoryDishRepository: DishRepository {
 
     func save(_ dish: Dish) async throws {
         try throwIfNeeded()
+        if numbers[dish.id] == nil {
+            lastNumber += 1
+            numbers[dish.id] = lastNumber
+        }
         dishes[dish.id] = dish
+    }
+
+    func number(dishID: UUID) async throws -> Int? {
+        try throwIfNeeded()
+        return numbers[dishID]
     }
 
     func delete(id: UUID) async throws {
         try throwIfNeeded()
         dishes.removeValue(forKey: id)
+        numbers.removeValue(forKey: id)
         logs = logs.filter { $0.value.dishID != id }
         recipes.removeValue(forKey: id)
     }

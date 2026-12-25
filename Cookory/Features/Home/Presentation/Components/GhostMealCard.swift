@@ -7,20 +7,22 @@ import SwiftUI
 struct GhostMealCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            RoundedRectangle(cornerRadius: CornerRadius.hero, style: .continuous)
+            Circle()
                 .fill(.quaternary)
-                .aspectRatio(4 / 3, contentMode: .fit)
-                .overlay(
+                .frame(width: 200, height: 200)
+                .overlay {
                     Image(systemName: "camera")
                         .font(.system(size: 36))
-                        .foregroundStyle(.tertiary)
-                )
-
-            VStack(alignment: .leading, spacing: 6) {
-                Capsule().fill(.quaternary).frame(width: 140, height: 14)
-                Capsule().fill(.quaternary).frame(width: 90, height: 12)
-            }
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            Capsule().fill(.quaternary).frame(width: 140, height: 16)
+            Capsule().fill(.quaternary).frame(width: 90, height: 12)
         }
-        .opacity(0.6)
+        .padding(18)
+        .overlay {
+            RoundedRectangle(cornerRadius: CornerRadius.panel, style: .continuous)
+                .strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+        }
     }
 }

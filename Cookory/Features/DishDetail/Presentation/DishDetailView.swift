@@ -23,6 +23,8 @@ struct DishDetailView: View {
         }
         .navigationTitle(viewModel.history?.dish.name.value ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        // 名前はカードに大きく出す。題名は戻るボタンの長押しと読み上げのために残す。
+        .toolbar(removing: .title)
         .toolbar {
             shareButton
             favoriteButton
@@ -65,11 +67,11 @@ struct DishDetailView: View {
                 }
                 .buttonStyle(.glass)
                 if !history.entries.isEmpty {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text(L10n.dishHistoryTitle).appFont(.headline)
-                        ForEach(history.entries) { entry in
-                            DishHistoryRowView(entry: entry)
-                        }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L10n.dishJourney(history.cookCount))
+                            .appFont(.title3, weight: .bold)
+                            .accessibilityIdentifier("dishCookCount")
+                        DishJourneyView(entries: history.entries)
                     }
                 }
                 if viewModel.canDelete { deleteSection }

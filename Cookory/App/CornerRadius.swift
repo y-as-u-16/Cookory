@@ -16,6 +16,9 @@ enum CornerRadius {
     /// 画面幅に近い大きさで見せる写真。
     static let hero: CGFloat = 20
 
+    /// 画面幅いっぱいの、色のついた面。
+    static let panel: CGFloat = 28
+
     /// 図鑑の番号つきカード。
     static let dishCard: CGFloat = 22
 }

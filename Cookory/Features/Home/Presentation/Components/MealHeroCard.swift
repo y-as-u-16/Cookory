@@ -1,42 +1,68 @@
 import SwiftUI
 
-/// 直近の記録を大きく見せるカード。
+/// 最新の一皿を大きく見せるカード。
 ///
-/// 料理名は写真の上ではなく下に置く。写真の明るさは制御できず、
-/// アクセシビリティのフォントサイズでは写真からあふれるため。
+/// 料理名は写真に重ねない。写真の明るさは選べず、文字が読めなくなるため。
 struct MealHeroCard: View {
     let recent: RecentMeal
+    let latestDish: LatestDish?
 
-    /// 写真は 4:3。手持ちで真上から撮った料理写真に合う比率。
-    private static let aspectRatio: CGFloat = 4 / 3
-    private static let cornerRadius: CGFloat = 20
+    private static let plateSize: CGFloat = 230
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // 縦で撮った写真をそのまま出すと画面を埋め、記録ボタンが
-            // スクロールしないと出てこない。枠を先に決めて中身を収める。
-            Color.clear
-                .aspectRatio(Self.aspectRatio, contentMode: .fit)
-                .overlay {
-                    PhotoImageView(photoID: recent.meal.photoIDs.first, size: .hero)
-                }
-                .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
-                .overlay(alignment: .topTrailing) {
-                    if recent.meal.photoIDs.count > 1 {
-                        PhotoCountBadge(count: recent.meal.photoIDs.count)
-                            .padding(12)
+        CardPhotoReader(photoID: recent.meal.photoIDs.first) { _, tint in
+            VStack(alignment: .leading, spacing: 4) {
+                if typeSize.isAccessibilitySize {
+                    plate.frame(maxWidth: .infinity)
+                    caption
+                } else {
+                    HStack(alignment: .top, spacing: 8) {
+                        caption
+                        Spacer(minLength: 0)
+                        plate
                     }
                 }
-
-            VStack(alignment: .leading, spacing: 4) {
                 if let title = recent.title {
-                    Text(title).appFont(.headline)
+                    Text(title)
+                        .appFont(.title1, weight: .bold)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
                 }
-                Text(recent.meal.occurredAt, format: .relative(presentation: .named))
-                    .appFont(.subheadline)
-                    .foregroundStyle(.secondary)
+                if let latestDish {
+                    Text(L10n.cookOrdinal(latestDish.cookCount)).appFont(.headline)
+                }
+            }
+            .foregroundStyle(AppColor.cardInk)
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                tint, in: RoundedRectangle(cornerRadius: CornerRadius.panel, style: .continuous)
+            )
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var caption: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(recent.meal.occurredAt, format: .relative(presentation: .named))
+                .appFont(.subheadline)
+            if let latestDish {
+                Text(verbatim: "No.\(latestDish.number)").appFont(.headline, weight: .heavy)
             }
         }
+    }
+
+    private var plate: some View {
+        PhotoImageView(photoID: recent.meal.photoIDs.first, size: .hero)
+            .frame(width: Self.plateSize, height: Self.plateSize)
+            .clipShape(Circle())
+            .overlay(alignment: .bottomTrailing) {
+                if recent.meal.photoIDs.count > 1 {
+                    PhotoCountBadge(count: recent.meal.photoIDs.count)
+                }
+            }
     }
 }
 
@@ -47,8 +73,10 @@ struct PhotoCountBadge: View {
     var body: some View {
         Label("\(count)", systemImage: "square.on.square")
             .appFont(.caption1, weight: .semibold)
+            .foregroundStyle(.primary)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(.ultraThinMaterial, in: Capsule())
+            .background(.regularMaterial, in: Capsule())
+            .accessibilityLabel(Text(L10n.photoCount(count)))
     }
 }

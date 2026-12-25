@@ -244,4 +244,45 @@ struct HomeProgressiveContentTests {
 
         #expect(try await useCase.execute(now: now).summary.totalRecords == 617)
     }
+
+    @Test func 最新の一皿に番号と何回目かが付く() async throws {
+        let (useCase, meals, dishes) = make()
+        try await dishes.save(Dish(name: try name("味噌汁")))
+        let dish = Dish(name: try name("唐揚げ"))
+        try await dishes.save(dish)
+        for day in [30, 10, 1] {
+            let meal = MealRecord(occurredAt: daysAgo(day))
+            try await meals.save(meal)
+            try await dishes.save(
+                DishLog(dishID: dish.id, mealRecordID: meal.id, cookedAt: daysAgo(day))
+            )
+        }
+
+        let content = try await useCase.execute(now: now)
+
+        #expect(content.latestDish == LatestDish(number: 2, cookCount: 3))
+    }
+
+    /// 番号がどの料理のものか分からなくなる。
+    @Test func 最新の記録が2品なら番号を出さない() async throws {
+        let (useCase, meals, dishes) = make()
+        let meal = MealRecord(occurredAt: daysAgo(1))
+        try await meals.save(meal)
+        for raw in ["唐揚げ", "味噌汁"] {
+            let dish = Dish(name: try name(raw))
+            try await dishes.save(dish)
+            try await dishes.save(
+                DishLog(dishID: dish.id, mealRecordID: meal.id, cookedAt: daysAgo(1))
+            )
+        }
+
+        #expect(try await useCase.execute(now: now).latestDish == nil)
+    }
+
+    @Test func 料理名のない記録では番号を出さない() async throws {
+        let (useCase, meals, _) = make()
+        try await meals.save(MealRecord(occurredAt: daysAgo(1)))
+
+        #expect(try await useCase.execute(now: now).latestDish == nil)
+    }
 }

@@ -56,6 +56,16 @@ struct SwiftDataDishRepository: DishRepository {
         }
     }
 
+    func number(dishID: UUID) async throws -> Int? {
+        try await withPersistenceError {
+            try await store.perform { context in
+                try context.fetchOne(FetchDescriptor<DishModel>(
+                    predicate: #Predicate { $0.id == dishID }
+                ))?.number
+            }
+        }
+    }
+
     func delete(id: UUID) async throws {
         try await withPersistenceError {
             try await store.performAndSave { context in

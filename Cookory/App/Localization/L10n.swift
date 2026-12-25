@@ -27,6 +27,7 @@ enum L10n {
     static var homeRecordButton: LocalizedStringResource { t("home.button.record") }
     static var homeRecentTitle: LocalizedStringResource { t("home.recent.title") }
     static var homeForgottenTitle: LocalizedStringResource { t("home.forgotten.title") }
+    static func photoCount(_ count: Int) -> LocalizedStringResource { t("home.a11y.photoCount \(count)") }
     static var homeEmptyTitle: LocalizedStringResource { t("home.empty.title") }
     static var homeEmptyDescription: LocalizedStringResource { t("home.empty.description") }
     static func daysSinceLastCooked(_ days: Int) -> LocalizedStringResource {
@@ -111,14 +112,16 @@ enum L10n {
     static var sortName: LocalizedStringResource { t("cookbook.sort.name") }
 
     // 料理の詳細
-    static func dishCookCount(_ count: Int) -> LocalizedStringResource {
-        t("dishDetail.cookCount \(count)")
+    static func dishJourney(_ count: Int) -> LocalizedStringResource {
+        count == 1 ? t("dishDetail.journey.first") : t("dishDetail.journey \(count)")
+    }
+    static func cookOrdinal(_ ordinal: Int) -> LocalizedStringResource {
+        t("dishDetail.ordinal \(ordinal)")
     }
     /// 日付は文字列にせず渡す。先に文字列にすると端末の言語で固まる。
     static func dishLastCooked(_ date: Date) -> LocalizedStringResource {
         t("dishDetail.lastCooked \(date, format: Date.FormatStyle(date: .numeric, time: .omitted))")
     }
-    static var dishHistoryTitle: LocalizedStringResource { t("dishDetail.history.title") }
     static var dishOpenRecipe: LocalizedStringResource { t("dishDetail.button.recipe") }
     static var dishAddFavorite: LocalizedStringResource { t("dishDetail.a11y.addFavorite") }
     static func dishRatingValue(_ value: Int) -> LocalizedStringResource {

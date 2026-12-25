@@ -69,7 +69,9 @@ final class DishDetailViewModel {
         guard let history else { return }
         do {
             let updated = try await getDishHistory.toggleFavorite(dishID: dishID)
-            state = .loaded(DishHistory(dish: updated, entries: history.entries))
+            state = .loaded(DishHistory(
+                dish: updated, number: history.number, entries: history.entries
+            ))
         } catch {
             state = .failed(L10n.errorSave)
         }

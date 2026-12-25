@@ -25,6 +25,7 @@ struct GetHomeContentUseCase: Sendable {
 
         return HomeContent(
             recentMeals: recent,
+            latestDish: try await latestDish(of: recent.first),
             forgottenDishes: try await forgottenDishes(
                 dishes, now: now, calendar: calendar
             ),
@@ -53,6 +54,21 @@ struct GetHomeContentUseCase: Sendable {
         }
 
         return results
+    }
+
+    /// 品数が多い記録では nil。どの料理の番号なのかが伝わらないため。
+    private func latestDish(of recent: RecentMeal?) async throws -> LatestDish? {
+        guard let recent else { return nil }
+        let logs = try await dishRepository.fetchLogs(mealRecordID: recent.id)
+        guard logs.count == 1, let log = logs.first,
+              let number = try await dishRepository.number(dishID: log.dishID)
+        else { return nil }
+
+        let history = try await dishRepository.fetchLogs(dishID: log.dishID)
+        return LatestDish(
+            number: number,
+            cookCount: history.filter { $0.cookedAt <= log.cookedAt }.count
+        )
     }
 
     private func forgottenDishes(

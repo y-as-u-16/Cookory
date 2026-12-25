@@ -25,7 +25,11 @@ struct GetDishHistoryUseCase: Sendable {
             DishHistoryEntry(log: $0, photoID: meals[$0.mealRecordID]?.photoIDs.first)
         }
 
-        return DishHistory(dish: dish, entries: entries)
+        return DishHistory(
+            dish: dish,
+            number: try await dishRepository.number(dishID: dishID),
+            entries: entries
+        )
     }
 
     /// お気に入りを切り替える。
@@ -43,6 +47,7 @@ struct GetDishHistoryUseCase: Sendable {
 /// 料理とその履歴。
 struct DishHistory: Equatable, Sendable {
     let dish: Dish
+    var number: Int? = nil
     let entries: [DishHistoryEntry]
 
     var cookCount: Int { entries.count }

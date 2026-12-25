@@ -113,6 +113,22 @@
         }
       }
     },
+    "home.a11y.photoCount %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真%lld枚"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld photos"
+          }
+        }
+      }
+    },
     "home.forgotten.title": {
       "localizations": {
         "ja": {
@@ -753,18 +769,50 @@
         }
       }
     },
-    "dishDetail.cookCount %lld": {
+    "dishDetail.journey %lld": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld回作りました"
+            "value": "%lld回でここまで来ました"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cooked %lld times"
+            "value": "%lld cooks to get here"
+          }
+        }
+      }
+    },
+    "dishDetail.journey.first": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "はじめの一皿"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your first one"
+          }
+        }
+      }
+    },
+    "dishDetail.ordinal %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld回目"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take %lld"
           }
         }
       }
@@ -781,22 +829,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Last %@"
-          }
-        }
-      }
-    },
-    "dishDetail.history.title": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "履歴"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "History"
           }
         }
       }
