@@ -40,6 +40,11 @@ struct MealDetailView: View {
                 guard isAdding else { return }
                 withAnimation { proxy.scrollTo(Self.addDishRowID, anchor: .bottom) }
             }
+            // 出る前に送っても、キーボードの上の帯のぶん足りず、候補が覆われて押せない。
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                guard isAddingDish else { return }
+                withAnimation { proxy.scrollTo(Self.addDishRowID, anchor: .bottom) }
+            }
             // 保存ボタンは画面の上にあり、失敗の理由が見えない所に出ることがある。
             .onChange(of: viewModel.errorMessage != nil) { _, hasMessage in
                 guard hasMessage else { return }
