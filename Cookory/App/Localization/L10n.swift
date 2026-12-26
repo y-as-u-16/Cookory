@@ -68,6 +68,7 @@ enum L10n {
     static var mealDetailTitle: LocalizedStringResource { t("mealDetail.title") }
     static var mealDetailAddDish: LocalizedStringResource { t("mealDetail.field.addDish") }
     static var mealDetailAdd: LocalizedStringResource { t("mealDetail.button.add") }
+    static var a11ySuggestionHint: LocalizedStringResource { t("mealDetail.a11y.suggestion.hint") }
     static var mealDetailDishName: LocalizedStringResource { t("mealDetail.field.dishName") }
     static var mealDetailNoteSection: LocalizedStringResource { t("mealDetail.section.note") }
     static var mealDetailNote: LocalizedStringResource { t("mealDetail.field.note") }

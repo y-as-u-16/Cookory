@@ -27,6 +27,8 @@ final class MealDetailViewModel: DiscardConfirming {
     private var isDishAlreadyAdded = false
     private var isAddingDish = false
 
+    private var suggestions = DishSuggestions.empty
+
     /// 最後に取り込んだ保存済みのメモ。書きかけかどうかの判定に使う。
     private var appliedNote = ""
 
@@ -42,6 +44,7 @@ final class MealDetailViewModel: DiscardConfirming {
 
     private let mealID: UUID
     private let getMealDetail: GetMealDetailUseCase
+    private let getDishSuggestions: GetDishSuggestionsUseCase
     private let updateMealRecord: UpdateMealRecordUseCase
     private let assignDishToMeal: AssignDishToMealUseCase
     private let deleteMealRecord: DeleteMealRecordUseCase
@@ -51,6 +54,7 @@ final class MealDetailViewModel: DiscardConfirming {
     init(
         mealID: UUID,
         getMealDetail: GetMealDetailUseCase,
+        getDishSuggestions: GetDishSuggestionsUseCase,
         updateMealRecord: UpdateMealRecordUseCase,
         assignDishToMeal: AssignDishToMealUseCase,
         deleteMealRecord: DeleteMealRecordUseCase,
@@ -59,6 +63,7 @@ final class MealDetailViewModel: DiscardConfirming {
     ) {
         self.mealID = mealID
         self.getMealDetail = getMealDetail
+        self.getDishSuggestions = getDishSuggestions
         self.updateMealRecord = updateMealRecord
         self.assignDishToMeal = assignDishToMeal
         self.deleteMealRecord = deleteMealRecord
@@ -78,6 +83,11 @@ final class MealDetailViewModel: DiscardConfirming {
 
     var canAddDish: Bool {
         DishName(dishNameDraft) != nil
+    }
+
+    /// 追加欄の下に出す、前に付けた料理名。この記録に入っているものは除く。
+    var dishSuggestions: [CookbookItem] {
+        suggestions.matching(dishNameDraft, excluding: Set(detail?.dishes.map(\.dish.id) ?? []))
     }
 
     /// 保存されていない変更があるか。保存ボタンの有効・無効に使う。
@@ -157,6 +167,11 @@ final class MealDetailViewModel: DiscardConfirming {
     }
 
     func load() async {
+        await reload()
+        await refreshSuggestions()
+    }
+
+    private func reload() async {
         do {
             let detail = try await getMealDetail.execute(id: mealID)
             state = .loaded(detail)
@@ -171,6 +186,11 @@ final class MealDetailViewModel: DiscardConfirming {
             return
         }
         await refreshRecipeDrafts()
+    }
+
+    /// 候補は入力の手助けなので、読めなくても知らせない。名前は今までどおり打てる。
+    private func refreshSuggestions() async {
+        suggestions = (try? await getDishSuggestions.execute()) ?? .empty
     }
 
     /// 触っていないときだけ最新値に追従させる。空かどうかで判定すると、
@@ -256,8 +276,19 @@ final class MealDetailViewModel: DiscardConfirming {
     /// 追加した料理のレシピ欄をそのまま開く。料理名を書いた直後こそ
     /// 作り方を覚えているため、別画面に移らせない。
     func addDish() async {
+        guard let name = DishName(dishNameDraft) else { return }
+        await add(name)
+        await refreshSuggestions()
+    }
+
+    func addSuggestedDish(_ suggestion: CookbookItem) async {
+        await add(suggestion.dish.name)
+        await refreshSuggestions()
+    }
+
+    private func add(_ name: DishName) async {
         // 素早い 2 回押しの 2 回目が「追加済み」に見えないよう、終わるまで受け付けない。
-        guard !isAddingDish, let name = DishName(dishNameDraft) else { return }
+        guard !isAddingDish else { return }
         isAddingDish = true
         defer { isAddingDish = false }
 
@@ -265,7 +296,7 @@ final class MealDetailViewModel: DiscardConfirming {
             let log = try await assignDishToMeal.execute(mealRecordID: mealID, dishName: name)
             dishNameDraft = ""
             errorMessage = nil
-            await load()
+            await reload()
             await expand(dishID: log.dishID)
         } catch DomainError.dishAlreadyInMeal {
             errorMessage = nil

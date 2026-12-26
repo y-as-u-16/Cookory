@@ -14,6 +14,7 @@ struct MealDishRecipeEditingTests {
         MealDetailViewModel(
             mealID: mealID,
             getMealDetail: GetMealDetailUseCase(mealRepository: meals, dishRepository: dishes),
+            getDishSuggestions: GetDishSuggestionsUseCase(cookbookQuery: StubCookbookQuery()),
             updateMealRecord: UpdateMealRecordUseCase(mealRepository: meals, dishRepository: dishes),
             assignDishToMeal: AssignDishToMealUseCase(mealRepository: meals, dishRepository: dishes),
             deleteMealRecord: DeleteMealRecordUseCase(
@@ -286,6 +287,7 @@ struct MealDetailSaveAllTests {
         MealDetailViewModel(
             mealID: mealID,
             getMealDetail: GetMealDetailUseCase(mealRepository: meals, dishRepository: dishes),
+            getDishSuggestions: GetDishSuggestionsUseCase(cookbookQuery: StubCookbookQuery()),
             updateMealRecord: UpdateMealRecordUseCase(mealRepository: meals, dishRepository: dishes),
             assignDishToMeal: AssignDishToMealUseCase(mealRepository: meals, dishRepository: dishes),
             deleteMealRecord: DeleteMealRecordUseCase(

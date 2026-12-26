@@ -36,6 +36,10 @@ struct MealDetailView: View {
                 guard hasMessage else { return }
                 withAnimation { proxy.scrollTo(Self.addDishRowID, anchor: .bottom) }
             }
+            .onChange(of: isAddingDish) { _, isAdding in
+                guard isAdding else { return }
+                withAnimation { proxy.scrollTo(Self.addDishRowID, anchor: .bottom) }
+            }
             // 保存ボタンは画面の上にあり、失敗の理由が見えない所に出ることがある。
             .onChange(of: viewModel.errorMessage != nil) { _, hasMessage in
                 guard hasMessage else { return }
@@ -187,6 +191,9 @@ struct MealDetailView: View {
                         // 「追加」の高さが伸びる分に押され、大きな文字で「…」になる。
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if isShowingSuggestions(for: detail) {
+                    DishSuggestionStrip(suggestions: viewModel.dishSuggestions, onSelect: addSuggestion)
+                }
             }
             .id(Self.addDishRowID)
         } footer: {
@@ -194,6 +201,17 @@ struct MealDetailView: View {
                 Text(L10n.mealDetailDishHint)
             }
         }
+    }
+
+    /// 料理を足し終えたら場所を取らないよう、入力中か、まだ 1 品も無いときだけ出す。
+    private func isShowingSuggestions(for detail: MealDetail) -> Bool {
+        (isAddingDish || !detail.hasDishes) && !viewModel.dishSuggestions.isEmpty
+    }
+
+    private func addSuggestion(_ suggestion: CookbookItem) {
+        // 変換中の文字は、欄を離れて確定させないと、空にしたあとの欄に戻ってくる。
+        isAddingDish = false
+        Task { await viewModel.addSuggestedDish(suggestion) }
     }
 
     private func noteSection(_ detail: MealDetail) -> some View {

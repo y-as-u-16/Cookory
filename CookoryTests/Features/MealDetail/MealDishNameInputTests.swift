@@ -17,6 +17,7 @@ struct MealDishNameInputTests {
         let viewModel = MealDetailViewModel(
             mealID: meal.id,
             getMealDetail: GetMealDetailUseCase(mealRepository: meals, dishRepository: dishes),
+            getDishSuggestions: GetDishSuggestionsUseCase(cookbookQuery: StubCookbookQuery()),
             updateMealRecord: UpdateMealRecordUseCase(mealRepository: meals, dishRepository: dishes),
             assignDishToMeal: AssignDishToMealUseCase(mealRepository: meals, dishRepository: dishes),
             deleteMealRecord: DeleteMealRecordUseCase(

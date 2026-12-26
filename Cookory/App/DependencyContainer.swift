@@ -97,6 +97,10 @@ extension DependencyContainer {
         GetMealDetailUseCase(mealRepository: mealRepository, dishRepository: dishRepository)
     }
 
+    var getDishSuggestions: GetDishSuggestionsUseCase {
+        GetDishSuggestionsUseCase(cookbookQuery: cookbookQuery)
+    }
+
     var editRecipe: EditRecipeUseCase {
         EditRecipeUseCase(dishRepository: dishRepository, imageStorage: imageStorage)
     }

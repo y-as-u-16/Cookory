@@ -154,6 +154,7 @@ private struct TabStack: View {
                 viewModel: router.unsavedModel(for: route) ?? MealDetailViewModel(
                     mealID: id,
                     getMealDetail: container.getMealDetail,
+                    getDishSuggestions: container.getDishSuggestions,
                     updateMealRecord: container.updateMealRecord,
                     assignDishToMeal: container.assignDishToMeal,
                     deleteMealRecord: container.deleteMealRecord,

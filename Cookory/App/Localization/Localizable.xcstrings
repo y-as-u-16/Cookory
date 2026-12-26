@@ -2464,6 +2464,22 @@
           }
         }
       }
+    },
+    "mealDetail.a11y.suggestion.hint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この料理を追加します"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adds this dish"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
