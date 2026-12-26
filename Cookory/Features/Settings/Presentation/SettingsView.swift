@@ -29,7 +29,7 @@ struct SettingsView: View {
             Section(String(localized: L10n.settingsAboutSection)) {
                 LabeledContent(String(localized: L10n.settingsVersion), value: viewModel.version)
                 NavigationLink(String(localized: L10n.settingsLicense)) { LicenseView() }
-                Link(String(localized: L10n.settingsPrivacy), destination: PrivacyPolicy.url)
+                Link(String(localized: L10n.settingsPrivacy), destination: PrivacyPolicy.url())
             }
         }
         .navigationTitle(Text(L10n.settingsTitle))
@@ -78,7 +78,11 @@ struct SettingsView: View {
 
 /// プライバシーポリシーの掲載先。App Store 申請に必須。
 enum PrivacyPolicy {
-    static let url = URL(string: "https://github.com/y-as-u-16/Cookory/blob/main/PRIVACY.md")!
+    /// 日英以外の端末では preferredLocalizations と文言の言語が食い違うため、
+    /// URL も文言と同じ翻訳ファイルから引く。
+    static func url(from resource: LocalizedStringResource = L10n.settingsPrivacyURL) -> URL {
+        URL(string: String(localized: resource))!
+    }
 }
 
 private struct LicenseView: View {
