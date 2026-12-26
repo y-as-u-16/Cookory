@@ -36,6 +36,15 @@ struct MealDetailView: View {
                 guard hasMessage else { return }
                 withAnimation { proxy.scrollTo(Self.addDishRowID, anchor: .bottom) }
             }
+            .onChange(of: isAddingDish) { _, isAdding in
+                guard isAdding else { return }
+                withAnimation { proxy.scrollTo(Self.addDishRowID, anchor: .bottom) }
+            }
+            // 出る前に送っても、キーボードの上の帯のぶん足りず、候補が覆われて押せない。
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                guard isAddingDish else { return }
+                withAnimation { proxy.scrollTo(Self.addDishRowID, anchor: .bottom) }
+            }
             // 保存ボタンは画面の上にあり、失敗の理由が見えない所に出ることがある。
             .onChange(of: viewModel.errorMessage != nil) { _, hasMessage in
                 guard hasMessage else { return }
@@ -103,6 +112,7 @@ struct MealDetailView: View {
             }
             dishSections(detail)
             addDishSection(detail)
+            dateSection
             noteSection(detail)
 
             if let message = viewModel.errorMessage {
@@ -164,7 +174,8 @@ struct MealDetailView: View {
     }
 
     private func addDishSection(_ detail: MealDetail) -> some View {
-        Section {
+        let suggestions = visibleSuggestions(for: detail)
+        return Section {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     TextField(String(localized: L10n.mealDetailAddDish), text: $viewModel.dishNameDraft)
@@ -187,12 +198,38 @@ struct MealDetailView: View {
                         // 「追加」の高さが伸びる分に押され、大きな文字で「…」になる。
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if !suggestions.isEmpty {
+                    DishSuggestionStrip(suggestions: suggestions, onSelect: addSuggestion)
+                }
             }
             .id(Self.addDishRowID)
         } footer: {
             if detail.hasDishes {
                 Text(L10n.mealDetailDishHint)
             }
+        }
+    }
+
+    /// 料理を足し終えたら場所を取らないよう、入力中か、まだ 1 品も無いときだけ出す。
+    private func visibleSuggestions(for detail: MealDetail) -> [CookbookItem] {
+        isAddingDish || !detail.hasDishes ? viewModel.dishSuggestions : []
+    }
+
+    private func addSuggestion(_ suggestion: CookbookItem) {
+        // 変換中の文字は、欄を離れて確定させないと、空にしたあとの欄に戻ってくる。
+        isAddingDish = false
+        Task { await viewModel.addSuggestedDish(suggestion) }
+    }
+
+    private var dateSection: some View {
+        Section {
+            DatePicker(
+                String(localized: L10n.mealDetailDate),
+                selection: Binding(
+                    get: { viewModel.occurredAt }, set: { viewModel.setOccurredAt($0) }
+                ),
+                in: ...Date()
+            )
         }
     }
 

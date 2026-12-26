@@ -7,6 +7,8 @@ import Foundation
 struct HomeContent: Equatable, Sendable {
     var recentMeals: [RecentMeal]
     var latestDish: LatestDish?
+    /// 1 か月前の前後に作ったもの。
+    var lastMonthMeals: [RecentMeal] = []
     var forgottenDishes: [ForgottenDish]
     var summary: CookingSummary
 

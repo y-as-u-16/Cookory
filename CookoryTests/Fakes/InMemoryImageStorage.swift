@@ -13,6 +13,7 @@ final class InMemoryImageStorage: ImageStorage {
 
     /// 設定されている間、save はここで待たされる。
     private var gate: AsyncGate?
+    private(set) var isWaiting = false
 
     /// 保存時に返す寸法。実際のデコードはしないので固定値を返す。
     private let width: Int
@@ -25,7 +26,9 @@ final class InMemoryImageStorage: ImageStorage {
 
     func save(_ data: Data) async throws -> PhotoAsset {
         if let gate {
+            isWaiting = true
             await gate.wait()
+            isWaiting = false
         }
         try throwIfNeeded()
         let id = UUID()

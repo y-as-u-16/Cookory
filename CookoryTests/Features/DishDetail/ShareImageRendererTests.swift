@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 
 /// 文字が長くても、写真が見える大きさで残ること。
 struct ShareImageRendererTests {
-    private let contentWidth = ShareImageRenderer.contentWidth
+    private let contentWidth = ShareCanvas.contentWidth
 
     private func content(name: String, subline: String? = nil) throws -> ShareImageRenderer.Content {
         ShareImageRenderer.Content(
@@ -77,11 +77,11 @@ struct ShareImageRendererTests {
     @Test func 長い料理名は省略記号で終わる() throws {
         let name = String(repeating: "あ", count: DishName.maxLength)
 
-        let fitted = ShareImageRenderer.fitted(try content(name: name), width: contentWidth)
+        let fitted = ShareImageRenderer.fitted(try content(name: name))
 
         #expect(fitted.dishName.hasSuffix("…"))
         #expect(fitted.dishName.count > 20)
-        #expect(ShareImageRenderer.lineCount(
+        #expect(ShareCanvas.lineCount(
             fitted.dishName, width: contentWidth, size: ShareImageRenderer.nameSize, isBold: true
         ) == ShareImageRenderer.maxNameLines)
     }
@@ -108,7 +108,7 @@ struct ShareImageRendererTests {
     @Test func 普通の長さの文字は変えない() throws {
         let original = try content(name: "鶏の唐揚げ", subline: "★★★★  片栗粉多め")
 
-        let fitted = ShareImageRenderer.fitted(original, width: contentWidth)
+        let fitted = ShareImageRenderer.fitted(original)
 
         #expect(fitted.dishName == original.dishName)
         #expect(fitted.subline == original.subline)

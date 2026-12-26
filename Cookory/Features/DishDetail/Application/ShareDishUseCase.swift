@@ -28,13 +28,15 @@ struct ShareDishUseCase: Sendable {
             try? await imageStorage.load(id: id)
         }
 
-        return try renderer.render(ShareImageRenderer.Content(
+        let content = ShareImageRenderer.Content(
             number: history.number,
             dishName: history.dish.name.value,
             headline: String(localized: Self.headline(for: history)),
             subline: Self.subline(for: history),
             photo: photo
-        ))
+        )
+        // 写真の展開と描画で画面を止めない。
+        return try await Task.detached { [renderer] in try renderer.render(content) }.value
     }
 
     /// 回数を物語にする。1 回目は「はじめて作った」と伝えるほうが自然。

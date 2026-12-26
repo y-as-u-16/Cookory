@@ -20,4 +20,15 @@ struct SwiftDataPhotoReferenceQuery: PhotoReferenceQuery {
             }
         }
     }
+
+    func recordedLibraryPhotoIDs() async throws -> Set<String> {
+        try await withPersistenceError {
+            try await store.perform { context in
+                let records = try context.fetch(FetchDescriptor<MealRecordModel>(
+                    predicate: #Predicate { $0.libraryPhotoIDsJSON != nil }
+                ))
+                return Set(records.flatMap { MealRecordModel.decodeLibraryIDs($0.libraryPhotoIDsJSON) })
+            }
+        }
+    }
 }

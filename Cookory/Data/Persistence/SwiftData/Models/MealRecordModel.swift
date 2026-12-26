@@ -16,6 +16,8 @@ final class MealRecordModel {
     var note: String?
     var photoIDs: [UUID]
     var dishLogIDs: [UUID]
+    /// 写真ライブラリでの識別子の JSON。Optional なので既存データは nil のまま読める。
+    var libraryPhotoIDsJSON: String?
     var createdAt: Date
     var updatedAt: Date
 
@@ -26,6 +28,7 @@ final class MealRecordModel {
         note: String?,
         photoIDs: [UUID],
         dishLogIDs: [UUID],
+        libraryPhotoIDsJSON: String?,
         createdAt: Date,
         updatedAt: Date
     ) {
@@ -35,6 +38,7 @@ final class MealRecordModel {
         self.note = note
         self.photoIDs = photoIDs
         self.dishLogIDs = dishLogIDs
+        self.libraryPhotoIDsJSON = libraryPhotoIDsJSON
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }

@@ -93,8 +93,20 @@ extension DependencyContainer {
         ShareDishUseCase(getDishHistory: getDishHistory, imageStorage: imageStorage)
     }
 
+    var getMonthlySummary: GetMonthlySummaryUseCase {
+        GetMonthlySummaryUseCase(query: calendarMealQuery)
+    }
+
+    var shareMonth: ShareMonthUseCase {
+        ShareMonthUseCase(imageStorage: imageStorage)
+    }
+
     var getMealDetail: GetMealDetailUseCase {
         GetMealDetailUseCase(mealRepository: mealRepository, dishRepository: dishRepository)
+    }
+
+    var getDishSuggestions: GetDishSuggestionsUseCase {
+        GetDishSuggestionsUseCase(cookbookQuery: cookbookQuery)
     }
 
     var editRecipe: EditRecipeUseCase {

@@ -79,6 +79,8 @@ struct AppRouterTests {
 
     private final class StubScreen: DiscardConfirming {
         var needsDiscardConfirmation = true
+        private(set) var discardCount = 0
+        func didDiscard() { discardCount += 1 }
     }
 
     private let meal = AppRoute.mealDetail(UUID())
@@ -211,6 +213,23 @@ struct AppRouterTests {
         let restored: StubScreen? = router.unsavedModel(for: meal)
         #expect(restored == nil)
         #expect(!router.isConfirmingDiscard)
+    }
+
+    /// 隠れていた画面には、閉じたことが SwiftUI から届かない。
+    @Test(arguments: [true, false])
+    func 捨てたときだけ画面の状態へ知らせる(isClosedBySystem: Bool) {
+        let router = AppRouter(path: [meal])
+        let screen = StubScreen()
+        router.updateUnsaved(screen)
+        func close() { if isClosedBySystem { router.stackPath = [] } else { router.requestPop() } }
+
+        close()
+        router.cancelDiscard()
+        #expect(screen.discardCount == 0)
+
+        close()
+        router.confirmDiscard()
+        #expect(screen.discardCount == 1)
     }
 
     /// 戻るボタンの長押しでは、途中の画面まで一度に戻れる。

@@ -36,7 +36,10 @@ struct DishDetailView: View {
             )
         ) {
             if let image = viewModel.shareImage {
-                ShareSheetView(image: image)
+                ShareSheetView(
+                    image: image,
+                    description: Text(viewModel.history?.dish.name.value ?? "")
+                )
             }
         }
         .alert(Text(L10n.dishDeleteConfirm), isPresented: $isConfirmingDelete) {
@@ -126,31 +129,5 @@ struct DishDetailView: View {
             .accessibilityLabel(Text(history.dish.isFavorite ? L10n.dishRemoveFavorite : L10n.dishAddFavorite))
             .barItemTypeSize()
         }
-    }
-}
-
-/// 共有シート。画像のプレビューを添えて渡す。
-private struct ShareSheetView: View {
-    let image: ShareImage
-
-    var body: some View {
-        VStack(spacing: 20) {
-            if let uiImage = UIImage(data: image.data) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxHeight: 420)
-                    .clipShape(RoundedRectangle(cornerRadius: CornerRadius.hero))
-            }
-            ShareLink(item: image, preview: SharePreview("Cookory")) {
-                Label(L10n.dishShare, systemImage: "square.and.arrow.up")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-            }
-            .buttonStyle(.glassProminent)
-            .tint(AppColor.prominentFill)
-        }
-        .padding()
-        .presentationDetents([.large])
     }
 }

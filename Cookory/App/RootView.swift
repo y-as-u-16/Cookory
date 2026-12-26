@@ -104,6 +104,7 @@ private struct TabStack: View {
             HomeView(
                 viewModel: HomeViewModel(getHomeContent: container.getHomeContent),
                 onRecord: { router.push(.capture(on: nil)) },
+                onImportPhotos: { router.push(.importPhotos([])) },
                 onSelectMeal: { router.push(.mealDetail($0)) },
                 onSelectDish: { router.push(.dishDetail($0)) }
             )
@@ -115,7 +116,8 @@ private struct TabStack: View {
                     deleteMealRecord: container.deleteMealRecord
                 ),
                 onSelectMeal: { router.push(.mealDetail($0)) },
-                onRecord: { router.push(.capture(on: $0)) }
+                onRecord: { router.push(.capture(on: $0)) },
+                onShowSummary: { router.push(.monthlySummary($0)) }
             )
             .toolbar { settingsButton }
         case .cookbook:
@@ -154,6 +156,7 @@ private struct TabStack: View {
                 viewModel: router.unsavedModel(for: route) ?? MealDetailViewModel(
                     mealID: id,
                     getMealDetail: container.getMealDetail,
+                    getDishSuggestions: container.getDishSuggestions,
                     updateMealRecord: container.updateMealRecord,
                     assignDishToMeal: container.assignDishToMeal,
                     deleteMealRecord: container.deleteMealRecord,
@@ -187,7 +190,8 @@ private struct TabStack: View {
                     now: month
                 ),
                 onSelectMeal: { router.push(.mealDetail($0)) },
-                onRecord: { router.push(.capture(on: $0)) }
+                onRecord: { router.push(.capture(on: $0)) },
+                onShowSummary: { router.push(.monthlySummary($0)) }
             )
         case .cookbook:
             CookbookView(
@@ -202,14 +206,35 @@ private struct TabStack: View {
                 onSelectDish: { router.push(.dishDetail($0)) },
                 onSelectMeal: { router.push(.mealDetail($0)) }
             )
+        case .monthlySummary(let month):
+            MonthlySummaryView(
+                viewModel: MonthlySummaryViewModel(
+                    month: month,
+                    getMonthlySummary: container.getMonthlySummary,
+                    shareMonth: container.shareMonth
+                ),
+                onSelectMeal: { router.push(.mealDetail($0)) }
+            )
         case .capture(let day):
             CaptureView(
                 viewModel: CaptureViewModel(createMealRecord: container.createMealRecord, day: day),
-                onSaved: { router.replaceTop(with: .mealDetail($0)) }
+                onSaved: { router.replaceTop(with: .mealDetail($0)) },
+                onSplitByDate: { router.replaceTop(with: .importPhotos($0)) }
+            )
+        case .importPhotos(let photos):
+            PhotoImportView(
+                viewModel: router.unsavedModel(for: route) ?? PhotoImportViewModel(
+                    createMealRecord: container.createMealRecord,
+                    photoReferenceQuery: container.photoReferenceQuery
+                ),
+                initialPhotos: photos,
+                onSelectMeal: { router.push(.mealDetail($0)) },
+                onDone: { router.pop() }
             )
         case .settings:
             SettingsView(
-                viewModel: SettingsViewModel(exportData: container.exportData)
+                viewModel: SettingsViewModel(exportData: container.exportData),
+                onImportPhotos: { router.push(.importPhotos([])) }
             )
         }
     }

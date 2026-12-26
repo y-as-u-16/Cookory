@@ -15,6 +15,7 @@ struct MealDetailViewModelTests {
             getMealDetail: GetMealDetailUseCase(
                 mealRepository: meals, dishRepository: dishes
             ),
+            getDishSuggestions: GetDishSuggestionsUseCase(cookbookQuery: StubCookbookQuery()),
             updateMealRecord: UpdateMealRecordUseCase(
                 mealRepository: meals, dishRepository: dishes
             ),

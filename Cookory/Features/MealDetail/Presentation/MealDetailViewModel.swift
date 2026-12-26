@@ -27,6 +27,8 @@ final class MealDetailViewModel: DiscardConfirming {
     private var isDishAlreadyAdded = false
     private var isAddingDish = false
 
+    private var suggestions = DishSuggestions.empty
+
     /// 最後に取り込んだ保存済みのメモ。書きかけかどうかの判定に使う。
     private var appliedNote = ""
 
@@ -40,8 +42,12 @@ final class MealDetailViewModel: DiscardConfirming {
     private var ratingDrafts: [UUID: DishRating?] = [:]
     private var tipDrafts: [UUID: String] = [:]
 
+    /// 書き換え中の日時。保存済みと違うときだけ持つ。
+    private var occurredAtDraft: Date?
+
     private let mealID: UUID
     private let getMealDetail: GetMealDetailUseCase
+    private let getDishSuggestions: GetDishSuggestionsUseCase
     private let updateMealRecord: UpdateMealRecordUseCase
     private let assignDishToMeal: AssignDishToMealUseCase
     private let deleteMealRecord: DeleteMealRecordUseCase
@@ -51,6 +57,7 @@ final class MealDetailViewModel: DiscardConfirming {
     init(
         mealID: UUID,
         getMealDetail: GetMealDetailUseCase,
+        getDishSuggestions: GetDishSuggestionsUseCase,
         updateMealRecord: UpdateMealRecordUseCase,
         assignDishToMeal: AssignDishToMealUseCase,
         deleteMealRecord: DeleteMealRecordUseCase,
@@ -59,6 +66,7 @@ final class MealDetailViewModel: DiscardConfirming {
     ) {
         self.mealID = mealID
         self.getMealDetail = getMealDetail
+        self.getDishSuggestions = getDishSuggestions
         self.updateMealRecord = updateMealRecord
         self.assignDishToMeal = assignDishToMeal
         self.deleteMealRecord = deleteMealRecord
@@ -80,9 +88,15 @@ final class MealDetailViewModel: DiscardConfirming {
         DishName(dishNameDraft) != nil
     }
 
+    /// 追加欄の下に出す、前に付けた料理名。この記録に入っているものは除く。
+    var dishSuggestions: [CookbookItem] {
+        suggestions.matching(dishNameDraft, excluding: Set(detail?.dishes.map(\.dish.id) ?? []))
+    }
+
     /// 保存されていない変更があるか。保存ボタンの有効・無効に使う。
     var hasUnsavedChanges: Bool {
         noteDraft != appliedNote
+            || occurredAtDraft != nil
             || recipeDrafts.values.contains { $0.isDirty }
             || !dishNameDrafts.isEmpty
             || !ratingDrafts.isEmpty
@@ -100,6 +114,7 @@ final class MealDetailViewModel: DiscardConfirming {
     private func discardInput() {
         noteDraft = appliedNote
         dishNameDraft = ""
+        occurredAtDraft = nil
         dishNameDrafts.removeAll()
         ratingDrafts.removeAll()
         tipDrafts.removeAll()
@@ -121,6 +136,20 @@ final class MealDetailViewModel: DiscardConfirming {
         } else {
             dishNameDrafts[dishID] = name
         }
+    }
+
+    var occurredAt: Date { occurredAtDraft ?? detail?.meal.occurredAt ?? Date() }
+
+    /// 日時を選び直す。まだ来ていない日時にはしない。
+    func setOccurredAt(_ date: Date, now: Date = Date()) {
+        let chosen = min(date, now)
+        occurredAtDraft = isSavedOccurredAt(chosen) ? nil : chosen
+    }
+
+    /// 画面で選べるのは分まで。秒の違いで「変更あり」にしない。
+    private func isSavedOccurredAt(_ date: Date) -> Bool {
+        guard let saved = detail?.meal.occurredAt else { return false }
+        return Calendar.current.isDate(date, equalTo: saved, toGranularity: .minute)
     }
 
     func rating(for logID: UUID) -> DishRating? {
@@ -157,6 +186,11 @@ final class MealDetailViewModel: DiscardConfirming {
     }
 
     func load() async {
+        await reload()
+        await refreshSuggestions()
+    }
+
+    private func reload() async {
         do {
             let detail = try await getMealDetail.execute(id: mealID)
             state = .loaded(detail)
@@ -171,6 +205,11 @@ final class MealDetailViewModel: DiscardConfirming {
             return
         }
         await refreshRecipeDrafts()
+    }
+
+    /// 候補は入力の手助けなので、読めなくても知らせない。名前は今までどおり打てる。
+    private func refreshSuggestions() async {
+        suggestions = (try? await getDishSuggestions.execute()) ?? .empty
     }
 
     /// 触っていないときだけ最新値に追従させる。空かどうかで判定すると、
@@ -204,6 +243,10 @@ final class MealDetailViewModel: DiscardConfirming {
             )
             appliedNote = sentNote
             applyNote(updated.note)
+            if let occurredAtDraft {
+                try await updateMealRecord.reschedule(id: mealID, to: occurredAtDraft)
+                self.occurredAtDraft = nil
+            }
             for (dishID, name) in dishNameDrafts {
                 guard let newName = DishName(name) else {
                     await showSaveFailure(Self.tooLongMessage(for: name) ?? L10n.errorDishNameRequired)
@@ -256,8 +299,19 @@ final class MealDetailViewModel: DiscardConfirming {
     /// 追加した料理のレシピ欄をそのまま開く。料理名を書いた直後こそ
     /// 作り方を覚えているため、別画面に移らせない。
     func addDish() async {
+        guard let name = DishName(dishNameDraft) else { return }
+        await add(name)
+        await refreshSuggestions()
+    }
+
+    func addSuggestedDish(_ suggestion: CookbookItem) async {
+        await add(suggestion.dish.name)
+        await refreshSuggestions()
+    }
+
+    private func add(_ name: DishName) async {
         // 素早い 2 回押しの 2 回目が「追加済み」に見えないよう、終わるまで受け付けない。
-        guard !isAddingDish, let name = DishName(dishNameDraft) else { return }
+        guard !isAddingDish else { return }
         isAddingDish = true
         defer { isAddingDish = false }
 
@@ -265,7 +319,7 @@ final class MealDetailViewModel: DiscardConfirming {
             let log = try await assignDishToMeal.execute(mealRecordID: mealID, dishName: name)
             dishNameDraft = ""
             errorMessage = nil
-            await load()
+            await reload()
             await expand(dishID: log.dishID)
         } catch DomainError.dishAlreadyInMeal {
             errorMessage = nil
@@ -296,6 +350,7 @@ final class MealDetailViewModel: DiscardConfirming {
             guard let dish = detail.dishes.first(where: { $0.dish.id == dishID })?.dish else { return false }
             return DishName(name) != dish.name
         }
+        if let occurredAtDraft, isSavedOccurredAt(occurredAtDraft) { self.occurredAtDraft = nil }
         let logs = Dictionary(uniqueKeysWithValues: detail.dishes.map { ($0.log.id, $0.log) })
         ratingDrafts = ratingDrafts.filter { logID, rating in
             logs[logID].map { rating != $0.rating } ?? false

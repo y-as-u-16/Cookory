@@ -102,6 +102,17 @@ struct CalendarMonthMealsTests {
         #expect(viewModel.selectedDate == nil)
     }
 
+    @Test func 月のまとめへは記録のある月の一覧からだけ進める() async throws {
+        let viewModel = try await makeLoaded()
+        #expect(viewModel.canShowSummary)
+
+        await viewModel.toggleSelection(try date("2026-08-05 00:00"))
+        #expect(!viewModel.canShowSummary)
+
+        await viewModel.showPreviousMonth()
+        #expect(!viewModel.canShowSummary)
+    }
+
     @Test func 保存先から月の記録を新しい順に読む() async throws {
         let store = try SwiftDataStore.makeInMemory()
         let meals = SwiftDataMealRecordRepository(store: store)
@@ -110,7 +121,7 @@ struct CalendarMonthMealsTests {
         }
 
         let found = try await SwiftDataCalendarMealQuery(store: store)
-            .meals(year: 2026, month: 8, calendar: tokyo)
+            .meals(inMonthOf: try date("2026-08-15 12:00"), calendar: tokyo)
 
         #expect(found.map(\.meal.occurredAt) == [
             try date("2026-08-31 23:59"), try date("2026-08-01 00:00"),

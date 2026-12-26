@@ -7,4 +7,7 @@ protocol PhotoReferenceQuery: Sendable {
     /// 結果に無い写真は消される。読み取れない参照が 1 つでもあれば、
     /// 欠けた結果を返さずに失敗すること。
     func referencedPhotoIDs() async throws -> Set<UUID>
+
+    /// 記録の元になった写真の、写真ライブラリでの識別子をすべて返す。
+    func recordedLibraryPhotoIDs() async throws -> Set<String>
 }

@@ -65,10 +65,13 @@ struct DishCard: View {
     var body: some View {
         CardPhotoReader(photoID: photoID) { photo, tint in
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .appFont(.headline)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                // 名前をまだ付けていない記録で、空の行が残るのを防ぐ。
+                if !title.isEmpty {
+                    Text(title)
+                        .appFont(.headline)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
                 subtitle.appFont(.footnote)
                 Spacer(minLength: 8)
                 DishPlate(image: photo?.image, size: Self.photoSize)

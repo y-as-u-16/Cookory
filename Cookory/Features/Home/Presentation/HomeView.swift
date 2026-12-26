@@ -8,17 +8,20 @@ import SwiftUI
 struct HomeView: View {
     @State private var viewModel: HomeViewModel
     private let onRecord: () -> Void
+    private let onImportPhotos: () -> Void
     private let onSelectMeal: (UUID) -> Void
     private let onSelectDish: (UUID) -> Void
 
     init(
         viewModel: HomeViewModel,
         onRecord: @escaping () -> Void,
+        onImportPhotos: @escaping () -> Void,
         onSelectMeal: @escaping (UUID) -> Void,
         onSelectDish: @escaping (UUID) -> Void
     ) {
         _viewModel = State(wrappedValue: viewModel)
         self.onRecord = onRecord
+        self.onImportPhotos = onImportPhotos
         self.onSelectMeal = onSelectMeal
         self.onSelectDish = onSelectDish
     }
@@ -72,7 +75,17 @@ struct HomeView: View {
         // 2 件目以降を横に並べる。1 件しかないならヒーローで足りる。
         if content.recentMeals.count > 1 {
             TitledSection(title: L10n.homeRecentTitle) {
-                recentCarousel(Array(content.recentMeals.dropFirst()))
+                mealCarousel(Array(content.recentMeals.dropFirst())) {
+                    Text($0, format: .relative(presentation: .named))
+                }
+            }
+        }
+
+        if !content.lastMonthMeals.isEmpty {
+            TitledSection(title: L10n.homeLastMonthTitle) {
+                mealCarousel(content.lastMonthMeals) {
+                    Text($0, format: .dateTime.month().day())
+                }
             }
         }
 
@@ -94,16 +107,16 @@ struct HomeView: View {
         }
     }
 
-    private func recentCarousel(_ meals: [RecentMeal]) -> some View {
+    private func mealCarousel(
+        _ meals: [RecentMeal], date: @escaping (Date) -> Text
+    ) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 12) {
                 ForEach(meals) { recent in
                     Button { onSelectMeal(recent.meal.id) } label: {
                         DishCard(
                             title: recent.title ?? "",
-                            subtitle: Text(
-                                recent.meal.occurredAt, format: .relative(presentation: .named)
-                            ),
+                            subtitle: date(recent.meal.occurredAt),
                             photoID: recent.meal.photoIDs.first
                         )
                     }
@@ -163,6 +176,11 @@ struct HomeView: View {
             }
 
             recordButton
+            Button(action: onImportPhotos) {
+                Label(L10n.importTitle, systemImage: "photo.stack")
+                    .appFont(.body)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
         }
         .padding(.top, 8)
     }

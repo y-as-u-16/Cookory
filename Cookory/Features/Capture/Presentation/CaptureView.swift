@@ -20,10 +20,16 @@ struct CaptureView: View {
     @State private var hasOpenedPicker = false
 
     private let onSaved: (UUID) -> Void
+    private let onSplitByDate: ([PhotosPickerItem]) -> Void
 
-    init(viewModel: CaptureViewModel, onSaved: @escaping (UUID) -> Void) {
+    init(
+        viewModel: CaptureViewModel,
+        onSaved: @escaping (UUID) -> Void,
+        onSplitByDate: @escaping ([PhotosPickerItem]) -> Void
+    ) {
         _viewModel = State(wrappedValue: viewModel)
         self.onSaved = onSaved
+        self.onSplitByDate = onSplitByDate
     }
 
     var body: some View {
@@ -43,7 +49,11 @@ struct CaptureView: View {
         )
         .onChange(of: selection) { _, items in
             guard !items.isEmpty else { return }
-            Task { await load(items) }
+            Task {
+                await viewModel.save(photos: items)
+                // 読めずに戻ったとき、同じ写真を選び直しても反応するようにする。
+                if viewModel.state == .idle { selection = [] }
+            }
         }
         // 保存が終わったら入力画面へ送る。確認画面を挟むと
         // 「あとで書く」が既定になり、料理名が付かない記録が溜まる。
@@ -52,6 +62,22 @@ struct CaptureView: View {
             selection = []
             viewModel.reset()
             onSaved(id)
+        }
+        .alert(
+            Text(L10n.captureDatesTitle),
+            isPresented: Binding(get: { viewModel.state == .choosingDates }, set: { _ in })
+        ) {
+            Button(String(localized: L10n.captureDatesSplit)) {
+                let items = selection
+                reset()
+                onSplitByDate(items)
+            }
+            Button(String(localized: L10n.captureDatesTogether)) {
+                Task { await viewModel.saveTogether() }
+            }
+            Button(String(localized: L10n.commonCancel), role: .cancel, action: reset)
+        } message: {
+            Text(L10n.captureDatesMessage)
         }
         .fullScreenCover(isPresented: $isShowingCamera, onDismiss: openLibraryIfRequested) {
             MultiPhotoCameraView(
@@ -74,7 +100,7 @@ struct CaptureView: View {
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
-        case .idle, .saved:
+        case .idle, .saved, .choosingDates:
             picker
         case .saving:
             ProgressView { Text(L10n.captureSaving) }
@@ -136,21 +162,6 @@ struct CaptureView: View {
         guard opensLibraryAfterCamera else { return }
         opensLibraryAfterCamera = false
         isShowingLibrary = true
-    }
-
-    private func load(_ items: [PhotosPickerItem]) async {
-        var images: [Data] = []
-        for item in items {
-            guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
-            images.append(data)
-        }
-
-        guard !images.isEmpty else {
-            selection = []
-            return
-        }
-
-        await viewModel.save(images: images)
     }
 
     private func reset() {

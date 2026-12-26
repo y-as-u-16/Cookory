@@ -6,6 +6,13 @@ import Observation
 protocol DiscardConfirming: AnyObject {
     /// 閉じる前に確認が要るか。
     var needsDiscardConfirmation: Bool { get }
+
+    /// 「捨てる」が選ばれた。進行中の処理があれば止める。
+    func didDiscard()
+}
+
+extension DiscardConfirming {
+    func didDiscard() {}
 }
 
 /// NavigationStack の path を保持する。
@@ -133,7 +140,16 @@ extension AppRouter {
 
     func confirmDiscard() {
         defer { pendingDiscard = nil }
-        if case .pop = pendingDiscard { pop() }
+        switch pendingDiscard {
+        case .pop:
+            let closed = unsavedScreens.filter { $0.isClosed(byLength: path.count - 1) }
+            pop()
+            closed.forEach { $0.model.didDiscard() }
+        case .reopen(_, let screens):
+            screens.forEach { $0.model.didDiscard() }
+        case nil:
+            break
+        }
     }
 
     func cancelDiscard() {

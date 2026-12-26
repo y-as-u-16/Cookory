@@ -16,12 +16,15 @@ struct CreateMealRecordUseCase: Sendable {
     /// - Parameters:
     ///   - images: 保存する画像の実体。1 回の食卓に複数枚を残せる。
     ///   - occurredAt: 食事をした日時。撮影時刻とは限らないため呼び出し側が渡す。
+    ///   - libraryPhotoIDs: 元の写真の、写真ライブラリでの識別子。二重の取り込みを防ぐ。
     /// - Returns: 保存された食事記録。
     /// - Throws: 画像が 1 枚も無い場合は ``DomainError/invalidInput(reason:)``、
     ///   画像の保存に失敗した場合は ``DomainError/imageStorageFailed``、
     ///   永続化に失敗した場合は ``DomainError/persistenceFailed``。
     @discardableResult
-    func execute(images: [Data], occurredAt: Date, now: Date = Date()) async throws -> MealRecord {
+    func execute(
+        images: [Data], occurredAt: Date, libraryPhotoIDs: [String] = [], now: Date = Date()
+    ) async throws -> MealRecord {
         guard !images.isEmpty else {
             throw DomainError.invalidInput(reason: "写真が選択されていません")
         }
@@ -33,6 +36,7 @@ struct CreateMealRecordUseCase: Sendable {
         let meal = MealRecord(
             occurredAt: occurredAt,
             photoIDs: assets.map(\.id),
+            libraryPhotoIDs: libraryPhotoIDs,
             createdAt: now
         )
 

@@ -26,6 +26,7 @@ enum L10n {
     static var homeTitle: LocalizedStringResource { t("home.title") }
     static var homeRecordButton: LocalizedStringResource { t("home.button.record") }
     static var homeRecentTitle: LocalizedStringResource { t("home.recent.title") }
+    static var homeLastMonthTitle: LocalizedStringResource { t("home.lastMonth.title") }
     static var homeForgottenTitle: LocalizedStringResource { t("home.forgotten.title") }
     static func photoCount(_ count: Int) -> LocalizedStringResource { t("home.a11y.photoCount \(count)") }
     static var homeEmptyTitle: LocalizedStringResource { t("home.empty.title") }
@@ -51,6 +52,37 @@ enum L10n {
     static func capturePhotoLimit(_ limit: Int) -> LocalizedStringResource {
         t("capture.photoLimit \(limit)")
     }
+    static var captureDatesTitle: LocalizedStringResource { t("capture.dates.title") }
+    static var captureDatesMessage: LocalizedStringResource { t("capture.dates.message") }
+    static var captureDatesSplit: LocalizedStringResource { t("capture.dates.split") }
+    static var captureDatesTogether: LocalizedStringResource { t("capture.dates.together") }
+
+    // 写真からまとめて記録
+    static var importTitle: LocalizedStringResource { t("import.title") }
+    static var importIntro: LocalizedStringResource { t("import.intro") }
+    static func importReading(_ done: Int, _ total: Int) -> LocalizedStringResource {
+        t("import.reading \(done) \(total)")
+    }
+    static func importSaving(_ done: Int, _ total: Int) -> LocalizedStringResource {
+        t("import.saving \(done) \(total)")
+    }
+    static var importStop: LocalizedStringResource { t("import.button.stop") }
+    static var importReview: LocalizedStringResource { t("import.review") }
+    static var importFinished: LocalizedStringResource { t("import.finished") }
+    static func importAlreadyRecorded(_ count: Int) -> LocalizedStringResource {
+        t("import.alreadyRecorded \(count)")
+    }
+    static func importUnreadable(_ count: Int) -> LocalizedStringResource { t("import.unreadable \(count)") }
+    static func importStart(_ count: Int) -> LocalizedStringResource { t("import.button.start \(count)") }
+    static func importResume(_ count: Int) -> LocalizedStringResource { t("import.button.resume \(count)") }
+    static var importSaved: LocalizedStringResource { t("import.saved") }
+    static var importFailed: LocalizedStringResource { t("import.failed") }
+    static func importFailedCount(_ count: Int) -> LocalizedStringResource {
+        t("import.failedCount \(count)")
+    }
+    static var importDate: LocalizedStringResource { t("import.field.date") }
+    static var importDateUnknown: LocalizedStringResource { t("import.date.unknown") }
+    static var importInclude: LocalizedStringResource { t("import.field.include") }
 
     // カメラ
     static var cameraShutter: LocalizedStringResource { t("camera.button.shutter") }
@@ -68,9 +100,11 @@ enum L10n {
     static var mealDetailTitle: LocalizedStringResource { t("mealDetail.title") }
     static var mealDetailAddDish: LocalizedStringResource { t("mealDetail.field.addDish") }
     static var mealDetailAdd: LocalizedStringResource { t("mealDetail.button.add") }
+    static var a11ySuggestionHint: LocalizedStringResource { t("mealDetail.a11y.suggestion.hint") }
     static var mealDetailDishName: LocalizedStringResource { t("mealDetail.field.dishName") }
     static var mealDetailNoteSection: LocalizedStringResource { t("mealDetail.section.note") }
     static var mealDetailNote: LocalizedStringResource { t("mealDetail.field.note") }
+    static var mealDetailDate: LocalizedStringResource { t("mealDetail.field.date") }
     static var mealDetailSave: LocalizedStringResource { t("mealDetail.button.save") }
     static var mealDetailDelete: LocalizedStringResource { t("mealDetail.button.delete") }
     static var mealDetailDeleteConfirm: LocalizedStringResource { t("mealDetail.delete.confirm") }
@@ -102,6 +136,21 @@ enum L10n {
         t("calendar.a11y.mealCount \(count)")
     }
     static var calendarNextMonth: LocalizedStringResource { t("calendar.a11y.nextMonth") }
+
+    // 月のまとめ
+    static var monthTitle: LocalizedStringResource { t("month.title") }
+    static var monthOpen: LocalizedStringResource { t("month.open") }
+    static func monthDays(_ days: Int) -> LocalizedStringResource { t("month.days \(days)") }
+    static func monthMeals(_ meals: Int) -> LocalizedStringResource { t("month.meals \(meals)") }
+    static func monthMealsAndDishes(_ meals: Int, _ dishes: Int) -> LocalizedStringResource {
+        t("month.mealsAndDishes \(meals) \(dishes)")
+    }
+    static func monthDaysAndDishes(_ days: Int, _ dishes: Int) -> LocalizedStringResource {
+        t("month.daysAndDishes \(days) \(dishes)")
+    }
+    static func monthTopDish(_ name: String, _ count: Int) -> LocalizedStringResource {
+        t("month.topDish \(name) \(count)")
+    }
 
     // 図鑑
     static var cookbookTitle: LocalizedStringResource { t("cookbook.title") }

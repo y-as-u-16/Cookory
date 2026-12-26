@@ -10,9 +10,9 @@ struct SwiftDataCalendarMealQuery: CalendarMealQuery {
     }
 
     func daySummaries(
-        year: Int, month: Int, calendar: Calendar
+        inMonthOf date: Date, calendar: Calendar
     ) async throws -> [CalendarDaySummary] {
-        guard let range = Self.monthRange(year: year, month: month, calendar: calendar) else {
+        guard let range = calendar.dateInterval(of: .month, for: date) else {
             return []
         }
 
@@ -50,8 +50,8 @@ struct SwiftDataCalendarMealQuery: CalendarMealQuery {
         return try await meals(from: start, to: end, order: .forward)
     }
 
-    func meals(year: Int, month: Int, calendar: Calendar) async throws -> [CalendarMeal] {
-        guard let range = Self.monthRange(year: year, month: month, calendar: calendar) else {
+    func meals(inMonthOf date: Date, calendar: Calendar) async throws -> [CalendarMeal] {
+        guard let range = calendar.dateInterval(of: .month, for: date) else {
             return []
         }
         return try await meals(from: range.start, to: range.end, order: .reverse)
@@ -92,18 +92,5 @@ struct SwiftDataCalendarMealQuery: CalendarMealQuery {
                 }
             }
         }
-    }
-
-    /// 月の開始と終了。端末のタイムゾーン設定で表示がずれないよう calendar を使う。
-    static func monthRange(
-        year: Int, month: Int, calendar: Calendar
-    ) -> (start: Date, end: Date)? {
-        var components = DateComponents()
-        components.year = year
-        components.month = month
-        components.day = 1
-        guard let start = calendar.date(from: components),
-              let end = calendar.date(byAdding: .month, value: 1, to: start) else { return nil }
-        return (start, end)
     }
 }
