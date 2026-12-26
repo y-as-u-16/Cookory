@@ -174,7 +174,8 @@ struct MealDetailView: View {
     }
 
     private func addDishSection(_ detail: MealDetail) -> some View {
-        Section {
+        let suggestions = visibleSuggestions(for: detail)
+        return Section {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     TextField(String(localized: L10n.mealDetailAddDish), text: $viewModel.dishNameDraft)
@@ -197,8 +198,8 @@ struct MealDetailView: View {
                         // 「追加」の高さが伸びる分に押され、大きな文字で「…」になる。
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if isShowingSuggestions(for: detail) {
-                    DishSuggestionStrip(suggestions: viewModel.dishSuggestions, onSelect: addSuggestion)
+                if !suggestions.isEmpty {
+                    DishSuggestionStrip(suggestions: suggestions, onSelect: addSuggestion)
                 }
             }
             .id(Self.addDishRowID)
@@ -210,8 +211,8 @@ struct MealDetailView: View {
     }
 
     /// 料理を足し終えたら場所を取らないよう、入力中か、まだ 1 品も無いときだけ出す。
-    private func isShowingSuggestions(for detail: MealDetail) -> Bool {
-        (isAddingDish || !detail.hasDishes) && !viewModel.dishSuggestions.isEmpty
+    private func visibleSuggestions(for detail: MealDetail) -> [CookbookItem] {
+        isAddingDish || !detail.hasDishes ? viewModel.dishSuggestions : []
     }
 
     private func addSuggestion(_ suggestion: CookbookItem) {

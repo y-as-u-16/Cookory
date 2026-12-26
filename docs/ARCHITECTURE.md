@@ -132,6 +132,9 @@ Capture
 Calendar
 Cookbook
 DishDetail
+MealDetail
+MonthlySummary
+PhotoImport
 Memory
 Search
 Settings

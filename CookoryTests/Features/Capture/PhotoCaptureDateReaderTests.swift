@@ -33,8 +33,12 @@ struct PhotoCaptureDateReaderTests {
     }
 
     @Test func 未来の日付は撮影日なしとして扱う() throws {
-        #expect(try read(TestPhoto.jpeg(takenAt: "2026:09:20 12:00:01")) == nil)
+        #expect(try read(TestPhoto.jpeg(takenAt: "2026:09:21 00:00:00")) == nil)
         #expect(try read(TestPhoto.jpeg(takenAt: "2026:09:20 12:00:00")) != nil)
+    }
+
+    @Test func 同じ日でまだ来ていない時刻なら今にする() throws {
+        #expect(try read(TestPhoto.jpeg(takenAt: "2026:09:20 20:00:00")) == date("2026-09-20T12:00:00+09:00"))
     }
 
     /// 旅先で夜に撮った夕食が、帰国後に翌日の記録になるのを防ぐ。

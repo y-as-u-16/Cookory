@@ -18,7 +18,7 @@ struct PhotoImportGroup: Identifiable, Sendable {
     }
 
     let id: UUID
-    let items: [PhotoImportItem]
+    private(set) var items: [PhotoImportItem]
     private(set) var occurredAt: Date
     /// 撮影日が分からず、仮の日付を入れているか。
     private(set) var isDateUnknown: Bool
@@ -35,6 +35,12 @@ struct PhotoImportGroup: Identifiable, Sendable {
     var isRemaining: Bool {
         if case .saved = status { return false }
         return isIncluded
+    }
+
+    func excluding(_ libraryIDs: Set<String>) -> PhotoImportGroup {
+        var copy = self
+        copy.items = items.filter { !($0.source.libraryID.map(libraryIDs.contains) ?? false) }
+        return copy
     }
 
     func dated(_ date: Date) -> PhotoImportGroup {

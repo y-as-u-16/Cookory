@@ -16,6 +16,7 @@ struct SwiftDataCalendarMealQueryTests {
     }
 
     private var tokyo: Calendar { calendar(timeZoneID: "Asia/Tokyo") }
+    private var august: Date { get throws { try date("2026-08-15 12:00", in: tokyo) } }
 
     private func date(_ iso: String, in calendar: Calendar) throws -> Date {
         let formatter = DateFormatter()
@@ -29,7 +30,7 @@ struct SwiftDataCalendarMealQueryTests {
         try await meals.save(MealRecord(occurredAt: try date("2026-08-05 12:00", in: tokyo)))
         try await meals.save(MealRecord(occurredAt: try date("2026-08-20 19:00", in: tokyo)))
 
-        let summaries = try await query.daySummaries(year: 2026, month: 8, calendar: tokyo)
+        let summaries = try await query.daySummaries(inMonthOf: try august, calendar: tokyo)
 
         #expect(summaries.count == 2)
     }
@@ -37,7 +38,7 @@ struct SwiftDataCalendarMealQueryTests {
     @Test func 記録が無ければ空になる() async throws {
         let (query, _) = try make()
 
-        #expect(try await query.daySummaries(year: 2026, month: 8, calendar: tokyo).isEmpty)
+        #expect(try await query.daySummaries(inMonthOf: try august, calendar: tokyo).isEmpty)
     }
 
     @Test func 同じ日の複数記録は件数に反映される() async throws {
@@ -45,7 +46,7 @@ struct SwiftDataCalendarMealQueryTests {
         try await meals.save(MealRecord(occurredAt: try date("2026-08-05 08:00", in: tokyo)))
         try await meals.save(MealRecord(occurredAt: try date("2026-08-05 19:00", in: tokyo)))
 
-        let summaries = try await query.daySummaries(year: 2026, month: 8, calendar: tokyo)
+        let summaries = try await query.daySummaries(inMonthOf: try august, calendar: tokyo)
 
         #expect(summaries.count == 1)
         #expect(summaries.first?.mealCount == 2)
@@ -57,7 +58,7 @@ struct SwiftDataCalendarMealQueryTests {
         try await meals.save(MealRecord(occurredAt: try date("2026-08-01 00:30", in: tokyo)))
         try await meals.save(MealRecord(occurredAt: try date("2026-09-01 00:30", in: tokyo)))
 
-        let summaries = try await query.daySummaries(year: 2026, month: 8, calendar: tokyo)
+        let summaries = try await query.daySummaries(inMonthOf: try august, calendar: tokyo)
 
         #expect(summaries.count == 1)
     }
@@ -69,9 +70,9 @@ struct SwiftDataCalendarMealQueryTests {
         // 東京の 9/1 00:30 は UTC では 8/31 15:30。
         try await meals.save(MealRecord(occurredAt: try date("2026-09-01 00:30", in: tokyo)))
 
-        let inTokyo = try await query.daySummaries(year: 2026, month: 8, calendar: tokyo)
+        let inTokyo = try await query.daySummaries(inMonthOf: try august, calendar: tokyo)
         let inUTC = try await query.daySummaries(
-            year: 2026, month: 8, calendar: calendar(timeZoneID: "UTC")
+            inMonthOf: try august, calendar: calendar(timeZoneID: "UTC")
         )
 
         #expect(inTokyo.isEmpty)
@@ -85,7 +86,7 @@ struct SwiftDataCalendarMealQueryTests {
             MealRecord(occurredAt: try date("2026-08-05 12:00", in: tokyo)).addingPhoto(photoID)
         )
 
-        let summaries = try await query.daySummaries(year: 2026, month: 8, calendar: tokyo)
+        let summaries = try await query.daySummaries(inMonthOf: try august, calendar: tokyo)
 
         #expect(summaries.first?.thumbnailID == photoID)
     }
@@ -94,7 +95,7 @@ struct SwiftDataCalendarMealQueryTests {
         let (query, meals) = try make()
         try await meals.save(MealRecord(occurredAt: try date("2026-08-05 12:00", in: tokyo)))
 
-        let summaries = try await query.daySummaries(year: 2026, month: 8, calendar: tokyo)
+        let summaries = try await query.daySummaries(inMonthOf: try august, calendar: tokyo)
 
         #expect(summaries.first?.thumbnailID == nil)
     }
@@ -104,7 +105,7 @@ struct SwiftDataCalendarMealQueryTests {
         try await meals.save(MealRecord(occurredAt: try date("2026-08-20 12:00", in: tokyo)))
         try await meals.save(MealRecord(occurredAt: try date("2026-08-05 12:00", in: tokyo)))
 
-        let summaries = try await query.daySummaries(year: 2026, month: 8, calendar: tokyo)
+        let summaries = try await query.daySummaries(inMonthOf: try august, calendar: tokyo)
 
         #expect(summaries[0].date < summaries[1].date)
     }
@@ -169,5 +170,20 @@ struct SwiftDataCalendarMealQueryTests {
         )
 
         #expect(result.count == 2)
+    }
+
+    /// 年と月だけで探すと、平成30年が令和30年に化けて空になる。
+    @Test func 端末が和暦でも前の元号の月を読める() async throws {
+        let (query, meals) = try make()
+        var japanese = Calendar(identifier: .japanese)
+        japanese.timeZone = tokyo.timeZone
+        let taken = try date("2018-06-10 12:00", in: tokyo)
+        try await meals.save(MealRecord(occurredAt: taken))
+
+        let summary = try await GetMonthlySummaryUseCase(query: query).execute(month: taken, calendar: japanese)
+
+        #expect(summary.mealCount == 1)
+        #expect(try summary.month == date("2018-06-01 00:00", in: tokyo))
+        #expect(try await query.daySummaries(inMonthOf: taken, calendar: japanese).count == 1)
     }
 }

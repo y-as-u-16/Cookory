@@ -36,7 +36,10 @@ struct DishDetailView: View {
             )
         ) {
             if let image = viewModel.shareImage {
-                ShareSheetView(image: image)
+                ShareSheetView(
+                    image: image,
+                    description: Text(viewModel.history?.dish.name.value ?? "")
+                )
             }
         }
         .alert(Text(L10n.dishDeleteConfirm), isPresented: $isConfirmingDelete) {

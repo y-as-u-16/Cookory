@@ -80,6 +80,15 @@ struct PhotoImportViewModelTests {
         #expect(storage.savedCount == 23)
     }
 
+    @Test func 撮影日の分からない写真も10枚ごとに分ける() async throws {
+        let viewModel = makeViewModel()
+
+        await viewModel.read((0..<23).map { _ in photo(nil) }, now: try now)
+
+        #expect(viewModel.groups.map(\.items.count) == [10, 10, 3])
+        #expect(viewModel.groups.allSatisfy { $0.isDateUnknown })
+    }
+
     @Test func 読めない写真は数だけ知らせる() async throws {
         let viewModel = makeViewModel()
 
@@ -146,6 +155,45 @@ struct PhotoImportViewModelTests {
         #expect(try await container.mealRepository.count() == 3)
     }
 
+    @Test func 確かめている間に別の所で記録した写真は除いて保存する() async throws {
+        let viewModel = makeViewModel()
+        await viewModel.read(threeDays(), now: try now)
+        query.libraryIDs = ["A", "B"]
+
+        await viewModel.save()
+
+        #expect(viewModel.alreadyRecordedCount == 2)
+        #expect(viewModel.groups.map(\.items.count) == [1, 1])
+        #expect(repository.count == 2)
+        #expect(viewModel.isFinished)
+    }
+
+    @Test func すべて別の所で記録済みなら選ぶ画面に戻る() async throws {
+        let viewModel = makeViewModel()
+        await viewModel.read(threeDays(), now: try now)
+        query.libraryIDs = ["A", "A2", "B", "C"]
+
+        await viewModel.save()
+
+        #expect(repository.count == 0)
+        #expect(viewModel.phase == .choosing)
+    }
+
+    @Test func 保存の直前に確かめられなければ保存せずやり直せる() async throws {
+        let viewModel = makeViewModel()
+        await viewModel.read(threeDays(), now: try now)
+        query.error = .persistenceFailed
+
+        await viewModel.save()
+        #expect(repository.count == 0)
+        #expect(viewModel.phase == .reviewing)
+        #expect(viewModel.errorMessage?.key == L10n.errorLoad.key)
+
+        query.error = nil
+        await viewModel.save()
+        #expect(repository.count == 3)
+    }
+
     // MARK: - 確かめて直す
 
     @Test func 直した日付で保存し未来の日付にはしない() async throws {
@@ -191,6 +239,7 @@ struct PhotoImportViewModelTests {
         #expect(repository.count == 2)
         #expect(viewModel.groups.map { $0.status == .failed } == [false, true, false])
         #expect(viewModel.remainingCount == 1)
+        #expect(viewModel.failedCount == 1)
         #expect(viewModel.needsDiscardConfirmation)
 
         photos[2].data = broken
@@ -262,7 +311,7 @@ struct PhotoImportViewModelTests {
         let saving = Task { await viewModel.save() }
         await waitUntil { storage.isWaiting }
 
-        viewModel.stop()
+        viewModel.didDiscard()
         #expect(viewModel.isStopping)
         await gate.open()
         await saving.value

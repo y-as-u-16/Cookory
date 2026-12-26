@@ -282,9 +282,21 @@
           }
         },
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld photos"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photo"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photos"
+                }
+              }
+            }
           }
         }
       }
@@ -2502,13 +2514,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "日付ごとに分けると、保存する前に内容を確かめられます。"
+            "value": "日付ごとに分けると、保存する前に内容を確かめられます。まとめると、いちばん早い日の記録になります。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If you split them by day, you can review everything before saving."
+            "value": "If you split them by day, you can review everything before saving. If you keep them together, the earliest date is used."
           }
         }
       }
@@ -3013,6 +3025,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "This Time Last Month"
+          }
+        }
+      }
+    },
+    "import.failedCount %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld件を記録できませんでした。もう一度お試しください。"
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld record couldn't be saved. Please try again."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld records couldn't be saved. Please try again."
+                }
+              }
+            }
           }
         }
       }

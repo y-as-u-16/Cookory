@@ -9,10 +9,10 @@ final class StubCalendarMealQuery: CalendarMealQuery {
     private var errorToThrow: DomainError?
 
     func daySummaries(
-        year: Int, month: Int, calendar: Calendar
+        inMonthOf date: Date, calendar: Calendar
     ) async throws -> [CalendarDaySummary] {
         if let errorToThrow { throw errorToThrow }
-        return summariesByMonth["\(year)-\(month)"] ?? []
+        return summariesByMonth["\(calendar.component(.year, from: date))-\(calendar.component(.month, from: date))"] ?? []
     }
 
     func meals(on date: Date, calendar: Calendar) async throws -> [CalendarMeal] {
@@ -20,10 +20,10 @@ final class StubCalendarMealQuery: CalendarMealQuery {
         return mealsByDay[calendar.startOfDay(for: date)] ?? []
     }
 
-    func meals(year: Int, month: Int, calendar: Calendar) async throws -> [CalendarMeal] {
+    func meals(inMonthOf date: Date, calendar: Calendar) async throws -> [CalendarMeal] {
         if let errorToThrow { throw errorToThrow }
         return mealsByDay
-            .filter { calendar.dateComponents([.year, .month], from: $0.key) == DateComponents(year: year, month: month) }
+            .filter { calendar.isDate($0.key, equalTo: date, toGranularity: .month) }
             .flatMap(\.value)
             .sorted { $0.meal.occurredAt > $1.meal.occurredAt }
     }

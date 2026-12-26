@@ -25,7 +25,8 @@ private struct DishSuggestionChip: View {
     @ScaledMetric(relativeTo: .subheadline) private var plateSize: CGFloat = 32
     private static let largestPlate: CGFloat = 52
     /// 長い名前 1 つで欄が埋まり、次の候補があると分からなくなるのを防ぐ。
-    private static let maxNameWidth: CGFloat = 200
+    @ScaledMetric(relativeTo: .subheadline) private var maxNameWidth: CGFloat = 200
+    private static let largestNameWidth: CGFloat = 280
 
     var body: some View {
         CardPhotoReader(photoID: item.latestPhotoID) { photo, tint in
@@ -34,7 +35,7 @@ private struct DishSuggestionChip: View {
                 Text(item.dish.name.value)
                     .appFont(.subheadline)
                     .lineLimit(1)
-                    .frame(maxWidth: Self.maxNameWidth, alignment: .leading)
+                    .frame(maxWidth: min(maxNameWidth, Self.largestNameWidth), alignment: .leading)
                     .fixedSize(horizontal: true, vertical: false)
             }
             .foregroundStyle(AppColor.cardInk)

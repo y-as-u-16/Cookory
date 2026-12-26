@@ -154,7 +154,9 @@ struct CaptureDateTests {
     @Test func 元の写真の識別子を記録に残す() async throws {
         let viewModel = makeViewModel()
 
-        await viewModel.save(photos: [photo(nil, id: "A"), photo(nil)])
+        await viewModel.save(photos: [
+            photo(nil, id: "A"), photo(nil), StubPickedPhoto("読めない", data: nil),
+        ])
 
         #expect(viewModel.savedRecord?.libraryPhotoIDs == ["A"])
     }

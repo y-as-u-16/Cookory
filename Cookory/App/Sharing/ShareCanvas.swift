@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 ///
 /// 9:16 の 1 枚だけ作る。Instagram ストーリーズ・LINE のトーク・TikTok が
 /// この比率で、利用者にトリミングをさせないことが共有の摩擦を最も下げる。
-struct ShareCanvas {
+nonisolated struct ShareCanvas {
     /// ストーリーズの標準サイズ。
     static let width: CGFloat = 1080
     static let height: CGFloat = 1920
@@ -32,7 +32,7 @@ struct ShareCanvas {
     private static let fontName = "HiraMaruProN-W4"
 
     /// 上から順に並べる文字。
-    struct Line {
+    nonisolated struct Line {
         let text: String
         let size: CGFloat
         var isBold = false

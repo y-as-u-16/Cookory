@@ -27,12 +27,16 @@ struct ShareMonthUseCase: Sendable {
                 photos.append(photo)
             }
         }
-        return try renderer.render(MonthShareImageRenderer.Content(
+        let content = MonthShareImageRenderer.Content(
             month: summary.month.formatted(.dateTime.year().month(.wide).locale(locale)),
             headline: String(localized: Self.headline(for: summary)),
-            topDish: summary.topDish.map { String(localized: L10n.monthTopDish($0.name, $0.count)) },
+            topDish: summary.topDish.map { String(localized: L10n.monthTopDish(
+                MonthShareImageRenderer.fittedDishName($0.name), $0.count
+            )) },
             photos: photos
-        ))
+        )
+        // 写真の展開と描画で画面を止めない。
+        return try await Task.detached { [renderer] in try renderer.render(content) }.value
     }
 
     /// 料理名を付けていない月は、日数だけを伝える。

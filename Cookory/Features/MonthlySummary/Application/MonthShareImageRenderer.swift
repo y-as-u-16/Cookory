@@ -2,16 +2,15 @@ import CoreGraphics
 import Foundation
 
 /// 月のまとめの、SNS へ投稿する画像を描く。写真を丸い皿にして並べる。
-struct MonthShareImageRenderer: Sendable {
+nonisolated struct MonthShareImageRenderer: Sendable {
     /// これより増やすと、スマホの画面で何の料理か分からない大きさになる。
     static let photoLimit = 9
 
     private static let plateGap: CGFloat = 28
     private static let photoGap: CGFloat = 56
-    private static let maxTopDishLines = 2
     private static let topDishSize: CGFloat = 44
 
-    struct Content: Sendable {
+    nonisolated struct Content: Sendable {
         let month: String
         let headline: String
         let topDish: String?
@@ -48,6 +47,11 @@ struct MonthShareImageRenderer: Sendable {
         return try canvas.png()
     }
 
+    /// 文に入れる前に名前だけを切る。文ごと切ると、末尾の回数が消える。
+    static func fittedDishName(_ name: String) -> String {
+        ShareCanvas.truncated(name, size: topDishSize, isBold: false, maxLines: 1)
+    }
+
     /// 段ごとの写真の番号。最後の段が 1 枚だけ余らないよう、4 枚までは 2 列にする。
     static func rows(count: Int) -> [Range<Int>] {
         let count = max(count, 1)
@@ -78,12 +82,7 @@ struct MonthShareImageRenderer: Sendable {
             ShareCanvas.Line(text: content.month, size: 84, isBold: true),
             ShareCanvas.Line(text: content.headline, size: 52, spacing: 28),
             content.topDish.map {
-                ShareCanvas.Line(
-                    text: ShareCanvas.truncated(
-                        $0, size: topDishSize, isBold: false, maxLines: maxTopDishLines
-                    ),
-                    size: topDishSize, alpha: 0.8, spacing: 22
-                )
+                ShareCanvas.Line(text: $0, size: topDishSize, alpha: 0.8, spacing: 22)
             },
             ShareCanvas.signature,
         ].compactMap(\.self)

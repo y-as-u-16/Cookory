@@ -103,6 +103,9 @@ struct PhotoImportView: View {
 
     @ViewBuilder
     private var notices: some View {
+        if viewModel.phase == .reviewing, viewModel.failedCount > 0 {
+            InlineErrorView(message: L10n.importFailedCount(viewModel.failedCount))
+        }
         if viewModel.alreadyRecordedCount > 0 {
             Text(L10n.importAlreadyRecorded(viewModel.alreadyRecordedCount))
                 .appFont(.subheadline)
@@ -199,9 +202,10 @@ struct PhotoImportView: View {
         }
     }
 
-    /// 別のタブや記録の詳細を見ている間は続ける。
+    /// 別のタブや記録の詳細を見ている間と、捨てるかを尋ねている間は続ける。
     private func stopIfClosed() {
-        guard !router.path.contains(.importPhotos(initialPhotos)) else { return }
+        guard !router.isConfirmingDiscard,
+              !router.path.contains(.importPhotos(initialPhotos)) else { return }
         viewModel.stop()
     }
 }

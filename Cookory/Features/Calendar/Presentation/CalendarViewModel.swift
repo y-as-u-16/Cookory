@@ -35,12 +35,9 @@ final class CalendarViewModel {
     }
 
     func load() async {
-        let components = calendar.dateComponents([.year, .month], from: displayedMonth)
-        guard let year = components.year, let month = components.month else { return }
-
         do {
-            summaries = try await query.daySummaries(year: year, month: month, calendar: calendar)
-            monthMeals = try await query.meals(year: year, month: month, calendar: calendar)
+            summaries = try await query.daySummaries(inMonthOf: displayedMonth, calendar: calendar)
+            monthMeals = try await query.meals(inMonthOf: displayedMonth, calendar: calendar)
             monthError = nil
             actionError = nil
         } catch {
@@ -154,6 +151,7 @@ final class CalendarViewModel {
 
 extension Calendar {
     func startOfMonth(for date: Date) -> Date {
-        self.date(from: dateComponents([.year, .month], from: date)) ?? startOfDay(for: date)
+        // 年と月だけに分けて戻すと、和暦の設定で昔の元号の年が今の元号に化ける。
+        dateInterval(of: .month, for: date)?.start ?? startOfDay(for: date)
     }
 }

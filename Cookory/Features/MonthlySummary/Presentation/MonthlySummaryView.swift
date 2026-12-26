@@ -16,6 +16,12 @@ struct MonthlySummaryView: View {
         ScrollView {
             content.padding()
         }
+        // 写真の多い月を下まで送っていても、失敗に気づけるようにする。
+        .safeAreaInset(edge: .top) {
+            if let message = viewModel.shareError {
+                InlineErrorView(message: message).padding().background(.bar)
+            }
+        }
         .navigationTitle(Text(L10n.monthTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { shareButton }
@@ -25,8 +31,11 @@ struct MonthlySummaryView: View {
                 set: { if !$0 { viewModel.dismissShare() } }
             )
         ) {
-            if let image = viewModel.shareImage {
-                ShareSheetView(image: image)
+            if let image = viewModel.shareImage, let summary = viewModel.summary {
+                ShareSheetView(
+                    image: image,
+                    description: Text(summary.month, format: .dateTime.year().month(.wide))
+                )
             }
         }
         // 詳細画面で直したり消したりして戻ったときに反映させる。
@@ -43,9 +52,6 @@ struct MonthlySummaryView: View {
         case .loaded(let summary):
             VStack(alignment: .leading, spacing: 24) {
                 MonthlySummaryPanel(summary: summary)
-                if let message = viewModel.shareError {
-                    InlineErrorView(message: message)
-                }
                 MonthlyPhotoGrid(photos: summary.photos, onSelectMeal: onSelectMeal)
             }
         }
@@ -107,11 +113,14 @@ private struct MonthlyPhotoGrid: View {
     let photos: [MonthlyPhoto]
     let onSelectMeal: (UUID) -> Void
 
+    @Environment(\.locale) private var locale
     private static let plateSize: CGFloat = 104
+    /// 特大の文字では、日付が列に収まらず途中で折り返す。
+    @ScaledMetric(relativeTo: .caption) private var columnWidth = plateSize
 
     var body: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: Self.plateSize), spacing: 12)], spacing: 16
+            columns: [GridItem(.adaptive(minimum: columnWidth), spacing: 12)], spacing: 16
         ) {
             ForEach(photos) { photo in
                 Button { onSelectMeal(photo.mealID) } label: { cell(photo) }
@@ -133,6 +142,6 @@ private struct MonthlyPhotoGrid: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(photo.takenAt, format: .dateTime.month().day()))
-        .accessibilityValue(Text(photo.dishNames.joined(separator: "、")))
+        .accessibilityValue(Text(photo.dishNames.formatted(.list(type: .and).locale(locale))))
     }
 }

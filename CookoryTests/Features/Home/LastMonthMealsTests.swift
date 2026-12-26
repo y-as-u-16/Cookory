@@ -69,13 +69,19 @@ struct LastMonthMealsTests {
     }
 
     @Test func 多すぎるときは今日に近いものを選ぶ() async throws {
-        try await save((0..<24).map { "2026-08-20T\(String(format: "%02d", $0)):00:00" })
-        try await save(["2026-08-17T12:00:00", "2026-09-19T12:00:00"])
+        try await save((0..<20).map { "2026-08-23T\(String(format: "%02d", $0)):00:00" })
+        try await save(["2026-08-20T12:00:00", "2026-09-19T12:00:00"])
 
         let dates = try await lastMonth(now: "2026-09-20T12:00:00")
 
         #expect(dates.count == GetHomeContentUseCase.lastMonthMealLimit)
-        #expect(try !dates.contains(date("2026-08-17T12:00:00")))
+        #expect(try dates.last == date("2026-08-20T12:00:00"))
         #expect(dates == dates.sorted(by: >))
+    }
+
+    @Test func 最新の一皿を除いても上限まで出す() async throws {
+        try await save((0..<11).map { "2026-08-20T\(String(format: "%02d", $0)):00:00" })
+
+        #expect(try await lastMonth(now: "2026-09-20T12:00:00").count == GetHomeContentUseCase.lastMonthMealLimit)
     }
 }

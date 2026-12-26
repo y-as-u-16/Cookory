@@ -5,16 +5,16 @@ import Foundation
 /// 「その月の日別サムネイル」は画面都合の集計で、MealRecordRepository に足すと
 /// 集約の窓口が画面のために肥大化する。Query として分離する（ARCHITECTURE.md #19-22）。
 protocol CalendarMealQuery: Sendable {
-    /// 指定した月の日別サマリーを返す。記録のある日だけを含む。
+    /// その日時を含む月の日別サマリーを返す。記録のある日だけを含む。
     ///
     /// - Parameter calendar: 月の境界判定に使う。タイムゾーンを明示するために受け取る。
-    func daySummaries(year: Int, month: Int, calendar: Calendar) async throws -> [CalendarDaySummary]
+    func daySummaries(inMonthOf date: Date, calendar: Calendar) async throws -> [CalendarDaySummary]
 
     /// 指定した日の記録を返す。
     func meals(on date: Date, calendar: Calendar) async throws -> [CalendarMeal]
 
-    /// 指定した月の記録を新しい順に返す。
-    func meals(year: Int, month: Int, calendar: Calendar) async throws -> [CalendarMeal]
+    /// その日時を含む月の記録を新しい順に返す。
+    func meals(inMonthOf date: Date, calendar: Calendar) async throws -> [CalendarMeal]
 }
 
 /// 一覧に出す 1 件。何を作った日かは料理名でしか分からないため、

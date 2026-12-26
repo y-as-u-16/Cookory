@@ -30,7 +30,7 @@ struct GetHomeContentUseCase: Sendable {
             recentMeals: recent,
             latestDish: try await latestDish(of: recent.first),
             lastMonthMeals: try await named(
-                lastMonthMeals(now: now, calendar: calendar).filter { $0.id != recent.first?.id }
+                lastMonthMeals(excluding: recent.first?.id, now: now, calendar: calendar)
             ),
             forgottenDishes: try await forgottenDishes(
                 dishes, now: now, calendar: calendar
@@ -48,7 +48,9 @@ struct GetHomeContentUseCase: Sendable {
     /// 1 か月前の今日の前後に作ったものを、新しい順に返す。
     ///
     /// 31 日の 1 か月前が無い月は、その月の末日を中心にする。
-    private func lastMonthMeals(now: Date, calendar: Calendar) async throws -> [MealRecord] {
+    private func lastMonthMeals(
+        excluding latestID: UUID?, now: Date, calendar: Calendar
+    ) async throws -> [MealRecord] {
         guard let center = calendar.date(byAdding: .month, value: -1, to: now) else { return [] }
         let day = calendar.startOfDay(for: center)
         guard let start = calendar.date(byAdding: .day, value: -Self.lastMonthMarginDays, to: day),
@@ -56,6 +58,7 @@ struct GetHomeContentUseCase: Sendable {
         else { return [] }
 
         return try await mealRepository.fetch(in: start..<end)
+            .filter { $0.id != latestID }
             .sorted { $0.distance(to: center) < $1.distance(to: center) }
             .prefix(Self.lastMonthMealLimit)
             .sorted { $0.occurredAt > $1.occurredAt }

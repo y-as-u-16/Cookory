@@ -77,6 +77,9 @@ enum L10n {
     static func importResume(_ count: Int) -> LocalizedStringResource { t("import.button.resume \(count)") }
     static var importSaved: LocalizedStringResource { t("import.saved") }
     static var importFailed: LocalizedStringResource { t("import.failed") }
+    static func importFailedCount(_ count: Int) -> LocalizedStringResource {
+        t("import.failedCount \(count)")
+    }
     static var importDate: LocalizedStringResource { t("import.field.date") }
     static var importDateUnknown: LocalizedStringResource { t("import.date.unknown") }
     static var importInclude: LocalizedStringResource { t("import.field.include") }

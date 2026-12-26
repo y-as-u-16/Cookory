@@ -3,6 +3,8 @@ import SwiftUI
 /// 共有シート。画像のプレビューを添えて渡す。
 struct ShareSheetView: View {
     let image: ShareImage
+    /// 画像が何のものか。VoiceOver で読み上げる。
+    let description: Text
 
     var body: some View {
         VStack(spacing: 20) {
@@ -12,6 +14,7 @@ struct ShareSheetView: View {
                     .scaledToFit()
                     .frame(maxHeight: 420)
                     .clipShape(RoundedRectangle(cornerRadius: CornerRadius.hero))
+                    .accessibilityLabel(description)
             }
             ShareLink(item: image, preview: SharePreview("Cookory")) {
                 Label(L10n.dishShare, systemImage: "square.and.arrow.up")

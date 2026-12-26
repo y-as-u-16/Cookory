@@ -47,6 +47,8 @@ final class PhotoImportViewModel: DiscardConfirming {
         groups.filter { if case .saved = $0.status { true } else { false } }.count
     }
 
+    var failedCount: Int { groups.filter { $0.isIncluded && $0.status == .failed }.count }
+
     var isFinished: Bool { phase == .reviewing && savedCount > 0 && remainingCount == 0 }
 
     var needsDiscardConfirmation: Bool {
@@ -126,11 +128,21 @@ final class PhotoImportViewModel: DiscardConfirming {
 
     /// まだ保存していない記録を 1 件ずつ保存する。1 件の失敗で残りを諦めない。
     func save() async {
-        guard phase == .reviewing else { return }
-        let targets = groups.filter(\.isRemaining)
-        guard !targets.isEmpty else { return }
-
+        guard phase == .reviewing, remainingCount > 0 else { return }
         let run = startRun()
+        phase = .saving(done: 0, total: remainingCount)
+
+        do {
+            try await excludeRecordedPhotos(run: run)
+        } catch {
+            guard currentRun == run else { return }
+            errorMessage = L10n.errorLoad
+            finishRun()
+            return
+        }
+        guard currentRun == run else { return }
+
+        let targets = groups.filter(\.isRemaining)
         for (index, group) in targets.enumerated() {
             phase = .saving(done: index, total: targets.count)
             await save(group, run: run)
@@ -138,6 +150,18 @@ final class PhotoImportViewModel: DiscardConfirming {
         }
         finishRun()
     }
+
+    /// 確かめている間に、別のタブで同じ写真を記録していることがある。
+    private func excludeRecordedPhotos(run: UUID) async throws {
+        let recordedIDs = try await photoReferenceQuery.recordedLibraryPhotoIDs()
+        guard currentRun == run else { return }
+        let checked = groups.map { $0.isRemaining ? $0.excluding(recordedIDs) : $0 }
+        alreadyRecordedCount += groups.reduce(0) { $0 + $1.items.count }
+            - checked.reduce(0) { $0 + $1.items.count }
+        groups = checked.filter { !$0.items.isEmpty }
+    }
+
+    func didDiscard() { stop() }
 
     /// 途中でやめる。保存できた記録は残り、続きはあとから再開できる。
     func stop() {

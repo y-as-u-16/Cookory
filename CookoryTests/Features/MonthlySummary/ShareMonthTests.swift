@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import ImageIO
 import Testing
@@ -90,6 +91,65 @@ struct ShareMonthTests {
 
         #expect(ShareMonthUseCase.headline(for: unnamed).key == L10n.monthDays(1).key)
         #expect(ShareMonthUseCase.headline(for: named).key == L10n.monthDaysAndDishes(1, 1).key)
+    }
+
+    @Test func 日数と種類数を取り違えない() {
+        let meals = [("唐揚げ", 0), ("カレー", 0), ("味噌汁", 1), ("サラダ", 1), ("豚汁", 1)].map { name, day in
+            CalendarMeal(meal: MealRecord(occurredAt: month.addingTimeInterval(Double(day) * 86_400)), dishNames: [name])
+        }
+        var text = ShareMonthUseCase.headline(for: MonthlySummary(month: month, meals: meals, calendar: .current))
+        text.locale = Locale(identifier: "ja_JP")
+
+        #expect(String(localized: text) == "2日、5種類の料理を作りました")
+    }
+
+    @Test func 長い料理名でも回数まで2行に収まる() {
+        let name = MonthShareImageRenderer.fittedDishName(String(repeating: "漢", count: DishName.maxLength))
+        var text = L10n.monthTopDish(name, 12)
+
+        #expect(name.hasSuffix("…"))
+        for language in ["ja_JP", "en_US"] {
+            text.locale = Locale(identifier: language)
+            let lines = ShareCanvas.lineCount(
+                String(localized: text), width: ShareCanvas.contentWidth, size: 44, isBold: false
+            )
+            #expect(lines <= 2)
+        }
+    }
+
+    /// 写真が安全域の外や文字の上に重ならず、枚数ぶん描かれているか。
+    @Test(arguments: [1, 3, 9])
+    func 写真を枚数ぶん安全域の中に描く(count: Int) throws {
+        let data = try MonthShareImageRenderer().render(MonthShareImageRenderer.Content(
+            month: "2026年9月", headline: "9日、7種類の料理を作りました", topDish: "いちばん作ったのは「唐揚げ」（3回）",
+            photos: Array(repeating: TestPhoto.jpeg(), count: count)
+        ))
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let (width, height) = (image.width, image.height)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let context = try #require(CGContext(
+            data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+        var plateArea = 0
+        var painted = Set<Int>()
+        for y in 0..<height {
+            for x in 0..<width {
+                let index = (y * width + x) * 4
+                if abs(Int(pixels[index]) - 204) < 12, abs(Int(pixels[index + 1]) - 102) < 12,
+                   abs(Int(pixels[index + 2]) - 51) < 12 { plateArea += 1 }
+                if pixels[index] != pixels[0] || pixels[index + 1] != pixels[1] { painted.insert(y) }
+            }
+        }
+        let radius = Double(MonthShareImageRenderer.plateSize(count: count)) / 2
+        let expected = Double(count) * .pi * radius * radius
+
+        #expect(abs(Double(plateArea) - expected) < expected * 0.03)
+        #expect(try #require(painted.min()) >= Int(ShareCanvas.safeTop))
+        #expect(try #require(painted.max()) < height - Int(ShareCanvas.safeBottom))
     }
 
     @Test func 写真の段の分け方() {

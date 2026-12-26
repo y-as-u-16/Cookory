@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// 料理 1 品の、SNS へ投稿する画像を描く。
-struct ShareImageRenderer: Sendable {
+nonisolated struct ShareImageRenderer: Sendable {
     /// 名前とメモの行数の上限。際限なく伸ばすと、写真に残る高さが無くなる。
     static let maxNameLines = 3
     static let maxSublineLines = 2
@@ -12,7 +12,7 @@ struct ShareImageRenderer: Sendable {
 
     private static let photoGap: CGFloat = 48
 
-    struct Content: Sendable {
+    nonisolated struct Content: Sendable {
         /// 図鑑の番号。
         var number: Int?
         let dishName: String
