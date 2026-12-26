@@ -1485,6 +1485,22 @@
         }
       }
     },
+    "settings.link.privacy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://y-as-u-16.github.io/privacy/cookory/"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://y-as-u-16.github.io/privacy/cookory/en/"
+          }
+        }
+      }
+    },
     "settings.followSystem": {
       "localizations": {
         "ja": {
