@@ -1,49 +1,55 @@
 # App Store 掲載画像の作り方
 
-## 1. スクリーンショットを撮る
+撮影 → 合成 → 見て確かめる → 登録、の順に進める。登録は、できた画像の確認が済んでから行う。
 
-デモデータは `-seedDemoData` でアプリが自前で投入する（`DemoDataSeeder`）。
-実データがある端末では投入しないため、**シミュレータを消してから撮る**。
+## 1. 画面を撮る
+
+撮影専用の iPhone 17 Pro Max のシミュレータを使う。画面の大きさ（1320×2868）が
+App Store の 6.9 インチ用と同じで、拡大や縮小をせずに済む。無ければ作る:
+
+```bash
+xcrun simctl create Cookory-StorePhotos "iPhone 17 Pro Max"
+```
+
+表示された UDID を渡して、日本語と英語を撮る:
+
+```bash
+tools/appstore/capture-screenshots.sh <UDID> ja /tmp/shots-ja
+tools/appstore/capture-screenshots.sh <UDID> en /tmp/shots-en
+```
+
+**このスクリプトは端末の中身をすべて消す。** デモデータは記録が 1 件でもあると
+投入されず、前の言語のデータが残るため。ほかのアプリが入った端末を消さないよう、
+名前が `Cookory-StorePhotos` で始まる端末でしか動かない。
+
+消したあとは、ステータスバーを 9:41・電波と電池は満タンに揃え、
+`CookoryUITests/ScreenshotTests.swift` を実行して PNG を取り出す。
+画像の名前は画面の名前（`cookbook.png` など）になる。5 枚そろうと端末を停止する。
+失敗したときは、ログを調べられるように起動したまま終わる。
+
+デモデータは `-seedDemoData` でアプリが自分で投入する（`DemoDataSeeder`）。
 料理名とメモは、アプリの表示言語に合わせて日本語か英語になる。
 
-```bash
-# 日本語
-xcrun simctl shutdown <device-id>; xcrun simctl erase <device-id>
-xcodebuild test -project Cookory.xcodeproj -scheme Cookory \
-  -destination 'platform=iOS Simulator,id=<device-id>' \
-  -only-testing:CookoryUITests/ScreenshotTests \
-  -testLanguage ja -testRegion JP -resultBundlePath /tmp/shots-ja.xcresult
+記録の時刻は、撮影した時刻から「N 日前」にずらしたものになる。記録の詳細に唐揚げの
+夕食の時刻が出るので、**夕方から夜に撮る**。月の初めに撮ると、カレンダーがほぼ空になる。
 
-# 英語。消し直さないと日本語のデモデータが残る
-xcrun simctl shutdown <device-id>; xcrun simctl erase <device-id>
-xcodebuild test -project Cookory.xcodeproj -scheme Cookory \
-  -destination 'platform=iOS Simulator,id=<device-id>' \
-  -only-testing:CookoryUITests/ScreenshotTests \
-  -testLanguage en -testRegion US -resultBundlePath /tmp/shots-en.xcresult
-```
+ビルドの置き場所を分けたいときは、環境変数 `DERIVED_DATA` で指定する。
 
-xcresult から PNG を取り出して名前を戻す:
-
-```bash
-xcrun xcresulttool export attachments \
-  --path /tmp/shots-ja.xcresult --output-path /tmp/ex-ja
-
-mkdir -p /tmp/shots-ja && cd /tmp/ex-ja
-for f in *.png; do
-  NAME=$(grep -A5 "\"$f\"" manifest.json | grep -oE '[0-9]{2}-[a-z-]+' | head -1)
-  [ -n "$NAME" ] && cp "$f" "/tmp/shots-ja/$NAME.png"
-done
-```
-
-## 2. キャッチコピーを合成する
+## 2. 背景とキャッチコピーを合成する
 
 ```bash
 swift tools/appstore/compose-screenshots.swift /tmp/shots-ja fastlane/screenshots/ja ja
 swift tools/appstore/compose-screenshots.swift /tmp/shots-en fastlane/screenshots/en-US en
 ```
 
-出力は 1320×2868（App Store 6.9インチ必須サイズ）、アルファ無し。
-App Store Connect はアルファ付き PNG を拒否するため、書き出し前に落としている。
+出力は 1320×2868、アルファ無し。App Store Connect はアルファ付きの PNG を拒否する。
+
+並び順・コピー・背景の色は、スクリプトの先頭の `shots` で決める。並べた順に
+`01-` からの番号が付き、その順に掲載される。
+
+出力先に別の名前の PNG があると止まる。登録用のスクリプトはフォルダの PNG を
+すべて送るため、古い画像が混ざる。`fastlane/screenshots/` は git に入らないので、
+前の画像は消さずに、このフォルダの外へ移して残す。
 
 ## デモデータの料理写真
 
@@ -117,9 +123,6 @@ git は消した画像も履歴に残すため、差し替えるたびにリポ�
 
 ### デモデータが入らない
 
-`DemoDataSeeder` は既に記録があると何もしない。前回の撮影データが残っていると
-古い画像のまま撮れてしまうため、必ず `simctl erase` してから撮る。
-
 写真が 1 枚でも読めないと、何も投入せずにエラー画面になる。どの写真かは、
 端末を起動したままログで確かめる:
 
@@ -134,10 +137,15 @@ xcrun simctl spawn <device-id> log show --last 5m \
 確認している。戻るボタンやナビゲーションバーは図鑑にも存在するため、
 それらで確認すると失敗を検出できない。
 
+### OS のお知らせが写り込む
+
+消去した直後の端末では「Apple Intelligence の準備ができました」などのお知らせが
+画面の上に出ることがある。撮影テストは消えるまで待つが、できた画像は必ず目で見る。
+
 ### シミュレータが不安定
 
 `Application failed preflight checks` や `server died` は端末側の問題で、
-コードの誤りではない。`simctl erase` してから再実行する。
+コードの誤りではない。撮影スクリプトをもう一度実行する（毎回、消去から始まる）。
 
 ## ASC の画面でしか設定できないもの
 
@@ -169,6 +177,10 @@ bundle exec fastlane upload_text_only
 ```
 
 ### スクリーンショット
+
+送られるのは、**コマンドを実行した作業フォルダの** `fastlane/screenshots/` の画像。
+git に入らず、ワークツリーごとに中身が違う。別の場所で合成したときは、古い画像を
+外へ移してから新しい画像を写す。送る直前に、中の画像を開いて確かめる。
 
 ```bash
 bundle exec ruby tools/appstore/sync_screenshots.rb

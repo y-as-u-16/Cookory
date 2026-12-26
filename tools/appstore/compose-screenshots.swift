@@ -4,172 +4,293 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-// App Store 6.9インチ必須サイズ
-let W = 1320.0, H = 2868.0
+// App Store 掲載画像を合成する。
+//
+//   swift tools/appstore/compose-screenshots.swift <撮った画面の場所> <出力先> <ja|en>
+
+/// App Store の 6.9 インチ用のサイズ。撮った画面もこのサイズでなければならない。
+let canvas = NSSize(width: 1320, height: 2868)
+
+// MARK: - 掲載する内容
+
+struct Copy {
+    let title: String
+    let subtitle: String
+}
+
+enum Theme {
+    case vermilion, yellow, peach, green, cream
+}
+
+/// 皿の形に切って端末の外に置く料理写真。位置は左上が原点の中心座標。
+struct Plate {
+    let photo: String
+    let center: NSPoint
+    let diameter: CGFloat
+}
 
 struct Shot {
-    let file: String
-    let caption: String
-    let sub: String
+    let screen: String
+    let theme: Theme
+    let ja: Copy
+    let en: Copy
+    var plates: [Plate] = []
 }
 
-let args = CommandLine.arguments
-guard args.count >= 4 else {
-    print("usage: compose <srcDir> <outDir> <ja|en>")
-    exit(1)
+/// 並び順がそのまま掲載順になる。
+let shots = [
+    Shot(
+        screen: "cookbook", theme: .vermilion,
+        ja: Copy(title: "作った料理が、\n図鑑になる。", subtitle: "写真で残す、わが家の料理記録"),
+        en: Copy(title: "Your cooking,\ncollected.", subtitle: "A photo log of every dish you make"),
+        plates: [
+            Plate(photo: "keema-curry-a", center: NSPoint(x: 45, y: 680), diameter: 310),
+            Plate(photo: "karaage-3-a", center: NSPoint(x: 1275, y: 600), diameter: 330),
+        ]
+    ),
+    Shot(
+        screen: "dish-history", theme: .yellow,
+        ja: Copy(title: "同じ料理が、\n前よりうまくなる。", subtitle: "1回目からの道のりが見える"),
+        en: Copy(title: "See every dish\nget better.", subtitle: "Follow it from your very first try")
+    ),
+    Shot(
+        screen: "home", theme: .peach,
+        ja: Copy(title: "撮るだけ。\n数秒で記録。", subtitle: "料理名もメモも、あとからでいい"),
+        en: Copy(title: "Snap it.\nSaved in seconds.", subtitle: "Add the name and notes later")
+    ),
+    Shot(
+        screen: "meal-detail", theme: .green,
+        ja: Copy(title: "評価とコツを、\n次の一皿へ。", subtitle: "うまくいった理由を忘れない"),
+        en: Copy(title: "Rate it. Note it.\nNail it next time.", subtitle: "Never forget what made it work")
+    ),
+    Shot(
+        screen: "calendar", theme: .cream,
+        ja: Copy(title: "いつ何を作ったか、\nひと目で。", subtitle: "写真が並ぶカレンダー"),
+        en: Copy(title: "Your month\nin meals.", subtitle: "A calendar made of your photos")
+    ),
+]
+
+// MARK: - 色と文字
+
+func color(_ hex: UInt32) -> NSColor {
+    NSColor(
+        srgbRed: CGFloat(hex >> 16 & 0xFF) / 255,
+        green: CGFloat(hex >> 8 & 0xFF) / 255,
+        blue: CGFloat(hex & 0xFF) / 255, alpha: 1
+    )
 }
-let srcDir = args[1], outDir = args[2], lang = args[3]
 
-let ja = [
-    Shot(file: "01-home", caption: "作った料理を、写真で残そう。",
-         sub: "撮るだけ。数秒で記録できる"),
-    Shot(file: "02-calendar", caption: "いつ何を作ったか、ひと目で。",
-         sub: "写真が並ぶカレンダー"),
-    Shot(file: "03-cookbook", caption: "料理図鑑が、自然に育つ。",
-         sub: "作った料理だけが並ぶ"),
-    Shot(file: "04-dish-history", caption: "同じ料理の上達まで残せる。",
-         sub: "評価とメモが時系列で並ぶ"),
-    Shot(file: "05-meal-detail", caption: "あとから書き足せる。",
-         sub: "写真だけ先に。料理名は後で"),
-]
-let en = [
-    Shot(file: "01-home", caption: "Keep what you cooked",
-         sub: "Just snap a photo. Done in seconds"),
-    Shot(file: "02-calendar", caption: "Your month at a glance",
-         sub: "A calendar made of your photos"),
-    Shot(file: "03-cookbook", caption: "Your cookbook grows itself",
-         sub: "Only the dishes you actually made"),
-    Shot(file: "04-dish-history", caption: "Watch a dish get better",
-         sub: "Ratings and notes over time"),
-    Shot(file: "05-meal-detail", caption: "Fill in the details later",
-         sub: "Photo first. Name it when you can"),
-]
-let shots = lang == "ja" ? ja : en
-
-// 食卓を思わせる暖色。アプリ内の色調に合わせる。
-let topColor = NSColor(srgbRed: 0.847, green: 0.514, blue: 0.259, alpha: 1)
-let bottomColor = NSColor(srgbRed: 0.549, green: 0.278, blue: 0.153, alpha: 1)
-
-for shot in shots {
-    let srcPath = "\(srcDir)/\(shot.file).png"
-    guard let src = NSImage(contentsOfFile: srcPath) else {
-        print("skip: \(srcPath)")
-        continue
+extension Theme {
+    /// 朱色はアプリのボタン、ほかは図鑑カードの色に寄せる。
+    var gradient: (top: NSColor, bottom: NSColor) {
+        switch self {
+        case .vermilion: (color(0xDE6540), color(0xB83E22))
+        case .yellow: (color(0xFFE08A), color(0xF7C65B))
+        case .peach: (color(0xFFD0BC), color(0xF6AE93))
+        case .green: (color(0xDCE8A8), color(0xBFD488))
+        case .cream: (color(0xFBEBDD), color(0xF1D3BC))
+        }
     }
 
-    guard let rep = NSBitmapImageRep(
-        bitmapDataPlanes: nil, pixelsWide: Int(W), pixelsHigh: Int(H),
-        // 描画用。alpha 付きでないと NSGraphicsContext が作れないため、
-        // 不透明化は書き出し直前に行う。
-        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-    ) else { exit(1) }
-    rep.size = NSSize(width: W, height: H)
+    var ink: NSColor {
+        self == .vermilion ? .white : color(0x231815)
+    }
+}
+
+/// アプリと同じく、英数字は SF Rounded、日本語は丸ゴシックで出す。
+func roundedFont(size: CGFloat, weight: NSFont.Weight) -> NSFont {
+    let system = NSFont.systemFont(ofSize: size, weight: weight).fontDescriptor
+    let descriptor = (system.withDesign(.rounded) ?? system).addingAttributes([
+        .cascadeList: [NSFontDescriptor(name: "HiraMaruProN-W4", size: size)],
+    ])
+    return NSFont(descriptor: descriptor, size: size) ?? .systemFont(ofSize: size, weight: weight)
+}
+
+func text(
+    _ string: String, size: CGFloat, weight: NSFont.Weight, ink: NSColor, stroke: CGFloat = 0
+) -> NSAttributedString {
+    let paragraph = NSMutableParagraphStyle()
+    paragraph.alignment = .center
+    paragraph.lineSpacing = size * 0.1
+    return NSAttributedString(string: string, attributes: [
+        .font: roundedFont(size: size, weight: weight),
+        .foregroundColor: ink,
+        .strokeColor: ink,
+        // 丸ゴシックは細いウェイトしか無いため、縁取りで太らせる。太くしすぎると「鑑」などがつぶれる。
+        .strokeWidth: -stroke,
+        .paragraphStyle: paragraph,
+    ])
+}
+
+// MARK: - 描画
+
+struct Failure: Error, CustomStringConvertible {
+    let description: String
+}
+
+func loadImage(_ path: String) throws -> CGImage {
+    guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+        throw Failure(description: "画像を読めない: \(path)")
+    }
+    return image
+}
+
+/// 左上を原点にした枠を、AppKit の左下原点に直す。
+func flipped(_ rect: NSRect) -> NSRect {
+    NSRect(x: rect.minX, y: canvas.height - rect.maxY, width: rect.width, height: rect.height)
+}
+
+/// 描いた文字の下端を返す。
+func drawText(_ string: NSAttributedString, top: CGFloat) -> CGFloat {
+    let margin: CGFloat = 60
+    let width = canvas.width - margin * 2
+    let height = ceil(string.boundingRect(
+        with: NSSize(width: width, height: 1000), options: .usesLineFragmentOrigin
+    ).height)
+    string.draw(
+        with: flipped(NSRect(x: margin, y: top, width: width, height: height)),
+        options: .usesLineFragmentOrigin
+    )
+    return top + height
+}
+
+func fill(_ path: NSBezierPath, _ fillColor: NSColor, shadowBlur: CGFloat, shadowOpacity: CGFloat) {
+    NSGraphicsContext.saveGraphicsState()
+    let shadow = NSShadow()
+    shadow.shadowOffset = NSSize(width: 0, height: -shadowBlur * 0.4)
+    shadow.shadowBlurRadius = shadowBlur
+    shadow.shadowColor = color(0x5A2010).withAlphaComponent(shadowOpacity)
+    shadow.set()
+    fillColor.setFill()
+    path.fill()
+    NSGraphicsContext.restoreGraphicsState()
+}
+
+func draw(_ image: CGImage, in rect: NSRect, clippedBy path: NSBezierPath) {
+    NSGraphicsContext.saveGraphicsState()
+    path.addClip()
+    NSImage(cgImage: image, size: rect.size)
+        .draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1)
+    NSGraphicsContext.restoreGraphicsState()
+}
+
+/// 端末は下を画面の外へ逃がす。全体を収めると、中の文字が小さくて読めない。
+func drawDevice(_ screen: CGImage, top: CGFloat) {
+    let screenWidth: CGFloat = 1060
+    let bezel: CGFloat = 22
+    let screenRadius: CGFloat = 150
+    let screenHeight = screenWidth * canvas.height / canvas.width
+    let screenRect = flipped(NSRect(
+        x: (canvas.width - screenWidth) / 2, y: top + bezel, width: screenWidth, height: screenHeight
+    ))
+    let bodyRect = screenRect.insetBy(dx: -bezel, dy: -bezel)
+    fill(
+        NSBezierPath(roundedRect: bodyRect, xRadius: screenRadius + bezel, yRadius: screenRadius + bezel),
+        color(0x1C1412), shadowBlur: 70, shadowOpacity: 0.45
+    )
+    draw(
+        screen, in: screenRect,
+        clippedBy: NSBezierPath(roundedRect: screenRect, xRadius: screenRadius, yRadius: screenRadius)
+    )
+}
+
+func drawPlate(_ plate: Plate, photo: CGImage) {
+    let rect = flipped(NSRect(
+        x: plate.center.x - plate.diameter / 2, y: plate.center.y - plate.diameter / 2,
+        width: plate.diameter, height: plate.diameter
+    ))
+    fill(NSBezierPath(ovalIn: rect), .white, shadowBlur: 40, shadowOpacity: 0.4)
+    let inner = rect.insetBy(dx: 12, dy: 12)
+    draw(photo, in: inner, clippedBy: NSBezierPath(ovalIn: inner))
+}
+
+/// App Store Connect はアルファ付きの PNG を拒否するため、アルファを持たない場所へ直接描く。
+func compose(_ shot: Shot, language: String, screen: CGImage, photos: [CGImage]) throws -> CGImage {
+    guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+          let context = CGContext(
+              data: nil, width: Int(canvas.width), height: Int(canvas.height),
+              bitsPerComponent: 8, bytesPerRow: 0, space: space,
+              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+          ) else { throw Failure(description: "描画先を作れない") }
+    context.interpolationQuality = .high
 
     NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    guard let ctx = NSGraphicsContext.current?.cgContext else { exit(1) }
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
 
-    NSGradient(starting: topColor, ending: bottomColor)?
-        .draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: -90)
+    NSGradient(starting: shot.theme.gradient.top, ending: shot.theme.gradient.bottom)?
+        .draw(in: NSRect(origin: .zero, size: canvas), angle: -90)
 
-    let para = NSMutableParagraphStyle()
-    para.alignment = .center
-    para.lineSpacing = 8
-
-    let title = NSAttributedString(string: shot.caption, attributes: [
-        .font: NSFont.systemFont(ofSize: 84, weight: .bold),
-        .foregroundColor: NSColor.white,
-        .paragraphStyle: para,
-    ])
-    let subtitle = NSAttributedString(string: shot.sub, attributes: [
-        .font: NSFont.systemFont(ofSize: 44, weight: .medium),
-        .foregroundColor: NSColor.white.withAlphaComponent(0.75),
-        .paragraphStyle: para,
-    ])
-
-    let margin = 80.0
-    let textW = W - margin * 2
-    let titleH = title.boundingRect(
-        with: NSSize(width: textW, height: 500), options: [.usesLineFragmentOrigin]
-    ).height
-    let subH = subtitle.boundingRect(
-        with: NSSize(width: textW, height: 300), options: [.usesLineFragmentOrigin]
-    ).height
-
-    let titleTop = 130.0
-    title.draw(
-        with: NSRect(x: margin, y: H - titleTop - titleH, width: textW, height: titleH),
-        options: [.usesLineFragmentOrigin]
+    let isJapanese = language == "ja"
+    let copy = isJapanese ? shot.ja : shot.en
+    let ink = shot.theme.ink
+    let titleBottom = drawText(
+        text(copy.title, size: 124, weight: .heavy, ink: ink, stroke: isJapanese ? 2.5 : 0), top: 120
     )
-    subtitle.draw(
-        with: NSRect(
-            x: margin, y: H - titleTop - titleH - 28 - subH, width: textW, height: subH
-        ),
-        options: [.usesLineFragmentOrigin]
+    let subtitleBottom = drawText(
+        text(copy.subtitle, size: 52, weight: .semibold, ink: ink),
+        top: titleBottom + 30
     )
+    drawDevice(screen, top: subtitleBottom + 70)
+    for (plate, photo) in zip(shot.plates, photos) { drawPlate(plate, photo: photo) }
 
-    // 端末画面（角丸＋影付き）
-    let deviceW = W * 0.82
-    let scale = deviceW / W
-    let deviceH = H * scale
-    let deviceX = (W - deviceW) / 2
-    let captionBottom = H - titleTop - titleH - 28 - subH
-    let gap = 90.0
-    let deviceY = captionBottom - gap - deviceH
+    guard let image = context.makeImage() else { throw Failure(description: "画像にできない") }
+    return image
+}
 
-    let radius = 58.0 * scale * 2.4
-    let frame = NSRect(x: deviceX, y: deviceY, width: deviceW, height: deviceH)
-
-    ctx.saveGState()
-    ctx.setShadow(
-        offset: CGSize(width: 0, height: -18), blur: 46,
-        color: NSColor.black.withAlphaComponent(0.45).cgColor
-    )
-    let path = NSBezierPath(roundedRect: frame, xRadius: radius, yRadius: radius)
-    NSColor.white.setFill()
-    path.fill()
-    ctx.restoreGState()
-
-    ctx.saveGState()
-    path.addClip()
-    src.draw(in: frame, from: .zero, operation: .sourceOver, fraction: 1.0)
-    ctx.restoreGState()
-
-    NSGraphicsContext.restoreGraphicsState()
-
-    // App Store Connect はアルファ付き PNG を拒否する。
-    // noneSkipLast のコンテキストへ描き直してアルファを落とす。
-    guard let cg = rep.cgImage,
-          let opaqueCtx = CGContext(
-              data: nil, width: Int(W), height: Int(H),
-              bitsPerComponent: 8, bytesPerRow: 0,
-              space: CGColorSpaceCreateDeviceRGB(),
-              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-          ) else {
-        print("context failed: \(shot.file)")
-        continue
-    }
-    opaqueCtx.draw(cg, in: CGRect(x: 0, y: 0, width: W, height: H))
-    guard let flat = opaqueCtx.makeImage() else {
-        print("flatten failed: \(shot.file)")
-        continue
-    }
-
-    // NSBitmapImageRep を経由すると alpha 情報が復活するため、
-    // CGImage を CGImageDestination で直接書き出す。
-    let dest = "\(outDir)/\(shot.file).png"
+func write(_ image: CGImage, to path: String) throws {
     guard let destination = CGImageDestinationCreateWithURL(
-        URL(fileURLWithPath: dest) as CFURL, "public.png" as CFString, 1, nil
-    ) else {
-        print("destination failed: \(shot.file)")
-        continue
-    }
-    let props: [CFString: Any] = [kCGImagePropertyHasAlpha: false]
-    CGImageDestinationAddImage(destination, flat, props as CFDictionary)
+        URL(fileURLWithPath: path) as CFURL, UTType.png.identifier as CFString, 1, nil
+    ) else { throw Failure(description: "書き出し先を作れない: \(path)") }
+    CGImageDestinationAddImage(destination, image, nil)
     guard CGImageDestinationFinalize(destination) else {
-        print("write failed: \(shot.file)")
-        continue
+        throw Failure(description: "書き出せない: \(path)")
     }
-    print("wrote \(dest)")
+}
+
+// MARK: - 実行
+
+func run() throws {
+    let args = CommandLine.arguments
+    guard args.count == 4, ["ja", "en"].contains(args[3]) else {
+        throw Failure(description: "usage: compose-screenshots.swift <撮った画面の場所> <出力先> <ja|en>")
+    }
+    let (sourceDir, outputDir, language) = (args[1], args[2], args[3])
+    let photosDir = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().appendingPathComponent("demo-photos").path
+
+    let outputs = shots.enumerated().map { index, shot in
+        String(format: "%02d-%@.png", index + 1, shot.screen)
+    }
+    try FileManager.default.createDirectory(atPath: outputDir, withIntermediateDirectories: true)
+    // 登録用のスクリプトは中の PNG をすべて送る。古い画像が混ざったまま掲載されるのを防ぐ。
+    let leftovers = try FileManager.default.contentsOfDirectory(atPath: outputDir)
+        .filter { !$0.hasPrefix(".") && $0.lowercased().hasSuffix(".png") && !outputs.contains($0) }
+    guard leftovers.isEmpty else {
+        throw Failure(
+            description: "出力先に別の画像がある。先に移すこと: \(leftovers.sorted().joined(separator: ", "))"
+        )
+    }
+
+    // 途中で失敗したときに新旧の画像が混ざらないよう、全部できてから書き出す。
+    let images = try shots.map { shot in
+        let screen = try loadImage("\(sourceDir)/\(shot.screen).png")
+        guard screen.width == Int(canvas.width), screen.height == Int(canvas.height) else {
+            throw Failure(description: "\(shot.screen) のサイズが違う: \(screen.width)×\(screen.height)")
+        }
+        let photos = try shot.plates.map { try loadImage("\(photosDir)/\($0.photo).jpg") }
+        return try compose(shot, language: language, screen: screen, photos: photos)
+    }
+    for (image, output) in zip(images, outputs) {
+        try write(image, to: "\(outputDir)/\(output)")
+        print("wrote \(outputDir)/\(output)")
+    }
+}
+
+do {
+    try run()
+} catch {
+    FileHandle.standardError.write(Data("\(error)\n".utf8))
+    exit(1)
 }
