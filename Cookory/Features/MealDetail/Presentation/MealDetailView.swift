@@ -107,6 +107,7 @@ struct MealDetailView: View {
             }
             dishSections(detail)
             addDishSection(detail)
+            dateSection
             noteSection(detail)
 
             if let message = viewModel.errorMessage {
@@ -212,6 +213,18 @@ struct MealDetailView: View {
         // 変換中の文字は、欄を離れて確定させないと、空にしたあとの欄に戻ってくる。
         isAddingDish = false
         Task { await viewModel.addSuggestedDish(suggestion) }
+    }
+
+    private var dateSection: some View {
+        Section {
+            DatePicker(
+                String(localized: L10n.mealDetailDate),
+                selection: Binding(
+                    get: { viewModel.occurredAt }, set: { viewModel.setOccurredAt($0) }
+                ),
+                in: ...Date()
+            )
+        }
     }
 
     private func noteSection(_ detail: MealDetail) -> some View {

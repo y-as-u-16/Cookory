@@ -51,6 +51,34 @@ enum L10n {
     static func capturePhotoLimit(_ limit: Int) -> LocalizedStringResource {
         t("capture.photoLimit \(limit)")
     }
+    static var captureDatesTitle: LocalizedStringResource { t("capture.dates.title") }
+    static var captureDatesMessage: LocalizedStringResource { t("capture.dates.message") }
+    static var captureDatesSplit: LocalizedStringResource { t("capture.dates.split") }
+    static var captureDatesTogether: LocalizedStringResource { t("capture.dates.together") }
+
+    // 写真からまとめて記録
+    static var importTitle: LocalizedStringResource { t("import.title") }
+    static var importIntro: LocalizedStringResource { t("import.intro") }
+    static func importReading(_ done: Int, _ total: Int) -> LocalizedStringResource {
+        t("import.reading \(done) \(total)")
+    }
+    static func importSaving(_ done: Int, _ total: Int) -> LocalizedStringResource {
+        t("import.saving \(done) \(total)")
+    }
+    static var importStop: LocalizedStringResource { t("import.button.stop") }
+    static var importReview: LocalizedStringResource { t("import.review") }
+    static var importFinished: LocalizedStringResource { t("import.finished") }
+    static func importAlreadyRecorded(_ count: Int) -> LocalizedStringResource {
+        t("import.alreadyRecorded \(count)")
+    }
+    static func importUnreadable(_ count: Int) -> LocalizedStringResource { t("import.unreadable \(count)") }
+    static func importStart(_ count: Int) -> LocalizedStringResource { t("import.button.start \(count)") }
+    static func importResume(_ count: Int) -> LocalizedStringResource { t("import.button.resume \(count)") }
+    static var importSaved: LocalizedStringResource { t("import.saved") }
+    static var importFailed: LocalizedStringResource { t("import.failed") }
+    static var importDate: LocalizedStringResource { t("import.field.date") }
+    static var importDateUnknown: LocalizedStringResource { t("import.date.unknown") }
+    static var importInclude: LocalizedStringResource { t("import.field.include") }
 
     // カメラ
     static var cameraShutter: LocalizedStringResource { t("camera.button.shutter") }
@@ -72,6 +100,7 @@ enum L10n {
     static var mealDetailDishName: LocalizedStringResource { t("mealDetail.field.dishName") }
     static var mealDetailNoteSection: LocalizedStringResource { t("mealDetail.section.note") }
     static var mealDetailNote: LocalizedStringResource { t("mealDetail.field.note") }
+    static var mealDetailDate: LocalizedStringResource { t("mealDetail.field.date") }
     static var mealDetailSave: LocalizedStringResource { t("mealDetail.button.save") }
     static var mealDetailDelete: LocalizedStringResource { t("mealDetail.button.delete") }
     static var mealDetailDeleteConfirm: LocalizedStringResource { t("mealDetail.delete.confirm") }

@@ -10,6 +10,8 @@ final class CaptureViewModel {
     enum State: Equatable {
         case idle
         case saving
+        /// 撮影日の違う写真が混ざっている。分けるか、まとめるかを利用者が選ぶ。
+        case choosingDates
         case saved(MealRecord)
         case failed(LocalizedStringResource)
     }
@@ -17,12 +19,22 @@ final class CaptureViewModel {
     private struct Attempt {
         let images: [Data]
         let occurredAt: Date
+        var libraryPhotoIDs: [String] = []
+    }
+
+    private struct LoadedPhoto {
+        let data: Data
+        let libraryID: String?
+        let capturedAt: Date?
     }
 
     private(set) var state: State = .idle
 
     /// 保存できなかった写真。撮影した写真はここにしか無い。
     @ObservationIgnored private var failedAttempt: Attempt?
+
+    /// 日付の選び方を待っている写真。
+    @ObservationIgnored private var undecidedAttempt: Attempt?
 
     private let createMealRecord: CreateMealRecordUseCase
     private let day: Date?
@@ -47,6 +59,38 @@ final class CaptureViewModel {
         await save(Attempt(images: images, occurredAt: occurredAt(now: now)))
     }
 
+    /// 写真ライブラリで選んだ写真を、撮影日の記録として保存する。
+    func save(photos: [any PickedPhoto], now: Date = Date()) async {
+        guard !isSaving else { return }
+        state = .saving
+        let loaded = await load(photos, now: now)
+        guard !loaded.isEmpty else {
+            state = .idle
+            return
+        }
+
+        let dates = loaded.compactMap(\.capturedAt)
+        let attempt = Attempt(
+            images: loaded.map(\.data),
+            occurredAt: occurredAt(capturedAt: dates, now: now),
+            libraryPhotoIDs: loaded.compactMap(\.libraryID)
+        )
+        if day == nil, Set(dates.map(calendar.startOfDay)).count > 1 {
+            undecidedAttempt = attempt
+            state = .choosingDates
+        } else {
+            state = .idle
+            await save(attempt)
+        }
+    }
+
+    /// 撮影日の違う写真を、一番早い日の 1 つの記録にまとめる。
+    func saveTogether() async {
+        guard let undecidedAttempt else { return }
+        self.undecidedAttempt = nil
+        await save(undecidedAttempt)
+    }
+
     /// 失敗した保存を、同じ写真と日時でもう一度行う。
     func retry() async {
         guard let failedAttempt else { return }
@@ -56,6 +100,7 @@ final class CaptureViewModel {
     /// 写真を選ぶところからやり直す。
     func reset() {
         failedAttempt = nil
+        undecidedAttempt = nil
         state = .idle
     }
 
@@ -67,7 +112,8 @@ final class CaptureViewModel {
         state = .saving
         do {
             let meal = try await createMealRecord.execute(
-                images: attempt.images, occurredAt: attempt.occurredAt
+                images: attempt.images, occurredAt: attempt.occurredAt,
+                libraryPhotoIDs: attempt.libraryPhotoIDs
             )
             failedAttempt = nil
             state = .saved(meal)
@@ -75,6 +121,29 @@ final class CaptureViewModel {
             failedAttempt = attempt
             state = .failed(Self.message(for: error))
         }
+    }
+
+    /// 読めない写真は飛ばす。残りだけでも記録は成り立つ。
+    private func load(_ photos: [any PickedPhoto], now: Date) async -> [LoadedPhoto] {
+        var loaded: [LoadedPhoto] = []
+        for photo in photos {
+            guard let data = try? await photo.loadData() else { continue }
+            loaded.append(LoadedPhoto(
+                data: data,
+                libraryID: photo.libraryID,
+                capturedAt: PhotoCaptureDateReader.captureDate(
+                    in: data, now: now, timeZone: calendar.timeZone
+                )
+            ))
+        }
+        return loaded
+    }
+
+    /// カレンダーで選んだ日を優先し、その日に撮った写真があれば時刻だけを使う。
+    private func occurredAt(capturedAt dates: [Date], now: Date) -> Date {
+        guard day != nil else { return dates.min() ?? now }
+        let chosen = occurredAt(now: now)
+        return dates.filter { calendar.isDate($0, inSameDayAs: chosen) }.min() ?? chosen
     }
 
     /// 過去の日には今の時刻を組み合わせる。同じ日に続けて記録したとき、

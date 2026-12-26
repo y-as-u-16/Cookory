@@ -10,6 +10,8 @@ struct MealRecord: Identifiable, Hashable, Sendable {
     var note: String?
     private(set) var photoIDs: [UUID]
     private(set) var dishLogIDs: [UUID]
+    /// 元になった写真の、写真ライブラリでの識別子。同じ写真を二重に取り込まないために持つ。
+    let libraryPhotoIDs: [String]
     let createdAt: Date
     private(set) var updatedAt: Date
 
@@ -20,6 +22,7 @@ struct MealRecord: Identifiable, Hashable, Sendable {
         note: String? = nil,
         photoIDs: [UUID] = [],
         dishLogIDs: [UUID] = [],
+        libraryPhotoIDs: [String] = [],
         createdAt: Date = Date(),
         updatedAt: Date? = nil
     ) {
@@ -29,6 +32,7 @@ struct MealRecord: Identifiable, Hashable, Sendable {
         self.note = note?.normalizedOrNil
         self.photoIDs = photoIDs
         self.dishLogIDs = dishLogIDs
+        self.libraryPhotoIDs = libraryPhotoIDs
         self.createdAt = createdAt
         self.updatedAt = updatedAt ?? createdAt
     }
@@ -69,6 +73,13 @@ struct MealRecord: Identifiable, Hashable, Sendable {
         var copy = self
         copy.mealType = mealType
         copy.note = note?.normalizedOrNil
+        copy.updatedAt = date
+        return copy
+    }
+
+    func rescheduled(to newDate: Date, at date: Date = Date()) -> MealRecord {
+        var copy = self
+        copy.occurredAt = newDate
         copy.updatedAt = date
         return copy
     }

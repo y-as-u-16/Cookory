@@ -63,6 +63,13 @@ final class InMemoryMealRecordRepository: MealRecordRepository {
         storage[meal.id] = meal
     }
 
+    /// 調理日は別の Fake が持つので揃えない。揃うことは SwiftData の実装で確かめる。
+    func reschedule(id: UUID, to occurredAt: Date, at date: Date) async throws {
+        try throwIfNeeded()
+        guard let meal = storage[id] else { throw DomainError.notFound(id: id) }
+        storage[id] = meal.rescheduled(to: occurredAt, at: date)
+    }
+
     func delete(id: UUID) async throws {
         try throwIfNeeded()
         storage.removeValue(forKey: id)

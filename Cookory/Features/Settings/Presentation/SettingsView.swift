@@ -3,15 +3,20 @@ import SwiftUI
 struct SettingsView: View {
     @State private var viewModel: SettingsViewModel
     @Environment(AppSettings.self) private var appSettings
+    private let onImportPhotos: () -> Void
 
-    init(viewModel: SettingsViewModel) {
+    init(viewModel: SettingsViewModel, onImportPhotos: @escaping () -> Void) {
         _viewModel = State(wrappedValue: viewModel)
+        self.onImportPhotos = onImportPhotos
     }
 
     var body: some View {
         @Bindable var settings = appSettings
         List {
             Section(String(localized: L10n.settingsDataSection)) {
+                Button(action: onImportPhotos) {
+                    Label(L10n.importTitle, systemImage: "photo.stack")
+                }
                 exportRow
             }
             Section(String(localized: L10n.settingsAppearanceSection)) {

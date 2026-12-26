@@ -100,6 +100,22 @@ struct SwiftDataMealRecordRepository: MealRecordRepository {
         }
     }
 
+    func reschedule(id: UUID, to occurredAt: Date, at date: Date) async throws {
+        try await withPersistenceError {
+            try await store.performAndSave { context in
+                guard let model = try context.fetchOne(FetchDescriptor<MealRecordModel>(
+                    predicate: #Predicate { $0.id == id }
+                )) else { throw DomainError.notFound(id: id) }
+                model.occurredAt = occurredAt
+                model.updatedAt = date
+                let logs = try context.fetch(FetchDescriptor<DishLogModel>(
+                    predicate: #Predicate { $0.mealRecordID == id }
+                ))
+                for log in logs { log.cookedAt = occurredAt }
+            }
+        }
+    }
+
     func delete(id: UUID) async throws {
         try await withPersistenceError {
             try await store.performAndSave { context in

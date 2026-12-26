@@ -8,17 +8,20 @@ import SwiftUI
 struct HomeView: View {
     @State private var viewModel: HomeViewModel
     private let onRecord: () -> Void
+    private let onImportPhotos: () -> Void
     private let onSelectMeal: (UUID) -> Void
     private let onSelectDish: (UUID) -> Void
 
     init(
         viewModel: HomeViewModel,
         onRecord: @escaping () -> Void,
+        onImportPhotos: @escaping () -> Void,
         onSelectMeal: @escaping (UUID) -> Void,
         onSelectDish: @escaping (UUID) -> Void
     ) {
         _viewModel = State(wrappedValue: viewModel)
         self.onRecord = onRecord
+        self.onImportPhotos = onImportPhotos
         self.onSelectMeal = onSelectMeal
         self.onSelectDish = onSelectDish
     }
@@ -163,6 +166,11 @@ struct HomeView: View {
             }
 
             recordButton
+            Button(action: onImportPhotos) {
+                Label(L10n.importTitle, systemImage: "photo.stack")
+                    .appFont(.body)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
         }
         .padding(.top, 8)
     }

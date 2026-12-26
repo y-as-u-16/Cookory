@@ -26,6 +26,11 @@ struct UpdateMealRecordUseCase: Sendable {
         return updated
     }
 
+    /// 食べた日時を変える。まだ来ていない日時にはしない。
+    func reschedule(id: UUID, to occurredAt: Date, now: Date = Date()) async throws {
+        try await mealRepository.reschedule(id: id, to: min(occurredAt, now), at: now)
+    }
+
     /// 料理の名前を変える。図鑑や過去の記録に出る名前もまとめて変わる。
     ///
     /// 同じ名前の料理が既にあるときは弾く。統合すると、統合前の履歴を

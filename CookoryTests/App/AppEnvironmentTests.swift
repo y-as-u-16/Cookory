@@ -127,6 +127,7 @@ struct AppEnvironmentTests {
 
     private struct FailingPhotoReferenceQuery: PhotoReferenceQuery {
         func referencedPhotoIDs() async throws -> Set<UUID> { throw DomainError.persistenceFailed }
+        func recordedLibraryPhotoIDs() async throws -> Set<String> { throw DomainError.persistenceFailed }
     }
 
     private func makeJPEG() -> Data {

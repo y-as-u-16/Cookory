@@ -25,6 +25,10 @@ protocol MealRecordRepository: Sendable {
 
     func save(_ meal: MealRecord) async throws
 
+    /// 食べた日時を変える。料理の調理日も同じ日時に揃える。
+    /// - Throws: 記録が無ければ ``DomainError/notFound(id:)``。
+    func reschedule(id: UUID, to occurredAt: Date, at date: Date) async throws
+
     /// 存在しない ID を渡しても失敗させない。削除の再実行を安全にするため。
     func delete(id: UUID) async throws
 }

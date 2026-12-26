@@ -341,4 +341,24 @@ struct LocalImageStorageListingTests {
 
         #expect(try await makeStorage().storedIDs(createdBefore: Date()).isEmpty)
     }
+
+    /// 撮影日は読むが、撮った場所はどこにも残さない。
+    @Test func 位置情報の入った写真を保存しても残らない() async throws {
+        let storage = try makeStorage()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let photo = TestPhoto.jpeg(takenAt: "2026:09:19 18:30:15", hasLocation: true)
+        #expect(hasLocation(photo))
+
+        let asset = try await storage.save(photo)
+
+        #expect(!hasLocation(try await storage.load(id: asset.id)))
+        #expect(!hasLocation(try await storage.loadThumbnail(id: asset.id)))
+    }
+
+    private func hasLocation(_ data: Data) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        else { return false }
+        return properties[kCGImagePropertyGPSDictionary] != nil
+    }
 }

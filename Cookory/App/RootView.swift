@@ -104,6 +104,7 @@ private struct TabStack: View {
             HomeView(
                 viewModel: HomeViewModel(getHomeContent: container.getHomeContent),
                 onRecord: { router.push(.capture(on: nil)) },
+                onImportPhotos: { router.push(.importPhotos([])) },
                 onSelectMeal: { router.push(.mealDetail($0)) },
                 onSelectDish: { router.push(.dishDetail($0)) }
             )
@@ -206,11 +207,23 @@ private struct TabStack: View {
         case .capture(let day):
             CaptureView(
                 viewModel: CaptureViewModel(createMealRecord: container.createMealRecord, day: day),
-                onSaved: { router.replaceTop(with: .mealDetail($0)) }
+                onSaved: { router.replaceTop(with: .mealDetail($0)) },
+                onSplitByDate: { router.replaceTop(with: .importPhotos($0)) }
+            )
+        case .importPhotos(let photos):
+            PhotoImportView(
+                viewModel: router.unsavedModel(for: route) ?? PhotoImportViewModel(
+                    createMealRecord: container.createMealRecord,
+                    photoReferenceQuery: container.photoReferenceQuery
+                ),
+                initialPhotos: photos,
+                onSelectMeal: { router.push(.mealDetail($0)) },
+                onDone: { router.pop() }
             )
         case .settings:
             SettingsView(
-                viewModel: SettingsViewModel(exportData: container.exportData)
+                viewModel: SettingsViewModel(exportData: container.exportData),
+                onImportPhotos: { router.push(.importPhotos([])) }
             )
         }
     }

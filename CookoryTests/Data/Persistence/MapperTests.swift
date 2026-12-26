@@ -25,13 +25,14 @@ struct MapperTests {
         #expect(model.toDomain().rating == nil)
     }
 
-    @Test func 未知のmealTypeはnilに落ちる() {
+    @Test func 未知のmealTypeや壊れた識別子があっても記録を読める() {
         let model = MealRecordModel(
             id: UUID(), occurredAt: Date(), mealTypeRawValue: "brunch", note: nil,
-            photoIDs: [], dishLogIDs: [], createdAt: Date(), updatedAt: Date()
+            photoIDs: [], dishLogIDs: [], libraryPhotoIDsJSON: "こわれた値", createdAt: Date(), updatedAt: Date()
         )
 
         #expect(model.toDomain().mealType == nil)
+        #expect(model.toDomain().libraryPhotoIDs.isEmpty)
     }
 
     @Test func PhotoAssetが往復できる() {
