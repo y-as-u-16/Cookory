@@ -1,1 +1,9 @@
-First release.
+Cookory has a new look: a cookbook that grows with you.
+
+• Every dish now has its own number and card in your cookbook
+• Follow a dish in photos, from your first try to your latest
+• Each time you cook, add a rating and note what worked
+• Pick a day on the calendar and add a meal to that date
+• Exports now include ingredients and steps
+
+We also fixed many bugs, including cases where unsaved text or photos could be lost.
