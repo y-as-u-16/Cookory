@@ -200,6 +200,7 @@ enum L10n {
     static var settingsLicense: LocalizedStringResource { t("settings.field.license") }
     static var settingsLicenseBody: LocalizedStringResource { t("settings.license.body") }
     static var settingsPrivacy: LocalizedStringResource { t("settings.field.privacy") }
+    static var settingsPrivacyURL: LocalizedStringResource { t("settings.link.privacy") }
 
     static var followSystem: LocalizedStringResource { t("settings.followSystem") }
     static var themeLight: LocalizedStringResource { t("settings.theme.light") }
