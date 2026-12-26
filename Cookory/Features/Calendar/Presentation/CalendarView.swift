@@ -11,6 +11,8 @@ struct CalendarView: View {
     private let onSelectMeal: (UUID) -> Void
     /// 選んでいる日を渡す。選んでいなければ nil。
     private let onRecord: (Date?) -> Void
+    /// 表示中の月を渡す。
+    private let onShowSummary: (Date) -> Void
 
     private static let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
     private static let mealsTitleRowID = "mealsTitleRow"
@@ -18,11 +20,13 @@ struct CalendarView: View {
     init(
         viewModel: CalendarViewModel,
         onSelectMeal: @escaping (UUID) -> Void,
-        onRecord: @escaping (Date?) -> Void
+        onRecord: @escaping (Date?) -> Void,
+        onShowSummary: @escaping (Date) -> Void
     ) {
         _viewModel = State(wrappedValue: viewModel)
         self.onSelectMeal = onSelectMeal
         self.onRecord = onRecord
+        self.onShowSummary = onShowSummary
     }
 
     var body: some View {
@@ -179,6 +183,7 @@ struct CalendarView: View {
     private var mealsSection: some View {
         Section {
             mealsTitle
+            if viewModel.canShowSummary { summaryButton }
             if viewModel.listedMeals.isEmpty, viewModel.errorMessage == nil {
                 Text(viewModel.selectedDate == nil ? L10n.calendarMonthEmpty : L10n.calendarNoRecord)
                     .appFont(.footnote)
@@ -206,6 +211,21 @@ struct CalendarView: View {
                 }
             }
         }
+    }
+
+    private var summaryButton: some View {
+        Button { onShowSummary(viewModel.displayedMonth) } label: {
+            HStack {
+                Label(L10n.monthOpen, systemImage: "photo.on.rectangle.angled")
+                Spacer()
+                Image(systemName: "chevron.forward").accessibilityHidden(true)
+            }
+            .appFont(.body, weight: .semibold)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .foregroundStyle(Color.accentColor)
+        .cardListRow()
     }
 
     private var mealsTitle: some View {

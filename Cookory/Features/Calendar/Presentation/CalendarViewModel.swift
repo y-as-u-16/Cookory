@@ -111,6 +111,9 @@ final class CalendarViewModel {
     /// 下に並べる記録。日を選ぶ前は、その月の記録をすべて見せる。
     var listedMeals: [CalendarMeal] { selectedDate == nil ? monthMeals : selectedDayMeals }
 
+    /// 月のまとめへ進めるか。日を選んでいる間は、その日の記録に絞って見せる。
+    var canShowSummary: Bool { selectedDate == nil && !monthMeals.isEmpty }
+
     func summary(for date: Date) -> CalendarDaySummary? {
         let day = calendar.startOfDay(for: date)
         return summaries.first { $0.date == day }

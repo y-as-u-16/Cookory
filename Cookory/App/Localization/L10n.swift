@@ -26,6 +26,7 @@ enum L10n {
     static var homeTitle: LocalizedStringResource { t("home.title") }
     static var homeRecordButton: LocalizedStringResource { t("home.button.record") }
     static var homeRecentTitle: LocalizedStringResource { t("home.recent.title") }
+    static var homeLastMonthTitle: LocalizedStringResource { t("home.lastMonth.title") }
     static var homeForgottenTitle: LocalizedStringResource { t("home.forgotten.title") }
     static func photoCount(_ count: Int) -> LocalizedStringResource { t("home.a11y.photoCount \(count)") }
     static var homeEmptyTitle: LocalizedStringResource { t("home.empty.title") }
@@ -132,6 +133,21 @@ enum L10n {
         t("calendar.a11y.mealCount \(count)")
     }
     static var calendarNextMonth: LocalizedStringResource { t("calendar.a11y.nextMonth") }
+
+    // 月のまとめ
+    static var monthTitle: LocalizedStringResource { t("month.title") }
+    static var monthOpen: LocalizedStringResource { t("month.open") }
+    static func monthDays(_ days: Int) -> LocalizedStringResource { t("month.days \(days)") }
+    static func monthMeals(_ meals: Int) -> LocalizedStringResource { t("month.meals \(meals)") }
+    static func monthMealsAndDishes(_ meals: Int, _ dishes: Int) -> LocalizedStringResource {
+        t("month.mealsAndDishes \(meals) \(dishes)")
+    }
+    static func monthDaysAndDishes(_ days: Int, _ dishes: Int) -> LocalizedStringResource {
+        t("month.daysAndDishes \(days) \(dishes)")
+    }
+    static func monthTopDish(_ name: String, _ count: Int) -> LocalizedStringResource {
+        t("month.topDish \(name) \(count)")
+    }
 
     // 図鑑
     static var cookbookTitle: LocalizedStringResource { t("cookbook.title") }

@@ -32,8 +32,8 @@ struct ShareDishUseCaseTests {
         let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
         let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
 
-        #expect(image.width == Int(ShareImageRenderer.width))
-        #expect(image.height == Int(ShareImageRenderer.height))
+        #expect(image.width == Int(ShareCanvas.width))
+        #expect(image.height == Int(ShareCanvas.height))
     }
 
     @Test func 写真が無くても生成できる() async throws {
@@ -143,7 +143,7 @@ struct ShareDishUseCaseTests {
     @Test func 写真は縦横比を保って矩形を覆う() {
         let target = CGRect(x: 0, y: 0, width: 100, height: 200)
 
-        let wide = ShareImageRenderer.aspectFillRect(
+        let wide = ShareCanvas.aspectFillRect(
             imageSize: CGSize(width: 400, height: 200), in: target
         )
 

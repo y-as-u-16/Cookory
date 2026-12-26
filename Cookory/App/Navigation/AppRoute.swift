@@ -18,5 +18,7 @@ enum AppRoute: Hashable, Sendable {
     case dishDetail(UUID)
     case recipe(UUID)
     case calendar(Date)
+    /// その日時を含む月のまとめ。
+    case monthlySummary(Date)
     case settings
 }

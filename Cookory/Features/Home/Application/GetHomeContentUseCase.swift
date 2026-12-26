@@ -9,6 +9,9 @@ struct GetHomeContentUseCase: Sendable {
     static let forgottenThresholdDays = 30
     static let recentMealLimit = 10
     static let forgottenDishLimit = 6
+    static let lastMonthMealLimit = 10
+    /// 「今ごろ」と呼べる幅。1 か月前の日の前後に、この日数ずつ広げる。
+    static let lastMonthMarginDays = 3
 
     private let mealRepository: MealRecordRepository
     private let dishRepository: DishRepository
@@ -19,13 +22,16 @@ struct GetHomeContentUseCase: Sendable {
     }
 
     func execute(now: Date = Date(), calendar: Calendar = .current) async throws -> HomeContent {
-        let recent = try await recentMeals()
+        let recent = try await named(mealRepository.fetchRecent(limit: Self.recentMealLimit))
         let dishes = try await dishRepository.fetchAll()
         let week = CookingSummary.week(endingAt: now, calendar: calendar)
 
         return HomeContent(
             recentMeals: recent,
             latestDish: try await latestDish(of: recent.first),
+            lastMonthMeals: try await named(
+                lastMonthMeals(now: now, calendar: calendar).filter { $0.id != recent.first?.id }
+            ),
             forgottenDishes: try await forgottenDishes(
                 dishes, now: now, calendar: calendar
             ),
@@ -39,11 +45,27 @@ struct GetHomeContentUseCase: Sendable {
         )
     }
 
+    /// 1 か月前の今日の前後に作ったものを、新しい順に返す。
+    ///
+    /// 31 日の 1 か月前が無い月は、その月の末日を中心にする。
+    private func lastMonthMeals(now: Date, calendar: Calendar) async throws -> [MealRecord] {
+        guard let center = calendar.date(byAdding: .month, value: -1, to: now) else { return [] }
+        let day = calendar.startOfDay(for: center)
+        guard let start = calendar.date(byAdding: .day, value: -Self.lastMonthMarginDays, to: day),
+              let end = calendar.date(byAdding: .day, value: Self.lastMonthMarginDays + 1, to: day)
+        else { return [] }
+
+        return try await mealRepository.fetch(in: start..<end)
+            .sorted { $0.distance(to: center) < $1.distance(to: center) }
+            .prefix(Self.lastMonthMealLimit)
+            .sorted { $0.occurredAt > $1.occurredAt }
+    }
+
     /// 記録に紐づく料理名を解決する。
-    private func recentMeals() async throws -> [RecentMeal] {
+    private func named(_ meals: [MealRecord]) async throws -> [RecentMeal] {
         var results: [RecentMeal] = []
 
-        for meal in try await mealRepository.fetchRecent(limit: Self.recentMealLimit) {
+        for meal in meals {
             var names: [DishName] = []
             for log in try await dishRepository.fetchLogs(mealRecordID: meal.id) {
                 if let dish = try await dishRepository.find(id: log.dishID) {
@@ -102,4 +124,8 @@ struct GetHomeContentUseCase: Sendable {
             .prefix(Self.forgottenDishLimit)
             .map { $0 }
     }
+}
+
+private extension MealRecord {
+    func distance(to date: Date) -> TimeInterval { abs(occurredAt.timeIntervalSince(date)) }
 }
