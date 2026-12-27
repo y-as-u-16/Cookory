@@ -69,7 +69,7 @@ CI と Guards は `main` への PR と push で動きます。CD は手動で動
 
 | Workflow | Runner | Purpose |
 |---|---|---|
-| [`ci.yml`](../.github/workflows/ci.yml) | `macos-26` | Build and run unit tests |
+| [`ci.yml`](../.github/workflows/ci.yml) | `macos-26` (`ubuntu-latest` to detect changes) | Build and run unit tests |
 | [`architecture.yml`](../.github/workflows/architecture.yml) | `ubuntu-latest` | Enforce dependency rules and block committed secrets |
 | [`cd.yml`](../.github/workflows/cd.yml) | `macos-26` | Deliver to TestFlight (manual only) |
 
@@ -80,8 +80,22 @@ the rate of Linux runners.
 アーキテクチャ検査を Linux で動かしているのは意図的です。Xcode を必要としない
 テキスト検査であり、macOS ランナーは無料枠を Linux の **10 倍** 消費するためです。
 
-`ci.yml` skips documentation-only changes via `paths-ignore`, so editing a
-`.md` file does not burn macOS minutes.
+`ci.yml` skips the build and tests when only documentation changed (`*.md` at
+the root, `docs/`, `LICENSE`). Changes to images elsewhere still run them, as
+they may be app assets.
+
+- Pull requests: a small Linux job (`Detect changes`) decides, and
+  `Build & Test` is skipped by the job's `if`. Do not use `paths-ignore` here:
+  the required check would stay pending and the PR could not be merged.
+- Pushes to `main`: `paths-ignore` skips the whole workflow.
+
+文書だけの変更（ルートの `*.md`・`docs/`・`LICENSE`）では、ビルドとテストを
+飛ばします。それ以外の場所の画像は、アプリの素材のこともあるので飛ばしません。
+
+- PR: Linux の軽いジョブ（`Detect changes`）が変更を見分け、`Build & Test` を
+  ジョブの `if` で飛ばします。ここで `paths-ignore` を使うと、必須チェックが
+  「待ち」のまま残ってマージできなくなるため、使わないでください。
+- `main` への push: `paths-ignore` でワークフローごと飛ばします。
 
 ---
 

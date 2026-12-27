@@ -1,28 +1,21 @@
 # Build & Test / ビルドとテスト
 #
-# Runs on every pull request to main and on direct pushes to main.
-# main への PR、および main への直接 push で実行する。
+# Runs on pull requests to main and on pushes to main. Docs-only changes skip
+# the build and tests.
+# main への PR と push で実行する。文書だけの変更ではビルドとテストを飛ばす。
 name: CI
 
 on:
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
-      - '**/*.png'
-      - '**/*.svg'
+  # Keep in step with the detection in the `changes` job.
+  # 対象は changes ジョブの判定とそろえる。
   push:
     branches: [main]
     paths-ignore:
-      - '**/*.md'
+      - '*.md'
       - 'docs/**'
       - 'LICENSE'
-      - '.gitignore'
-      - '**/*.png'
-      - '**/*.svg'
   workflow_dispatch:
 
 # Cancel superseded runs on the same ref to save free-tier minutes.
@@ -32,8 +25,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # With paths-ignore on pull_request, the required check never reports and a
+  # docs-only PR cannot merge. A job skipped by `if` counts as passing.
+  # pull_request の paths-ignore で飛ばすと必須チェックが付かず、文書だけの PR を
+  # マージできない。ジョブの if で飛ばせば合格として扱われる。
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.detect.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # A PR is checked out as a merge commit; its first parent is the base.
+          # PR のチェックアウトはマージコミットなので、1 つ前がマージ先になる。
+          fetch-depth: 2
+
+      # Exit code 0 means no change outside the docs. Anything else, errors
+      # included, runs the tests.
+      # 終了コード 0 は「文書以外に変更なし」。エラーも含め、それ以外はテストする。
+      - name: Detect docs-only changes
+        id: detect
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git diff --stat --no-renames HEAD^1 HEAD
+            if git diff --quiet --no-renames HEAD^1 HEAD -- . \
+              ':(exclude,glob)*.md' ':(exclude,glob)docs/**' ':(exclude,glob)LICENSE'; then
+              code=false
+            fi
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   test:
     name: Build & Test
+    needs: changes
+    # Skip only on an explicit false: skipping after a failed detection would
+    # pass the required check untested.
+    # 判定に失敗したときに飛ばすとテストなしで合格になるため、false のときだけ飛ばす。
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: macos-26
     timeout-minutes: 30
     env:
