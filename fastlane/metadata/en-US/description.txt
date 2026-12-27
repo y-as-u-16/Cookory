@@ -24,8 +24,9 @@ The home screen surfaces dishes you have not cooked recently, so good ones do no
 ■ Search by dish name or note
 Search covers both dish names and the notes you wrote.
 
-■ Everything stays on your device
-Photos and notes are never transmitted anywhere. The app performs no network communication, works fully offline, and requires no account.
+■ Your photos and records stay on your device
+Your photos, dish names and notes are never sent off your device. No account is required.
+Cookory is free and shows ads. It goes online only for ads, so recording and looking back still work offline. The privacy policy explains what data the ads use.
 
 ■ Take your data with you
 Export every record as a ZIP from Settings. Photos and JSON are included, so you can keep your data before switching devices or deleting the app.

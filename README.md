@@ -102,6 +102,7 @@ Full rationale: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | [docs/APP_DESIGN.md](docs/APP_DESIGN.md) | Product design — concept, UX principles, screens, MVP scope, roadmap |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technical design — layers, entities, persistence, testing, sync strategy |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | How to build, test, and contribute changes |
+| [docs/ADS.md](docs/ADS.md) | Ads — where they appear, consent order, what data the ad SDK handles (Japanese) |
 
 ---
 
@@ -122,6 +123,9 @@ open Cookory.xcodeproj
 `DEVELOPMENT_TEAM` is intentionally empty so the project builds without a
 signing identity. Set your own team in Xcode's *Signing & Capabilities* tab to
 run on a physical device; the simulator needs no configuration.
+
+Debug builds show Google test ads. Your photos and records are never passed to the
+ad SDK.
 
 Run the test suite from the command line:
 

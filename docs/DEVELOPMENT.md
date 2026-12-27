@@ -14,11 +14,15 @@ How to build, test, and extend Cookory.
 | Swift language mode | 5.0 |
 | Test framework | Swift Testing (unit) / XCTest (UI) |
 
-No package manager is required. The project has **zero external dependencies**
-by design — see [ARCHITECTURE.md](ARCHITECTURE.md) §36 on why dependency
-injection is hand-rolled rather than delegated to a DI framework.
+The only external dependencies are the Google ad SDKs (Google Mobile Ads and its
+consent SDK), which Xcode resolves through Swift Package Manager. They may only be
+used in `Cookory/App/Ads` — see [ADS.md](ADS.md). Dependency injection is
+hand-rolled rather than delegated to a DI framework; see
+[ARCHITECTURE.md](ARCHITECTURE.md) §36.
 
-外部依存はゼロです。DI フレームワークを使わない理由は
+外部依存は Google の広告 SDK（同意を取る SDK を含む）だけで、Xcode が Swift Package
+Manager で取得します。使えるのは `Cookory/App/Ads` の中だけです（[ADS.md](ADS.md)）。
+DI フレームワークを使わない理由は
 [ARCHITECTURE.md](ARCHITECTURE.md) 第36条を参照してください。
 
 ---
@@ -56,6 +60,12 @@ xcodebuild test \
 > **テスト実行時に `CODE_SIGNING_ALLOWED=NO` を付けないでください。**
 > `.xctest` バンドルがロードできず `TEST EXECUTE FAILED` になります。
 > シミュレータ向けビルドは署名が自動解決されます。
+
+Debug builds use the Google test ad IDs and work right after cloning. Release
+builds need `Config/Release.xcconfig`; see [ADS.md](ADS.md).
+
+Debug ビルドは Google のテスト用 ID で動くので、clone したままで使えます。Release
+ビルドには `Config/Release.xcconfig` が要ります（[ADS.md](ADS.md)）。
 
 ---
 
@@ -127,8 +137,10 @@ gh workflow run cd.yml --ref main
 | `MATCH_PASSWORD` | 他アプリと共有 | match の暗号化パスフレーズ |
 | `MATCH_DEPLOY_KEY` | 他アプリと共有 | 証明書リポジトリ read 権限の SSH 秘密鍵 |
 | `DEVELOPMENT_TEAM` | 他アプリと共有 | Apple Developer Team ID |
+| `ADMOB_APP_ID` | Cookory 専用 | AdMob のアプリ ID（途中が `~`） |
+| `ADMOB_BANNER_UNIT_ID` | Cookory 専用 | バナーの広告ユニット ID（途中が `/`） |
 
-API キーと証明書は Apple Developer アカウント単位なので、同じアカウントの他アプリと使い回せる。アプリ固有なのはプロビジョニングプロファイルだけで、これは `setup_certificates` が作る。
+API キーと証明書は Apple Developer アカウント単位なので、同じアカウントの他アプリと使い回せる。アプリ固有なのは AdMob の ID とプロビジョニングプロファイルで、プロファイルは `setup_certificates` が作る。AdMob の 2 つが無いか形が違うと、CD は最初に理由を出して止まる（[ADS.md](ADS.md)）。
 
 ### 初回セットアップ
 
@@ -206,10 +218,10 @@ git checkout -- Cookory.xcodeproj/project.pbxproj
 
 ## 4. Architecture enforcement / アーキテクチャの強制
 
-A rule that nothing checks is a rule that decays. These four rules from
+A rule that nothing checks is a rule that decays. The main rules from
 [ARCHITECTURE.md](ARCHITECTURE.md) are machine-verified on every push:
 
-検証されない規約は必ず腐ります。以下の4つは CI で機械的に検査されます。
+検証されない規約は必ず腐ります。主なものは次のとおりで、CI で機械的に検査されます。
 
 | Rule | Check |
 |---|---|
@@ -217,6 +229,8 @@ A rule that nothing checks is a rule that decays. These four rules from
 | §10 — Domain entities are not SwiftData models | No `@Model` under `Cookory/Domain/` |
 | §7, §28 — Views never touch SwiftData directly | No `@Query`/`ModelContext`/`FetchDescriptor` under `Cookory/Features/` |
 | §5, §74 — Repositories are per aggregate | No `protocol <ScreenName>Repository` anywhere |
+| [ADS.md](ADS.md) — Ad SDKs stay in one place | No ad SDK `import` outside `Cookory/App/Ads/` |
+| [ADS.md](ADS.md) — Ads never see the records | No Domain/Data/Features types under `Cookory/App/Ads/` |
 
 Violations are reported as GitHub annotations on the offending line, so they
 appear inline in the pull request diff.
@@ -451,6 +465,7 @@ This repository is public. Before every push, confirm:
 
 - [ ] No API keys, tokens, or credentials in the diff
 - [ ] `DEVELOPMENT_TEAM` is still empty in `project.pbxproj`
+- [ ] No production AdMob IDs (only the Google test IDs belong in the repository)
 - [ ] No `xcuserdata/` files staged (they leak your local username)
 - [ ] No `.xcresult` or `DerivedData/` artifacts staged
 

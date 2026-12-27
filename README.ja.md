@@ -94,6 +94,7 @@ Presentation  →  Application  →  Domain  ←  Data
 | [docs/APP_DESIGN.md](docs/APP_DESIGN.md) | プロダクト設計 — コンセプト、UX原則、画面設計、MVP範囲、ロードマップ |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 技術設計 — レイヤー構成、エンティティ、永続化、テスト、同期戦略 |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | ビルド・テスト・変更の進め方 |
+| [docs/ADS.md](docs/ADS.md) | 広告 — 出す場所、同意の順番、広告 SDK が扱うデータ |
 
 ---
 
@@ -114,6 +115,9 @@ open Cookory.xcodeproj
 `DEVELOPMENT_TEAM` は意図的に空にしてあります。署名情報なしでビルドが通る
 ようにするためです。実機で動かす場合は Xcode の *Signing & Capabilities* タブで
 ご自身のチームを設定してください。シミュレータなら設定は不要です。
+
+Debug ビルドでは Google のテスト広告が出ます。写真や記録を広告の SDK に渡すことは
+ありません。
 
 コマンドラインからテストを実行する場合:
 
