@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "ja",
+  "strings" : {
+    "NSUserTrackingUsageDescription" : {
+      "comment" : "追跡の許可を求める画面に出る説明。",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to show ads that match your interests. Your photos and cooking records are never used for ads."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたの興味に合った広告を表示するために使います。料理の写真や記録は広告に使いません。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

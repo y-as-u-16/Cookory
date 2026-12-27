@@ -76,7 +76,12 @@ private struct MainTabView: View {
     }
 
     private func stack(for tab: AppTab) -> some View {
-        TabStack(tab: tab, container: container, router: routers[tab] ?? AppRouter())
+        TabStack(
+            tab: tab,
+            container: container,
+            router: routers[tab] ?? AppRouter(),
+            selectedTab: $selectedTab
+        )
     }
 }
 
@@ -85,7 +90,10 @@ private struct TabStack: View {
     let tab: AppTab
     let container: DependencyContainer
     @Bindable var router: AppRouter
+    @Binding var selectedTab: AppTab
     @State private var capturePicker = CapturePicker()
+    @Environment(AdsGate.self) private var adsGate
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationStack(path: $router.stackPath) {
@@ -97,6 +105,34 @@ private struct TabStack: View {
         .capturePicker(capturePicker, onPick: showCapture)
         .environment(router)
         .discardConfirmation(router: router)
+        .task(id: adsTrigger) { await prepareAds() }
+    }
+
+    private var adsTrigger: AdsPreparationTrigger {
+        AdsPreparationTrigger(
+            isActive: scenePhase == .active,
+            isHomeSelected: tab == .home && selectedTab == .home,
+            isAtRoot: router.path.isEmpty,
+            isCovered: capturePicker.isShowingCamera || capturePicker.isShowingLibrary
+                || router.isConfirmingDiscard
+        )
+    }
+
+    private func prepareAds() async {
+        guard adsTrigger.isAtHome, adsTrigger.isReady(hasRecordedMeal: await hasRecordedMeal()) else { return }
+        if await adsGate.mayPrompt() {
+            // 起動画面や、前の画面が閉じる動きに確認を重ねない。
+            try? await Task.sleep(for: .seconds(1))
+        }
+        guard !Task.isCancelled else { return }
+        // 確認の画面が出ると scenePhase が変わって task は取り消されるため、最後まで走る別の Task に渡す。
+        Task { await adsGate.prepare(canInterrupt: { adsTrigger.isAtHome }) }
+    }
+
+    private func hasRecordedMeal() async -> Bool {
+        // 読めないときは画面側が失敗を伝える。広告は次にホームへ戻ったときに確かめ直す。
+        let recent = try? await container.mealRepository.fetchRecent(limit: 1)
+        return recent?.isEmpty == false
     }
 
     /// カメラや写真選びが閉じる裏で進める。動きを付けると、閉じる動きと重なって

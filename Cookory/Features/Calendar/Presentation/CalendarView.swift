@@ -3,6 +3,7 @@ import SwiftUI
 /// 写真中心の月間カレンダー（APP_DESIGN.md #9）。
 struct CalendarView: View {
     @State private var viewModel: CalendarViewModel
+    @State private var bannerAd = BannerAdLoader(maxHeight: 50, reservesSpace: true)
     @State private var pendingDeletion: UUID?
     @State private var isConfirmingDelete = false
     @Environment(\.locale) private var locale
@@ -34,9 +35,11 @@ struct CalendarView: View {
             List {
                 // 固定すると、横向きや小さい端末で月の表が画面を埋め、記録まで届かない。
                 Section { monthTable(proxy).cardListRow() }
+                bannerRow
                 mealsSection
             }
             .listStyle(.plain)
+            .loadsBannerAd(bannerAd)
         }
         .navigationTitle(Text(L10n.calendarTitle))
         .navigationBarTitleDisplayMode(.inline)
@@ -68,6 +71,14 @@ struct CalendarView: View {
             }
         } message: { _ in
             Text(L10n.mealDetailDeleteMessage)
+        }
+    }
+
+    /// 閉じた枠を行として残すと、行の余白だけが空く。
+    @ViewBuilder
+    private var bannerRow: some View {
+        if bannerAd.openHeight > 0 {
+            BannerAdSlot(loader: bannerAd).cardListRow()
         }
     }
 

@@ -1,0 +1,4 @@
+// Google が公開しているテスト用 ID。表示されるのはテスト広告で、収益は発生しない。
+// https://developers.google.com/admob/ios/test-ads
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+ADMOB_BANNER_UNIT_ID = ca-app-pub-3940256099942544/2435281174
