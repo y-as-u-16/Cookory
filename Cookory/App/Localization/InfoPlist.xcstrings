@@ -1,6 +1,42 @@
 {
   "sourceLanguage" : "ja",
   "strings" : {
+    "NSCameraUsageDescription" : {
+      "comment" : "カメラの許可を求める画面に出る説明。",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to take photos of your dishes and add them to your records."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "料理の写真を撮って記録するためにカメラを使用します。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription" : {
+      "comment" : "写真ライブラリの許可を求める画面に出る説明。",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used to choose photos of dishes you have already taken and add them to your records."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撮影済みの料理写真を選んで記録するために写真ライブラリにアクセスします。"
+          }
+        }
+      }
+    },
     "NSUserTrackingUsageDescription" : {
       "comment" : "追跡の許可を求める画面に出る説明。",
       "extractionState" : "manual",
