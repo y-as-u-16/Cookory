@@ -45,6 +45,9 @@ struct DemoEntry: Sendable {
 
 extension DemoEntry {
     static let favoriteDish = DemoText("鶏の唐揚げ", "Chicken Karaage")
+    private static let tonjiru = DemoText("豚汁", "Pork Miso Soup")
+    private static let hamburgSteak = DemoText("ハンバーグ", "Hamburg Steak")
+    private static let keemaCurry = DemoText("キーマカレー", "Keema Curry")
 
     /// 同じ料理を複数回入れて、Dish Detail に履歴が並ぶようにする。
     static let all: [DemoEntry] = [
@@ -79,16 +82,30 @@ extension DemoEntry {
             photoNames: ["karaage-2"]
         ),
         DemoEntry(
-            dish: DemoText("キーマカレー", "Keema Curry"),
-            daysAgo: 21, mealType: .lunch, rating: 5,
+            dish: keemaCurry, daysAgo: 21, mealType: .lunch, rating: 5,
             mealNote: DemoText("作り置きにも良い", "Great for meal prep"),
             logNote: DemoText("クミンを追加したのが正解", "Adding cumin was the right call"),
             photoNames: ["keema-curry-a", "keema-curry-b"]
         ),
         DemoEntry(
-            dish: DemoText("豚汁", "Pork Miso Soup"),
-            daysAgo: 24, mealType: .dinner, rating: 4,
+            dish: tonjiru, daysAgo: 24, mealType: .dinner, rating: 4,
             logNote: DemoText("根菜を大きめに切る", "Cut the root vegetables into bigger chunks"),
+            photoNames: ["tonjiru"]
+        ),
+        // ホームの「先月の今ごろ」用。1 か月前の日は、月の長さによって 28〜31 日前になる。
+        DemoEntry(
+            dish: hamburgSteak, daysAgo: 28, mealType: .dinner, rating: 4,
+            logNote: DemoText("ソースにきのこを足した", "Added mushrooms to the sauce"),
+            photoNames: ["hamburg-steak"]
+        ),
+        DemoEntry(
+            dish: keemaCurry, daysAgo: 30, mealType: .lunch, rating: 4,
+            logNote: DemoText("玉ねぎをよく炒めると甘い", "Well-browned onions add sweetness"),
+            photoNames: ["keema-curry-a"]
+        ),
+        DemoEntry(
+            dish: tonjiru, daysAgo: 31, mealType: .dinner, rating: 4,
+            logNote: DemoText("味噌は火を止めてから", "Stir in the miso off the heat"),
             photoNames: ["tonjiru"]
         ),
         DemoEntry(
@@ -97,8 +114,7 @@ extension DemoEntry {
             photoNames: ["karaage-1"]
         ),
         DemoEntry(
-            dish: DemoText("ハンバーグ", "Hamburg Steak"),
-            daysAgo: 83, mealType: .dinner, rating: 5,
+            dish: hamburgSteak, daysAgo: 83, mealType: .dinner, rating: 5,
             mealNote: DemoText("デミグラスから手作り", "Made the demi-glace from scratch"),
             logNote: DemoText("つなぎを減らして肉感を出した", "Less filler for a meatier bite"),
             photoNames: ["hamburg-steak"]

@@ -8,8 +8,11 @@
 App Store の 6.9 インチ用と同じで、拡大や縮小をせずに済む。無ければ作る:
 
 ```bash
-xcrun simctl create Cookory-StorePhotos "iPhone 17 Pro Max"
+xcrun simctl create Cookory-StorePhotos "iPhone 17 Pro Max" com.apple.CoreSimulator.SimRuntime.iOS-26-5
 ```
+
+iOS の版を省くと、入っている中で一番新しい版になる。版が違うとタブバーなどの形が変わるため、
+全部の画像を同じ版で撮る。1.1.0 までは iOS 26.5 で撮っている。
 
 表示された UDID を渡して、日本語と英語を撮る:
 
@@ -32,6 +35,9 @@ tools/appstore/capture-screenshots.sh <UDID> en /tmp/shots-en
 
 記録の時刻は、撮影した時刻から「N 日前」にずらしたものになる。記録の詳細に唐揚げの
 夕食の時刻が出るので、**夕方から夜に撮る**。月の初めに撮ると、カレンダーがほぼ空になる。
+
+ホームの「先月の今ごろ」には、撮る日に関係なくデモデータの 28・30・31 日前の記録が並ぶ。
+ただし撮影する位置では見出しがタブバーに隠れるため、掲載画像では読めない。
 
 ビルドの置き場所を分けたいときは、環境変数 `DERIVED_DATA` で指定する。
 
