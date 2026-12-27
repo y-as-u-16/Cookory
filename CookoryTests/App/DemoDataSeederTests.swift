@@ -5,6 +5,7 @@ import Testing
 @MainActor
 struct DemoDataSeederTests {
     private static let photoCount = 13
+    private static let attachedPhotoCount = 16
 
     private func makeEmptyDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory
@@ -35,11 +36,28 @@ struct DemoDataSeederTests {
 
         let meals = try await container.mealRepository.fetchRecent(limit: 100)
         let dishes = try await container.dishRepository.fetchAll()
-        #expect(meals.count == 10)
-        #expect(meals.flatMap(\.photoIDs).count == Self.photoCount)
+        #expect(meals.count == 13)
+        #expect(meals.flatMap(\.photoIDs).count == Self.attachedPhotoCount)
         #expect(dishes.count == 8)
         #expect(dishes.filter(\.isFavorite).map(\.name.value) == [DemoEntry.favoriteDish.text(in: language)])
         #expect(meals.first?.photoIDs.count == 3)
+    }
+
+    /// 1 か月前の日は、月の長さによって 28〜31 日前になる。
+    @Test(arguments: ["2026-12-27", "2027-03-01", "2027-03-29", "2027-03-31", "2027-05-31"])
+    func どの日に撮っても先月の今ごろに同じ料理が並ぶ(day: String) async throws {
+        let container = try DependencyContainer.inMemory()
+        let now = try Date("\(day)T18:00:00Z", strategy: .iso8601)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+
+        try await DemoDataSeeder(container: container, language: .japanese)
+            .seed(now: now, calendar: calendar)
+
+        let content = try await GetHomeContentUseCase(
+            mealRepository: container.mealRepository, dishRepository: container.dishRepository
+        ).execute(now: now, calendar: calendar)
+        #expect(content.lastMonthMeals.map(\.title) == ["ハンバーグ", "キーマカレー", "豚汁"])
     }
 
     @Test(arguments: DemoLanguage.allCases)
@@ -50,7 +68,7 @@ struct DemoDataSeederTests {
 
         let saved = try await texts(in: container)
         let expected = DemoEntry.all.compactMap(\.mealNote) + DemoEntry.all.map(\.logNote)
-        #expect(expected.count == 14)
+        #expect(expected.count == 17)
         #expect(Set(expected.map { $0.text(in: language) }).isSubset(of: saved))
     }
 
@@ -87,7 +105,7 @@ struct DemoDataSeederTests {
         #expect(try await container.dishRepository.fetchAll().isEmpty)
 
         try await DemoDataSeeder(container: container, language: .japanese).seed()
-        #expect(try await container.mealRepository.fetchRecent(limit: 100).count == 10)
+        #expect(try await container.mealRepository.fetchRecent(limit: 100).count == 13)
     }
 
     @Test func 一部の写真だけ欠けていても何も入れない() async throws {
@@ -127,10 +145,10 @@ struct DemoDataSeederTests {
             .contentsOfDirectory(at: DemoDataSeeder.defaultPhotosDirectory, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "jpg" }
             .map { $0.deletingPathExtension().lastPathComponent }
-        let used = DemoEntry.all.flatMap(\.photoNames)
+        let used = Set(DemoEntry.all.flatMap(\.photoNames))
 
         #expect(used.count == Self.photoCount)
-        #expect(Set(files) == Set(used))
+        #expect(Set(files) == used)
     }
 
     @Test(arguments: [
