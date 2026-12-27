@@ -43,10 +43,10 @@ enum L10n {
 
     // 撮影
     static var captureTitle: LocalizedStringResource { t("capture.title") }
-    static var captureTakePhoto: LocalizedStringResource { t("capture.button.camera") }
     static var captureChoosePhoto: LocalizedStringResource { t("capture.button.library") }
     static var captureSaving: LocalizedStringResource { t("capture.saving") }
     static var captureFailedTitle: LocalizedStringResource { t("capture.failed.title") }
+    static var captureUnreadable: LocalizedStringResource { t("capture.failed.unreadable") }
     static var captureRetry: LocalizedStringResource { t("capture.button.retry") }
     static var captureChooseAgain: LocalizedStringResource { t("capture.button.chooseAgain") }
     static func capturePhotoLimit(_ limit: Int) -> LocalizedStringResource {

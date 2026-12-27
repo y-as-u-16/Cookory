@@ -23,11 +23,31 @@ struct AppRouterTests {
 
     @Test func 最前面だけを差し替える() {
         let id = UUID()
-        let router = AppRouter(path: [.settings, .capture(on: nil)])
+        let router = AppRouter(path: [.settings, .capture(CapturedPhotos(source: .camera([]), day: nil))])
 
         router.replaceTop(with: .mealDetail(id))
 
         #expect(router.path == [.settings, .mealDetail(id)])
+    }
+
+    @Test func 写真が決まると保存の画面へ進む() {
+        let photos = CapturedPhotos(source: .camera([]), day: nil)
+        let router = AppRouter(path: [.settings])
+
+        router.showCapture(photos)
+
+        #expect(router.path == [.settings, .capture(photos)])
+    }
+
+    /// 失敗した画面が残ると、記録を終えて戻ったときにまた現れる。
+    @Test func 選び直すと失敗した画面を差し替える() {
+        let failed = CapturedPhotos(source: .camera([]), day: nil)
+        let chosen = CapturedPhotos(source: .camera([]), day: nil)
+        let router = AppRouter(path: [.settings, .capture(failed)])
+
+        router.showCapture(chosen)
+
+        #expect(router.path == [.settings, .capture(chosen)])
     }
 
     /// 戻る操作を連打してもクラッシュしない。

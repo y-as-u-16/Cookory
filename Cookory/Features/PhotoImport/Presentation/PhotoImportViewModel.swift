@@ -32,7 +32,7 @@ final class PhotoImportViewModel: DiscardConfirming {
     init(
         createMealRecord: CreateMealRecordUseCase,
         photoReferenceQuery: PhotoReferenceQuery,
-        photoLimit: Int = CaptureView.photoLimit,
+        photoLimit: Int = CapturePicker.photoLimit,
         calendar: Calendar = .current
     ) {
         self.createMealRecord = createMealRecord
