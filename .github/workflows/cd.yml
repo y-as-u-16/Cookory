@@ -1,7 +1,11 @@
 # CD (TestFlight) / TestFlight 配信
 #
-# Delivers to TestFlight on every push to main. Manual runs are also allowed.
-# main への push で TestFlight へ配信する。手動実行も残しておく。
+# Manual only: merging to main does not deliver, because Apple rate-limits
+# uploads per day. Run it from Actions → CD → Run workflow, or with
+# `gh workflow run cd.yml --ref main`.
+# 手動でだけ配信する。Apple の 1 日のアップロード上限があるため、main への
+# マージでは配信しない。Actions →「CD」→「Run workflow」か、
+# `gh workflow run cd.yml --ref main` で動かす。
 #
 # Note: workflow_dispatch does not appear in the UI until this file exists on
 # the default branch.
@@ -11,17 +15,9 @@ name: CD
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
-      - 'scripts/**'
-      - 'tools/appstore/**'
-      - '.github/workflows/ci.yml'
-      - '.github/workflows/architecture.yml'
+
+permissions:
+  contents: read
 
 # Two concurrent deliveries would collide on the build number. A delivery that
 # has started must finish: cancelling mid-upload leaves TestFlight half-done.
@@ -35,6 +31,9 @@ concurrency:
 jobs:
   testflight:
     name: iOS → TestFlight
+    # Run workflow lets you pick any branch; only main may be delivered.
+    # 「Run workflow」では別のブランチも選べるため、main 以外は配信しない。
+    if: github.ref == 'refs/heads/main'
     # macos-15 will not work: its default Xcode 16.4 (iOS 18.5 SDK) is rejected
     # by App Store Connect with a 409, which requires the iOS 26 SDK or later.
     # macos-15 は使えない。既定の Xcode 16.4（iOS 18.5 SDK）でビルドすると
