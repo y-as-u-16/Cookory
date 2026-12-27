@@ -1,0 +1,6 @@
+// 本番の AdMob ID の見本。Config/Release.xcconfig にコピーして値を入れる。
+// Release.xcconfig は .gitignore 済み。公開リポジトリに本番 ID を載せないため。
+// CD では GitHub Secrets から同じファイルを作る。
+// アプリ ID が空だと SDK が起動時にアプリを落とすため、Google のテスト用 ID を入れておく。
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+ADMOB_BANNER_UNIT_ID =

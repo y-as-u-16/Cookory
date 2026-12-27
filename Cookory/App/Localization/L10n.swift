@@ -250,10 +250,15 @@ enum L10n {
     static var settingsLicenseBody: LocalizedStringResource { t("settings.license.body") }
     static var settingsPrivacy: LocalizedStringResource { t("settings.field.privacy") }
     static var settingsPrivacyURL: LocalizedStringResource { t("settings.link.privacy") }
+    static var settingsAdPrivacy: LocalizedStringResource { t("settings.field.adPrivacy") }
+    static var settingsAdPrivacyError: LocalizedStringResource { t("settings.adPrivacy.error") }
 
     static var followSystem: LocalizedStringResource { t("settings.followSystem") }
     static var themeLight: LocalizedStringResource { t("settings.theme.light") }
     static var themeDark: LocalizedStringResource { t("settings.theme.dark") }
+
+    // 広告
+    static var adLabel: LocalizedStringResource { t("ad.label") }
 
     // 共通
     static var commonCancel: LocalizedStringResource { t("common.button.cancel") }

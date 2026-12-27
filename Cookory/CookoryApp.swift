@@ -7,6 +7,15 @@ struct CookoryApp: App {
     @State private var environment = AppEnvironment()
     @State private var settings = AppSettings()
     @State private var launchedAt = Date()
+    @State private var adsGate = AdsGate(client: .live) {
+        await AdsConfiguration.bannerUnitID(
+            infoValue: Bundle.main.object(forInfoDictionaryKey: AdsConfiguration.bannerUnitIDKey),
+            arguments: CommandLine.arguments,
+            isRunningTests: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil,
+            isDebugBuild: AdsConfiguration.isDebugBuild,
+            readDistribution: { await AppDistribution.current() }
+        )
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -14,6 +23,7 @@ struct CookoryApp: App {
                 .appFont(.body)
                 .environment(environment)
                 .environment(settings)
+                .environment(adsGate)
                 // テーマと言語を明示的に上書きする。端末設定に従う場合は nil。
                 .preferredColorScheme(settings.theme.colorScheme)
                 .environment(\.locale, settings.language.locale ?? Locale.current)

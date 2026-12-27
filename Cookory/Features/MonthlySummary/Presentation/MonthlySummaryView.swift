@@ -3,6 +3,7 @@ import SwiftUI
 /// 1 か月に作った料理を、写真でふり返る画面。
 struct MonthlySummaryView: View {
     @State private var viewModel: MonthlySummaryViewModel
+    @State private var bannerAd = BannerAdLoader()
     @Environment(\.locale) private var locale
 
     private let onSelectMeal: (UUID) -> Void
@@ -16,6 +17,7 @@ struct MonthlySummaryView: View {
         ScrollView {
             content.padding()
         }
+        .loadsBannerAd(bannerAd, when: viewModel.summary?.photos.isEmpty == false)
         // 写真の多い月を下まで送っていても、失敗に気づけるようにする。
         .safeAreaInset(edge: .top) {
             if let message = viewModel.shareError {
@@ -53,6 +55,7 @@ struct MonthlySummaryView: View {
             VStack(alignment: .leading, spacing: 24) {
                 MonthlySummaryPanel(summary: summary)
                 MonthlyPhotoGrid(photos: summary.photos, onSelectMeal: onSelectMeal)
+                BannerAdSlot(loader: bannerAd)
             }
         }
     }

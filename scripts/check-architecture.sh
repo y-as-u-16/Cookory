@@ -127,6 +127,33 @@ while IFS= read -r file; do
   fail "$file" 1 "photosPicker must set photoLibrary: .shared() to detect duplicates (#119) / 二重取り込みを防ぐため photosPicker に photoLibrary: .shared() を指定してください"
 done < <(grep -rlE '[pP]hotosPicker\(' Cookory --include='*.swift')
 
+# --- Rule: Ad SDKs stay inside Cookory/App/Ads -----------------------------
+# 広告の SDK に触れてよいのは Cookory/App/Ads だけ（#142、docs/ADS.md）
+#
+# Keeps the decision to show ads in one place, and keeps the SDK away from
+# photos and records. Matches every import form (@preconcurrency, submodules).
+# 出すかどうかの判断が画面に散らばるのを防ぎ、写真や記録を SDK から遠ざける。
+AD_SDKS='GoogleMobileAds|UserMessagingPlatform|AppTrackingTransparency|AdSupport'
+
+while IFS=: read -r file line _; do
+  [ -z "$file" ] && continue
+  fail "$file" "$line" "Ad SDKs may only be used in Cookory/App/Ads (docs/ADS.md) / 広告の SDK は Cookory/App/Ads の外で使えません"
+done < <(grep -rnE "^[^/]*\bimport +([a-z]+ +)?($AD_SDKS)\b" Cookory --include='*.swift' 2>/dev/null \
+  | grep -v '^Cookory/App/Ads/')
+
+# --- Rule: Ads must not see the user's records -----------------------------
+# 広告のコードから、写真や料理の記録を参照しない（#142、docs/ADS.md）
+if [ -d Cookory/App/Ads ]; then
+  RECORD_TYPES=$(grep -rhoE '^(nonisolated +)?(struct|enum|final class|protocol|actor) +[A-Za-z_][A-Za-z0-9_]*' \
+    Cookory/Domain Cookory/Data Cookory/Features --include='*.swift' 2>/dev/null \
+    | awk '{print $NF}' | sort -u | paste -sd'|' -)
+
+  while IFS=: read -r file line _; do
+    [ -z "$file" ] && continue
+    fail "$file" "$line" "Ad code must not reference photos or records (docs/ADS.md) / 広告のコードから写真や記録を参照できません"
+  done < <(grep -rnE "\b($RECORD_TYPES|DependencyContainer)\b" Cookory/App/Ads --include='*.swift' 2>/dev/null)
+fi
+
 # --- Result ----------------------------------------------------------------
 if [ "$violations" -gt 0 ]; then
   echo ""

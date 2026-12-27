@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsView: View {
     @State private var viewModel: SettingsViewModel
     @Environment(AppSettings.self) private var appSettings
+    @Environment(AdsGate.self) private var adsGate
+    @State private var hasAdPrivacyError = false
     private let onImportPhotos: () -> Void
 
     init(viewModel: SettingsViewModel, onImportPhotos: @escaping () -> Void) {
@@ -35,9 +37,14 @@ struct SettingsView: View {
                 LabeledContent(String(localized: L10n.settingsVersion), value: viewModel.version)
                 NavigationLink(String(localized: L10n.settingsLicense)) { LicenseView() }
                 Link(String(localized: L10n.settingsPrivacy), destination: PrivacyPolicy.url())
+                if adsGate.showsPrivacyOptions {
+                    Button(String(localized: L10n.settingsAdPrivacy), action: showAdPrivacyOptions)
+                }
             }
         }
         .navigationTitle(Text(L10n.settingsTitle))
+        .task { await adsGate.refreshPrivacyOptions() }
+        .alert(Text(L10n.settingsAdPrivacyError), isPresented: $hasAdPrivacyError) {}
         .sheet(
             isPresented: Binding(
                 get: { viewModel.exportedFile != nil },
@@ -55,6 +62,16 @@ struct SettingsView: View {
                 }
                 .padding()
                 .presentationDetents([.medium])
+            }
+        }
+    }
+
+    private func showAdPrivacyOptions() {
+        Task {
+            do {
+                try await adsGate.presentPrivacyOptions()
+            } catch {
+                hasAdPrivacyError = true
             }
         }
     }

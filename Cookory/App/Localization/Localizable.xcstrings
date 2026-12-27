@@ -1501,6 +1501,54 @@
         }
       }
     },
+    "settings.field.adPrivacy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "広告のプライバシー設定"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad Privacy Settings"
+          }
+        }
+      }
+    },
+    "settings.adPrivacy.error": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "広告のプライバシー設定を開けませんでした。もう一度お試しください。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't open ad privacy settings. Please try again."
+          }
+        }
+      }
+    },
+    "ad.label": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "広告"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad"
+          }
+        }
+      }
+    },
     "settings.followSystem": {
       "localizations": {
         "ja": {
@@ -1746,13 +1794,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cookory\n\nCopyright (c) 2026 y-as-u-16\n\nMIT License. 全文はリポジトリの LICENSE を参照してください。\nhttps://github.com/y-as-u-16/Cookory\n\n本アプリは外部のサードパーティライブラリを使用していません。"
+            "value": "Cookory\n\nCopyright (c) 2026 y-as-u-16\n\nMIT License. 全文はリポジトリの LICENSE を参照してください。\nhttps://github.com/y-as-u-16/Cookory\n\n広告の表示に Google Mobile Ads SDK と Google User Messaging Platform SDK を使用しています。"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cookory\n\nCopyright (c) 2026 y-as-u-16\n\nMIT License. See LICENSE in the repository for the full text.\nhttps://github.com/y-as-u-16/Cookory\n\nThis app uses no third-party libraries."
+            "value": "Cookory\n\nCopyright (c) 2026 y-as-u-16\n\nMIT License. See LICENSE in the repository for the full text.\nhttps://github.com/y-as-u-16/Cookory\n\nAds are shown with the Google Mobile Ads SDK and the Google User Messaging Platform SDK."
           }
         }
       }

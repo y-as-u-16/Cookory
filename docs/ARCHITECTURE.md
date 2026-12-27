@@ -228,6 +228,7 @@ CookingLog/
 │   ├── CookingLogApp.swift
 │   ├── AppEnvironment.swift
 │   ├── DependencyContainer.swift
+│   ├── Ads/            // 広告のSDKはここだけ（ADS.md）
 │   └── Navigation/
 │       ├── AppRouter.swift
 │       └── AppRoute.swift
@@ -2095,6 +2096,10 @@ Migrationを最初から考慮する。
 20.
 アーキテクチャはフォルダ構成ではなく
 Dependency Directionで守る。
+
+21.
+広告のSDKはApp/Adsの中だけで使う。
+写真や記録を広告に渡さない（ADS.md）。
 ```
 
 ---
