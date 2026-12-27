@@ -7,7 +7,7 @@ import SwiftUI
 /// 料理そのものの楽しさが目的から手段へ変わる。
 struct HomeView: View {
     @State private var viewModel: HomeViewModel
-    @State private var bannerAd = BannerAdLoader()
+    @State private var bannerAd = BannerAdLoader(maxHeight: 50, reservesSpace: true)
     private let onRecord: () -> Void
     private let onImportPhotos: () -> Void
     private let onSelectMeal: (UUID) -> Void
@@ -58,8 +58,9 @@ struct HomeView: View {
 
     // MARK: - 記録がある状態
 
-    /// 1 件だけだと画面が短く、開いた直後の広告が下のタブと重なる。
-    private var showsAd: Bool { (viewModel.content?.recentMeals.count ?? 0) > 1 }
+    /// 今週の日数の行が無い 2 件以下だと、開いた直後の広告が、大きい画面で下のタブと重なる。
+    /// 3 件以上でも最新の記録に料理名が無いと重なりうるが、写真だけの人に出なくなるため条件にしない。
+    private var showsAd: Bool { viewModel.content?.summary.isWorthShowing ?? false }
 
     @ViewBuilder
     private func loadedContent(_ content: HomeContent) -> some View {
@@ -86,6 +87,8 @@ struct HomeView: View {
             }
         }
 
+        BannerAdSlot(loader: bannerAd)
+
         if !content.lastMonthMeals.isEmpty {
             TitledSection(title: L10n.homeLastMonthTitle) {
                 mealCarousel(content.lastMonthMeals) {
@@ -99,8 +102,6 @@ struct HomeView: View {
                 forgottenRow(content.forgottenDishes)
             }
         }
-
-        BannerAdSlot(loader: bannerAd)
     }
 
     /// 続いていることだけを伝える。途切れても責めない書き方にする。
