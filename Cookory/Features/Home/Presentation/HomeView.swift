@@ -7,6 +7,7 @@ import SwiftUI
 /// 料理そのものの楽しさが目的から手段へ変わる。
 struct HomeView: View {
     @State private var viewModel: HomeViewModel
+    @State private var bannerAd = BannerAdLoader()
     private let onRecord: () -> Void
     private let onImportPhotos: () -> Void
     private let onSelectMeal: (UUID) -> Void
@@ -34,6 +35,7 @@ struct HomeView: View {
             .padding(.horizontal)
             .padding(.bottom, 24)
         }
+        .loadsBannerAd(bannerAd, when: showsAd)
         .navigationTitle(Text(L10n.homeTitle))
         // 詳細画面で削除して戻ったときに反映させるため、表示のたびに取り直す。
         .onAppear { Task { await viewModel.load() } }
@@ -55,6 +57,9 @@ struct HomeView: View {
     }
 
     // MARK: - 記録がある状態
+
+    /// 1 件だけだと画面が短く、開いた直後の広告が下のタブと重なる。
+    private var showsAd: Bool { (viewModel.content?.recentMeals.count ?? 0) > 1 }
 
     @ViewBuilder
     private func loadedContent(_ content: HomeContent) -> some View {
@@ -94,6 +99,8 @@ struct HomeView: View {
                 forgottenRow(content.forgottenDishes)
             }
         }
+
+        BannerAdSlot(loader: bannerAd)
     }
 
     /// 続いていることだけを伝える。途切れても責めない書き方にする。

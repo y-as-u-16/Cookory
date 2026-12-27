@@ -3,6 +3,7 @@ import SwiftUI
 /// 同じ料理を作った履歴を時系列で見せる。本アプリの最重要の差別化画面。
 struct DishDetailView: View {
     @State private var viewModel: DishDetailViewModel
+    @State private var bannerAd = BannerAdLoader()
     private let onOpenRecipe: () -> Void
     private let onDeleted: () -> Void
     @State private var isConfirmingDelete = false
@@ -21,6 +22,7 @@ struct DishDetailView: View {
         ScrollView {
             content.padding()
         }
+        .loadsBannerAd(bannerAd, when: viewModel.history?.entries.isEmpty == false)
         .navigationTitle(viewModel.history?.dish.name.value ?? "")
         .navigationBarTitleDisplayMode(.inline)
         // 名前はカードに大きく出す。題名は戻るボタンの長押しと読み上げのために残す。
@@ -76,6 +78,7 @@ struct DishDetailView: View {
                             .accessibilityIdentifier("dishCookCount")
                         DishJourneyView(entries: history.entries)
                     }
+                    BannerAdSlot(loader: bannerAd)
                 }
                 if viewModel.canDelete { deleteSection }
             }

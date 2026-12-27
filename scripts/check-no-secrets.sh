@@ -50,6 +50,22 @@ while IFS=: read -r file line _; do
   fail "$file" "$line" "Personal identifier must not be committed to a public repository / 公開リポジトリに個人を特定する文字列を含めないでください"
 done < <(git grep -nE "$PERSONAL_PATTERNS" -- . ':!scripts/check-no-secrets.sh' 2>/dev/null)
 
+# --- Only Google's public test AdMob IDs ----------------------------------
+# コミットしてよい AdMob ID は Google の公開テスト用だけ
+#
+# A leaked production ID lets others send invalid traffic and get the account
+# suspended. The value itself is never printed: CI logs are public.
+# 本番 ID が漏れると不正な表示やタップを流され、アカウントが止められる。
+# CI のログは公開されるため、値そのものは表示しない。
+while IFS=: read -r file line _; do
+  [ -z "$file" ] && continue
+  fail "$file" "$line" "Production AdMob ID must not be committed; put it in Config/Release.xcconfig / 本番の AdMob ID らしき文字列が含まれています。Config/Release.xcconfig（コミットしない）に書いてください"
+done < <(git grep -noE 'pub-[0-9]{10,}' -- . | grep -v ':pub-3940256099942544$')
+
+if git ls-files --error-unmatch Config/Release.xcconfig >/dev/null 2>&1; then
+  fail Config/Release.xcconfig 1 "Config/Release.xcconfig holds production IDs and must not be tracked / 本番 ID が入るため追跡しません。git rm --cached で外してください"
+fi
+
 # --- Result ---------------------------------------------------------------
 if [ "$violations" -gt 0 ]; then
   echo ""

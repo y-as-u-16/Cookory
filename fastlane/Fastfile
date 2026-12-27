@@ -100,7 +100,7 @@ platform :ios do
     upload_to_testflight(
       api_key: api_key,
       app_identifier: APP_IDENTIFIER,
-      # 暗号化に関する輸出コンプライアンス。外部通信をしないアプリなので false。
+      # 暗号化に関する輸出コンプライアンス。通信は広告の HTTPS だけで、申告が免除されるため false。
       # これを渡すと App Store Connect でのコンプライアンス回答が不要になる。
       uses_non_exempt_encryption: false,
       # テスターグループへの自動配布はしない。配布には TestFlight の

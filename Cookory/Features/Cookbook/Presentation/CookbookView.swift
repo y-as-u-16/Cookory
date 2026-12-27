@@ -3,6 +3,7 @@ import SwiftUI
 /// 実際に作った料理だけが並ぶ「わが家の料理図鑑」（APP_DESIGN.md）。
 struct CookbookView: View {
     @State private var viewModel: CookbookViewModel
+    @State private var bannerAd = BannerAdLoader(maxHeight: 50, reservesSpace: true)
     @Environment(\.dynamicTypeSize) private var typeSize
     private let onSelectDish: (UUID) -> Void
 
@@ -16,16 +17,15 @@ struct CookbookView: View {
             if viewModel.isEmpty {
                 emptyState.containerRelativeFrame(.vertical)
             } else {
-                LazyVGrid(columns: columns, spacing: 12) {
-                    ForEach(viewModel.items) { item in
-                        Button { onSelectDish(item.dish.id) } label: {
-                            CookbookCardView(item: item)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("cookbookRow")
+                VStack(spacing: 12) {
+                    grid(viewModel.items.prefix(itemsBeforeAd))
+                    BannerAdSlot(loader: bannerAd)
+                    if viewModel.items.count > itemsBeforeAd {
+                        grid(viewModel.items.dropFirst(itemsBeforeAd))
                     }
                 }
                 .padding(.horizontal, 16)
+                .padding(.bottom, 16)
                 if viewModel.hasMore {
                     ProgressView()
                         .frame(maxWidth: .infinity)
@@ -35,6 +35,7 @@ struct CookbookView: View {
                 }
             }
         }
+        .loadsBannerAd(bannerAd, when: showsAd)
         // 読み込みに失敗すると一覧が空になる。空状態と区別がつかないので、
         // 画面を占める形にして異常であることを伝える。
         .overlay {
@@ -54,10 +55,28 @@ struct CookbookView: View {
         .refreshable { await viewModel.load() }
     }
 
-    private var columns: [GridItem] {
-        let count = typeSize.isAccessibilitySize ? 1 : 2
-        return Array(repeating: GridItem(.flexible(), spacing: 12), count: count)
+    private func grid(_ items: ArraySlice<CookbookItem>) -> some View {
+        LazyVGrid(columns: columns, spacing: 12) {
+            ForEach(items) { item in
+                Button { onSelectDish(item.dish.id) } label: {
+                    CookbookCardView(item: item)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("cookbookRow")
+            }
+        }
     }
+
+    private var columnCount: Int { typeSize.isAccessibilitySize ? 1 : 2 }
+
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 12), count: columnCount)
+    }
+
+    /// 3 段だと、開いた直後の広告が下のタブと重なり押し間違える。
+    private var showsAd: Bool { viewModel.items.count > (Self.rowsBeforeAd - 1) * columnCount }
+    private var itemsBeforeAd: Int { Self.rowsBeforeAd * columnCount }
+    private static let rowsBeforeAd = 4
 
     private var sortMenu: some View {
         Menu {

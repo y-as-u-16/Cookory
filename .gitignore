@@ -48,6 +48,8 @@ Packages/
 *.cer
 *.certSigningRequest
 Secrets.xcconfig
+# 本番の AdMob ID を入れるビルド設定
+Config/Release.xcconfig
 *.env
 .env.*
 !.env.example
