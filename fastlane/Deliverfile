@@ -8,7 +8,7 @@ app_identifier("com.egi-engineer.Cookory")
 # 価格・配信国・年齢制限は App Store Connect 側の設定を正とする。
 # ここで上書きすると手動で直した内容が巻き戻るため触らない。
 submit_for_review(false)
-automatic_release(false)
+automatic_release(true)
 
 # 既存のスクショを消してから入れ直す。差分アップロードだと
 # 古い枚数が残って並び順が崩れる。
