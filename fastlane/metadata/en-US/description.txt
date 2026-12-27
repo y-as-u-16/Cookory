@@ -25,7 +25,7 @@ The home screen surfaces dishes you have not cooked recently, so good ones do no
 Search covers both dish names and the notes you wrote.
 
 ■ Your photos and records stay on your device
-Your photos, dish names and notes are never sent off your device. No account is required.
+Your photos, dish names and notes are never sent off your device unless you share them yourself. No account is required.
 Cookory is free and shows ads. It goes online only for ads, so recording and looking back still work offline. The privacy policy explains what data the ads use.
 
 ■ Take your data with you
