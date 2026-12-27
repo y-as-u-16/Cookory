@@ -1,9 +1,5 @@
-Cookory has a new look: a cookbook that grows with you.
-
-• Every dish now has its own number and card in your cookbook
-• Follow a dish in photos, from your first try to your latest
-• Each time you cook, add a rating and note what worked
-• Pick a day on the calendar and add a meal to that date
-• Exports now include ingredients and steps
-
-We also fixed many bugs, including cases where unsaved text or photos could be lost.
+• Pick a dish name you've used before from suggestions
+• Meals are now dated by when the photo was taken, and you can add older photos all at once
+• Look back on a month of cooking and share it as an image
+• Home now shows what you cooked around this time last month
+• Closing the camera without taking a photo now returns you to where you were
