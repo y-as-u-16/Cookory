@@ -61,13 +61,17 @@ xcodebuild test \
 
 ## 3. CI / 継続的インテグレーション
 
-Three workflows run on pull requests to `main` and on pushes to `main`.
+CI and Guards run on pull requests to `main` and on pushes to `main`. CD runs
+only when started by hand.
+
+CI と Guards は `main` への PR と push で動きます。CD は手動で動かしたときだけ
+動きます。
 
 | Workflow | Runner | Purpose |
 |---|---|---|
 | [`ci.yml`](../.github/workflows/ci.yml) | `macos-26` | Build and run unit tests |
 | [`architecture.yml`](../.github/workflows/architecture.yml) | `ubuntu-latest` | Enforce dependency rules and block committed secrets |
-| [`cd.yml`](../.github/workflows/cd.yml) | `macos-26` | Deliver to TestFlight (push to `main` only) |
+| [`cd.yml`](../.github/workflows/cd.yml) | `macos-26` | Deliver to TestFlight (manual only) |
 
 The architecture check runs on Linux deliberately: it is a text-level check that
 needs no Xcode, and macOS runners consume the GitHub Actions free tier at **10x**
@@ -76,14 +80,27 @@ the rate of Linux runners.
 アーキテクチャ検査を Linux で動かしているのは意図的です。Xcode を必要としない
 テキスト検査であり、macOS ランナーは無料枠を Linux の **10 倍** 消費するためです。
 
-Both workflows skip documentation-only changes via `paths-ignore`, so editing a
-`.md` file does not burn CI minutes.
+`ci.yml` skips documentation-only changes via `paths-ignore`, so editing a
+`.md` file does not burn macOS minutes.
 
 ---
 
 ## 3b. CD / 継続的デリバリー
 
-`main` への push で TestFlight へ配信する（[`cd.yml`](../.github/workflows/cd.yml)）。
+TestFlight への配信は、上げたいときだけ手動で行う（[`cd.yml`](../.github/workflows/cd.yml)）。`main` へマージしても配信されない。
+
+### 配信のしかた
+
+どちらも同じ配信をする。
+
+- GitHub の画面: Actions → 左の「CD」→「Run workflow」→ ブランチは `main` のまま実行する
+- コマンド:
+
+```bash
+gh workflow run cd.yml --ref main
+```
+
+`main` 以外は指定しない。間違えて選んでもジョブがスキップされるが、使われるのは選んだブランチの `cd.yml` なので、この条件が入る前の古いブランチでは配信されてしまう。
 
 ### 必要な GitHub Secrets
 
@@ -170,6 +187,7 @@ git checkout -- Cookory.xcodeproj/project.pbxproj
 | TestFlight に1件も無いと採番が例外になる | `initial_build_number: 0` を指定 |
 | fastlane の標準出力にログが混ざり値が取れない | `BUILD_NUMBER_OUTPUT` でファイル経由にする |
 | 秘密鍵がログに出る | `set -x` を使わない。確認は `wc -c` で |
+| 1 日に何度も上げると Apple の上限に当たる（`ITMS-90382: Upload limit reached`。2026-08-30 に 1 日 13 回上げて 2 回失敗） | 確認のためだけに CD を動かさない。当たったら 1 日待つ |
 | 配信が二重に走りビルド番号が衝突する | `concurrency: cd-testflight` / `cancel-in-progress: false` |
 
 ## 4. Architecture enforcement / アーキテクチャの強制
@@ -392,7 +410,7 @@ chore/35-ci-cache          雑務
 
 ### Why PRs for a solo project / 個人開発でも PR を通す理由
 
-- **CD が `main` への push で発火する。** 壊れたコードが直接入ると即座に TestFlight へ配信される
+- **TestFlight への配信は `main` から行う。** 壊れたコードが直接入ると、次の配信に混ざる
 - CI と Guards が PR 上で走るので、`main` に入る前に規約違反や機密混入を止められる
 - 差分をまとめて見返せる。3か月後の自分にとっての記録になる
 
@@ -400,22 +418,12 @@ chore/35-ci-cache          雑務
 
 ## 8c. PR size / PR の粒度
 
-Issues stay small and specific. Pull requests do not: a push to `main` triggers
-a TestFlight upload, and Apple rate-limits those per day.
+Issues stay small and specific. Pull requests do not: every pull request that
+touches code costs at least one macOS CI run and a review, so related issues
+share one.
 
-**Issue は細かく立ててよいが、PR はまとめる。** `main` への push ごとに CD が
-TestFlight へ配信するため、PR 1 本がアップロード 1 回に相当する。
-
-2026-08-30 に Issue を 1 件ずつ PR にして 1 日で 13 回上げたところ、Apple の
-アップロード上限に当たり CD が 2 回失敗した。
-
-```
-ERROR ITMS-90382: Upload limit reached ... wait 1 day
-```
-
-同じ設定・同じ Fastfile の BaseMatch は同日 7 回で問題なかったので、設定の
-不備ではなく単純に回数の問題。CD のトリガー設定は正常に機能しているため
-変更しない。
+**Issue は細かく立ててよいが、PR はまとめる。** コードを変える PR には、
+1 本ごとに macOS ランナーでの CI とレビューが要るため、まとめるほど回数を減らせる。
 
 関連する Issue は 1 本の PR にまとめ、本文で個別に閉じる。
 
