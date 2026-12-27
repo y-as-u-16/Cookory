@@ -381,22 +381,6 @@
         }
       }
     },
-    "capture.button.camera": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "写真を撮る"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Take a photo"
-          }
-        }
-      }
-    },
     "capture.button.library": {
       "localizations": {
         "ja": {
@@ -441,6 +425,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Could not save"
+          }
+        }
+      }
+    },
+    "capture.failed.unreadable": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を読み込めませんでした。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The photos couldn’t be read."
           }
         }
       }

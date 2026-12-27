@@ -245,6 +245,7 @@ CookingLog/
 │   │
 │   ├── Capture/
 │   │   ├── Presentation/
+│   │   │   ├── CapturePicker.swift
 │   │   │   ├── CaptureView.swift
 │   │   │   └── CaptureViewModel.swift
 │   │   └── Application/
@@ -742,6 +743,10 @@ GetMemoriesUseCase
 # 24. Capture Flow
 
 ```text
+CapturePicker（カメラ / 写真選びを今の画面に重ねる。やめたら閉じるだけ）
+
+↓ 写真が決まったら
+
 CaptureView
 
 ↓

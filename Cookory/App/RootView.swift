@@ -85,6 +85,7 @@ private struct TabStack: View {
     let tab: AppTab
     let container: DependencyContainer
     @Bindable var router: AppRouter
+    @State private var capturePicker = CapturePicker()
 
     var body: some View {
         NavigationStack(path: $router.stackPath) {
@@ -93,8 +94,17 @@ private struct TabStack: View {
                     destination(for: route)
                 }
         }
+        .capturePicker(capturePicker, onPick: showCapture)
         .environment(router)
         .discardConfirmation(router: router)
+    }
+
+    /// カメラや写真選びが閉じる裏で進める。動きを付けると、閉じる動きと重なって
+    /// 元の画面がちらつく。
+    private func showCapture(_ photos: CapturedPhotos) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { router.showCapture(photos) }
     }
 
     @ViewBuilder
@@ -103,7 +113,7 @@ private struct TabStack: View {
         case .home:
             HomeView(
                 viewModel: HomeViewModel(getHomeContent: container.getHomeContent),
-                onRecord: { router.push(.capture(on: nil)) },
+                onRecord: { capturePicker.open(on: nil) },
                 onImportPhotos: { router.push(.importPhotos([])) },
                 onSelectMeal: { router.push(.mealDetail($0)) },
                 onSelectDish: { router.push(.dishDetail($0)) }
@@ -116,7 +126,7 @@ private struct TabStack: View {
                     deleteMealRecord: container.deleteMealRecord
                 ),
                 onSelectMeal: { router.push(.mealDetail($0)) },
-                onRecord: { router.push(.capture(on: $0)) },
+                onRecord: { capturePicker.open(on: $0) },
                 onShowSummary: { router.push(.monthlySummary($0)) }
             )
             .toolbar { settingsButton }
@@ -190,7 +200,7 @@ private struct TabStack: View {
                     now: month
                 ),
                 onSelectMeal: { router.push(.mealDetail($0)) },
-                onRecord: { router.push(.capture(on: $0)) },
+                onRecord: { capturePicker.open(on: $0) },
                 onShowSummary: { router.push(.monthlySummary($0)) }
             )
         case .cookbook:
@@ -215,12 +225,19 @@ private struct TabStack: View {
                 ),
                 onSelectMeal: { router.push(.mealDetail($0)) }
             )
-        case .capture(let day):
+        case .capture(let photos):
             CaptureView(
-                viewModel: CaptureViewModel(createMealRecord: container.createMealRecord, day: day),
+                viewModel: CaptureViewModel(
+                    createMealRecord: container.createMealRecord, day: photos.day
+                ),
+                photos: photos,
                 onSaved: { router.replaceTop(with: .mealDetail($0)) },
-                onSplitByDate: { router.replaceTop(with: .importPhotos($0)) }
+                onSplitByDate: { router.replaceTop(with: .importPhotos($0)) },
+                onChooseAgain: { capturePicker.open(on: photos.day) },
+                onCancel: { router.pop() }
             )
+            // 選び直した写真で差し替えたとき、前の写真の状態を引き継がない。
+            .id(photos.id)
         case .importPhotos(let photos):
             PhotoImportView(
                 viewModel: router.unsavedModel(for: route) ?? PhotoImportViewModel(

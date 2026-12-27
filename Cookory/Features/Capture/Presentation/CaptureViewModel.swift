@@ -22,6 +22,11 @@ final class CaptureViewModel {
         var libraryPhotoIDs: [String] = []
     }
 
+    private enum FailedStep {
+        case reading([any PickedPhoto], now: Date)
+        case saving(Attempt)
+    }
+
     private struct LoadedPhoto {
         let data: Data
         let libraryID: String?
@@ -30,8 +35,8 @@ final class CaptureViewModel {
 
     private(set) var state: State = .idle
 
-    /// 保存できなかった写真。撮影した写真はここにしか無い。
-    @ObservationIgnored private var failedAttempt: Attempt?
+    /// 失敗したところ。同じ写真でやり直すために残す。
+    @ObservationIgnored private var failedStep: FailedStep?
 
     /// 日付の選び方を待っている写真。
     @ObservationIgnored private var undecidedAttempt: Attempt?
@@ -65,7 +70,8 @@ final class CaptureViewModel {
         state = .saving
         let loaded = await load(photos, now: now)
         guard !loaded.isEmpty else {
-            state = .idle
+            failedStep = .reading(photos, now: now)
+            state = .failed(L10n.captureUnreadable)
             return
         }
 
@@ -91,15 +97,17 @@ final class CaptureViewModel {
         await save(undecidedAttempt)
     }
 
-    /// 失敗した保存を、同じ写真と日時でもう一度行う。
+    /// 失敗したところから、同じ写真と日時でもう一度行う。
     func retry() async {
-        guard let failedAttempt else { return }
-        await save(failedAttempt)
+        switch failedStep {
+        case .reading(let photos, let now): await save(photos: photos, now: now)
+        case .saving(let attempt): await save(attempt)
+        case nil: break
+        }
     }
 
-    /// 写真を選ぶところからやり直す。
-    func reset() {
-        failedAttempt = nil
+    /// 日付の分け方を選ばずに終える。
+    func cancelDateChoice() {
         undecidedAttempt = nil
         state = .idle
     }
@@ -115,10 +123,10 @@ final class CaptureViewModel {
                 images: attempt.images, occurredAt: attempt.occurredAt,
                 libraryPhotoIDs: attempt.libraryPhotoIDs
             )
-            failedAttempt = nil
+            failedStep = nil
             state = .saved(meal)
         } catch {
-            failedAttempt = attempt
+            failedStep = .saving(attempt)
             state = .failed(Self.message(for: error))
         }
     }

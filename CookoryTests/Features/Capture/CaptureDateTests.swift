@@ -117,7 +117,7 @@ struct CaptureDateTests {
             now: try date("2026-09-20T08:00:00")
         )
 
-        viewModel.reset()
+        viewModel.cancelDateChoice()
         await viewModel.saveTogether()
 
         #expect(viewModel.state == .idle)
@@ -142,13 +142,47 @@ struct CaptureDateTests {
 
     // MARK: - 写真の中身
 
-    @Test func 読めない写真は飛ばし1枚も読めなければ元に戻る() async throws {
+    @Test func 読めない写真は飛ばす() async throws {
         let viewModel = makeViewModel()
-        await viewModel.save(photos: [StubPickedPhoto(data: nil)])
-        #expect(viewModel.state == .idle)
 
         await viewModel.save(photos: [StubPickedPhoto(data: nil), photo(nil)])
+
         #expect(viewModel.savedRecord?.photoIDs.count == 1)
+    }
+
+    /// 黙って元に戻すと、記録されたと思い込む。
+    @Test func 全部読めなければ伝えて同じ写真でやり直せる() async throws {
+        let unreadable = StubPickedPhoto(data: nil)
+        let now = try date("2026-09-20T08:00:00")
+        let viewModel = makeViewModel()
+        await viewModel.save(photos: [unreadable], now: now)
+        #expect(viewModel.state == .failed(L10n.captureUnreadable))
+        #expect(repository.count == 0)
+
+        unreadable.data = TestPhoto.jpeg()
+        await viewModel.retry()
+
+        #expect(viewModel.savedRecord?.occurredAt == now)
+        #expect(repository.count == 1)
+    }
+
+    /// iCloud からの読み込みは長く、その間に「やり直す」が続けて届くことがある。
+    @Test func 読み込み中に続けて保存しても1件しかできない() async {
+        let gate = AsyncGate()
+        let slow = photo(nil)
+        slow.gate = gate
+        let viewModel = makeViewModel()
+
+        let first = Task { await viewModel.save(photos: [slow]) }
+        while !slow.isWaiting { await Task.yield() }
+        let second = Task { await viewModel.save(photos: [slow]) }
+        await Task.yield()
+        await gate.open()
+        await first.value
+        await second.value
+
+        #expect(slow.loadCount == 1)
+        #expect(repository.count == 1)
     }
 
     @Test func 元の写真の識別子を記録に残す() async throws {

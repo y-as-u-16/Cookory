@@ -116,18 +116,16 @@ done < <(find Cookory -path Cookory/Assets.xcassets/AppIcon.appiconset -prune -o
   \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.heic' \) -print)
 
 # --- Rule: Photo pickers must use the shared library -----------------------
-# 記録用の写真選択は photoLibrary: .shared() を指定する（#119）
+# 写真選びは photoLibrary: .shared() を指定する（#119）
 #
 # Without it itemIdentifier is always nil and duplicate detection silently
 # stops working. Tests use stubs and cannot catch it.
 # 省くと itemIdentifier が常に nil になり、二重取り込みの防止が黙って止まる。
 # テストは代役を使うため気づけない。
-for file in Cookory/Features/Capture/Presentation/CaptureView.swift \
-  Cookory/Features/PhotoImport/Presentation/PhotoImportView.swift; do
-  [ -f "$file" ] || continue
+while IFS= read -r file; do
   grep -qE "photoLibrary: *\.shared\(\)" "$file" && continue
   fail "$file" 1 "photosPicker must set photoLibrary: .shared() to detect duplicates (#119) / 二重取り込みを防ぐため photosPicker に photoLibrary: .shared() を指定してください"
-done
+done < <(grep -rlE '[pP]hotosPicker\(' Cookory --include='*.swift')
 
 # --- Result ----------------------------------------------------------------
 if [ "$violations" -gt 0 ]; then

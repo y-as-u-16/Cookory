@@ -51,6 +51,15 @@ final class AppRouter {
         path = path.dropLast() + [route]
     }
 
+    /// 写真を保存する画面へ進む。失敗した画面から選び直したときは、その画面を残さない。
+    func showCapture(_ photos: CapturedPhotos) {
+        if case .capture = path.last {
+            replaceTop(with: .capture(photos))
+        } else {
+            push(.capture(photos))
+        }
+    }
+
     func pop() {
         guard !path.isEmpty else { return }
         path.removeLast()

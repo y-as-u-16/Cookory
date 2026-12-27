@@ -80,28 +80,6 @@ struct CaptureViewModelTests {
         #expect(!String(localized: message).contains("imageStorageFailed"))
     }
 
-    @Test func resetでidleに戻る() async {
-        let viewModel = makeViewModel()
-        await viewModel.save(images: [image])
-
-        viewModel.reset()
-
-        #expect(viewModel.state == .idle)
-    }
-
-    @Test func 失敗後にやり直せる() async {
-        let storage = InMemoryImageStorage()
-        await storage.setError(.imageStorageFailed)
-        let viewModel = makeViewModel(storage: storage)
-        await viewModel.save(images: [image])
-
-        viewModel.reset()
-        await storage.setError(nil)
-        await viewModel.save(images: [image])
-
-        #expect(viewModel.savedRecord != nil)
-    }
-
     @Test func やり直すと選んだ写真をそのまま保存する() async throws {
         let storage = InMemoryImageStorage()
         storage.setError(.imageStorageFailed)
@@ -138,21 +116,6 @@ struct CaptureViewModelTests {
 
         await viewModel.retry()
         #expect(repository.count == 1)
-    }
-
-    /// 選び直すと決めた写真が、あとから保存されない。
-    @Test func 選び直すと前の写真は保存されない() async {
-        let storage = InMemoryImageStorage()
-        storage.setError(.imageStorageFailed)
-        let viewModel = makeViewModel(storage: storage)
-        await viewModel.save(images: [image])
-        storage.setError(nil)
-
-        viewModel.reset()
-        await viewModel.retry()
-
-        #expect(viewModel.state == .idle)
-        #expect(storage.savedCount == 0)
     }
 }
 
