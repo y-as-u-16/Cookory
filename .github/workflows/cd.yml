@@ -62,6 +62,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # First, so that a missing ID stops the run before any billed work. The
+      # value itself is never printed.
+      # ID が無いときに時間を使わず止まるよう、最初に行う。値はログに出さない。
+      - name: 本番の AdMob ID を設定
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_UNIT_ID: ${{ secrets.ADMOB_BANNER_UNIT_ID }}
+        run: ./scripts/write-release-config.sh
+
       # ruby-version comes from .ruby-version so that local and CI resolve
       # Gemfile.lock identically.
       # ruby-version は .ruby-version から読まれる。ローカルと CI で同じ Ruby を
@@ -131,4 +140,4 @@ jobs:
         if: ${{ always() }}
         run: |
           security delete-keychain "$RUNNER_TEMP/fastlane_tmp_keychain-db" || true
-          rm -f ~/.ssh/match_deploy_key ~/.ssh/config
+          rm -f ~/.ssh/match_deploy_key ~/.ssh/config Config/Release.xcconfig
