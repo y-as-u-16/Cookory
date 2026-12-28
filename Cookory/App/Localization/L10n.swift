@@ -57,7 +57,7 @@ enum L10n {
     static var captureDatesSplit: LocalizedStringResource { t("capture.dates.split") }
     static var captureDatesTogether: LocalizedStringResource { t("capture.dates.together") }
 
-    // 写真からまとめて記録
+    // 昔の写真をまとめて記録
     static var importTitle: LocalizedStringResource { t("import.title") }
     static var importIntro: LocalizedStringResource { t("import.intro") }
     static func importReading(_ done: Int, _ total: Int) -> LocalizedStringResource {
@@ -129,6 +129,9 @@ enum L10n {
 
     // カレンダー
     static var calendarTitle: LocalizedStringResource { t("calendar.title") }
+    static func calendarAddMeal(_ day: Date) -> LocalizedStringResource {
+        t("calendar.button.add \(day, format: .dateTime.month().day())")
+    }
     static var calendarNoRecord: LocalizedStringResource { t("calendar.empty") }
     static var calendarMonthSection: LocalizedStringResource { t("calendar.section.month") }
     static var calendarMonthEmpty: LocalizedStringResource { t("calendar.month.empty") }

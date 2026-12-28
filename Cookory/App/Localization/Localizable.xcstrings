@@ -65,6 +65,22 @@
         }
       }
     },
+    "calendar.button.add %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@の料理を追加"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a meal for %@"
+          }
+        }
+      }
+    },
     "calendar.section.month": {
       "localizations": {
         "ja": {
@@ -2658,13 +2674,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "写真からまとめて記録"
+            "value": "昔の写真をまとめて記録"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add from Photos"
+            "value": "Add Past Meal Photos"
           }
         }
       }

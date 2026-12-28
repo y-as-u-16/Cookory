@@ -20,16 +20,23 @@ final class CapturePicker {
 
     @ObservationIgnored private var day: Date?
     @ObservationIgnored private var opensLibraryAfterCamera = false
+    @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let isCameraAvailable: @MainActor () -> Bool
 
-    init(isCameraAvailable: @escaping @MainActor () -> Bool = { CameraSession.isAvailable }) {
+    init(
+        calendar: Calendar = .current,
+        isCameraAvailable: @escaping @MainActor () -> Bool = { CameraSession.isAvailable }
+    ) {
+        self.calendar = calendar
         self.isCameraAvailable = isCameraAvailable
     }
 
     /// - Parameter day: 記録する日。nil なら今日の記録にする。
-    func open(on day: Date?) {
+    func open(on day: Date?, now: Date = Date()) {
         self.day = day
-        if isCameraAvailable() {
+        // 過去の料理は、もう撮ってある写真を選ぶことがほとんど。
+        let isPastDay = day.map { $0 < calendar.startOfDay(for: now) } ?? false
+        if isCameraAvailable(), !isPastDay {
             isShowingCamera = true
         } else {
             isShowingLibrary = true
@@ -65,7 +72,7 @@ final class CapturePicker {
 }
 
 extension View {
-    /// カメラ（無ければ写真選び）を、この画面の上に重ねられるようにする。
+    /// カメラか写真選びを、この画面の上に重ねられるようにする。
     func capturePicker(
         _ picker: CapturePicker, onPick: @escaping (CapturedPhotos) -> Void
     ) -> some View {
