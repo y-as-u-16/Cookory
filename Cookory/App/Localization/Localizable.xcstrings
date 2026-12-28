@@ -86,13 +86,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "大きく表示する"
+            "value": "この写真に切り替える"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show larger"
+            "value": "Switch to this photo"
           }
         }
       }
@@ -2189,6 +2189,22 @@
         }
       }
     },
+    "common.button.close": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閉じる"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
     "common.button.done": {
       "localizations": {
         "ja": {
@@ -2377,6 +2393,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Photo %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "a11y.photo.zoom": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全画面に開いて拡大できます"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens full screen so you can zoom in"
           }
         }
       }

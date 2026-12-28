@@ -24,7 +24,7 @@ nonisolated struct ShareImageRenderer: Sendable {
 
     func render(_ content: Content) throws -> Data {
         let photo = content.photo.flatMap {
-            ShareCanvas.decode($0, plateSize: ShareCanvas.photoWidth)
+            ShareCanvas.decode($0, photoSize: ShareCanvas.photoWidth)
         }
         let canvas = try ShareCanvas(tint: photo.map(CardTint.init(image:)) ?? .neutral)
         let lines = Self.lines(for: content)
@@ -32,16 +32,16 @@ nonisolated struct ShareImageRenderer: Sendable {
         // 文字の高さを先に測り、残りを写真に充てる。写真を先に置くと
         // 文字の下に大きな余白が残って間延びする。
         let textHeight = ShareCanvas.textHeight(of: lines)
-        let plateSize = min(
+        let photoSize = min(
             ShareCanvas.safeHeight - textHeight - Self.photoGap, ShareCanvas.photoWidth
         )
 
         // 余った分を上下に振り分けて中央に寄せる。
-        let used = plateSize + Self.photoGap + textHeight
+        let used = photoSize + Self.photoGap + textHeight
         let photoY = ShareCanvas.height - ShareCanvas.safeTop
-            - (ShareCanvas.safeHeight - used) / 2 - plateSize
-        canvas.drawPlate(photo, in: CGRect(
-            x: (ShareCanvas.width - plateSize) / 2, y: photoY, width: plateSize, height: plateSize
+            - (ShareCanvas.safeHeight - used) / 2 - photoSize
+        canvas.drawPhoto(photo, in: CGRect(
+            x: (ShareCanvas.width - photoSize) / 2, y: photoY, width: photoSize, height: photoSize
         ))
         canvas.draw(lines, below: photoY - Self.photoGap)
         return try canvas.png()

@@ -118,6 +118,7 @@ enum L10n {
     static var a11yRating: LocalizedStringResource { t("mealDetail.a11y.rating") }
     static var a11yRatingNone: LocalizedStringResource { t("mealDetail.a11y.rating.none") }
     static var a11yShowPhoto: LocalizedStringResource { t("mealDetail.a11y.photo.show") }
+    static var a11yZoomPhoto: LocalizedStringResource { t("a11y.photo.zoom") }
 
     // 食事の種類
     static var mealTypeUnspecified: LocalizedStringResource { t("mealType.unspecified") }
@@ -262,6 +263,7 @@ enum L10n {
 
     // 共通
     static var commonCancel: LocalizedStringResource { t("common.button.cancel") }
+    static var commonClose: LocalizedStringResource { t("common.button.close") }
     static var commonDone: LocalizedStringResource { t("common.button.done") }
     static var commonBack: LocalizedStringResource { t("common.button.back") }
     static var discardConfirmTitle: LocalizedStringResource { t("discard.confirm.title") }

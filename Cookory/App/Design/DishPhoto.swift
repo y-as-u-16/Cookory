@@ -28,8 +28,8 @@ struct CardPhotoReader<Content: View>: View {
     }
 }
 
-/// 丸い皿の形に切った写真。写真がなければ食器の印を出す。
-struct DishPlate: View {
+/// 角丸の正方形に切った写真。写真がなければ食器の印を出す。
+struct DishPhoto: View {
     let image: UIImage?
     let size: CGFloat
     var emptyFill = AnyShapeStyle(.white.opacity(0.45))
@@ -39,7 +39,7 @@ struct DishPlate: View {
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else {
-                Circle().fill(emptyFill)
+                PhotoShape().fill(emptyFill)
                     .overlay {
                         Image(systemName: "fork.knife")
                             .font(.system(size: size * 0.22))
@@ -48,7 +48,7 @@ struct DishPlate: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(Circle())
+        .clipShape(PhotoShape())
         .accessibilityHidden(true)
     }
 }
@@ -74,7 +74,7 @@ struct DishCard: View {
                 }
                 subtitle.appFont(.footnote)
                 Spacer(minLength: 8)
-                DishPlate(image: photo?.image, size: Self.photoSize)
+                DishPhoto(image: photo?.image, size: Self.photoSize)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
             .foregroundStyle(AppColor.cardInk)

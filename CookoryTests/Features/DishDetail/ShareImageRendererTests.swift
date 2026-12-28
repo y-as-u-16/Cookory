@@ -51,6 +51,21 @@ struct ShareImageRendererTests {
         }
     }
 
+    /// 写真のある行ごとの、赤い画素の数。
+    private func photoWidths(in data: Data) throws -> [Int] {
+        let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let context = try bitmap(width: image.width, height: image.height)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        return (0..<image.height).map { row in
+            (0..<image.width).count { column in
+                let offset = (row * image.width + column) * 4
+                return pixels[offset] > 200 && pixels[offset + 1] < 80 && pixels[offset + 2] < 80
+            }
+        }.filter { $0 > 0 }
+    }
+
     @Test(arguments: [
         String(repeating: "あ", count: DishName.maxLength),
         String(repeating: "W", count: DishName.maxLength),
@@ -103,6 +118,17 @@ struct ShareImageRendererTests {
 
         #expect(Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2]) > 450)
         #expect((pixel[0] > pixel[2] + 40) == hasPhoto)
+    }
+
+    /// 丸く切ると、上の端に近い行では写真の幅が 6 割ほどしか残らない。
+    @Test func 写真を角丸の正方形で描く() throws {
+        let data = try ShareImageRenderer().render(try content(name: "唐揚げ"))
+        let widths = try photoWidths(in: data)
+        let side = try #require(widths.max())
+
+        #expect(widths.count == side)
+        #expect(widths[side / 10] > side * 95 / 100)
+        #expect(widths[0] < side)
     }
 
     @Test func 普通の長さの文字は変えない() throws {

@@ -4,7 +4,7 @@ import SwiftUI
 struct DishSummaryView: View {
     let history: DishHistory
 
-    private static let plateSize: CGFloat = 170
+    private static let photoSize: CGFloat = 170
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -21,7 +21,7 @@ struct DishSummaryView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                DishPlate(image: photo?.image, size: Self.plateSize)
+                DishPhoto(image: photo?.image, size: Self.photoSize)
             }
             .foregroundStyle(AppColor.cardInk)
             .padding(18)

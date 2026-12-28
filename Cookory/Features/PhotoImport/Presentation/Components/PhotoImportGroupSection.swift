@@ -8,7 +8,7 @@ struct PhotoImportGroupSection: View {
     let isEditable: Bool
     let onSelectMeal: (UUID) -> Void
 
-    private static let plateSize: CGFloat = 72
+    private static let photoSize: CGFloat = 72
 
     var body: some View {
         Section {
@@ -26,9 +26,9 @@ struct PhotoImportGroupSection: View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 ForEach(group.items) { item in
-                    DishPlate(
+                    DishPhoto(
                         image: item.thumbnail.map { UIImage(cgImage: $0) },
-                        size: Self.plateSize,
+                        size: Self.photoSize,
                         emptyFill: AnyShapeStyle(.quaternary)
                     )
                 }

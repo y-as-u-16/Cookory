@@ -19,8 +19,8 @@ struct RecipePhotoStrip: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(photoIDs, id: \.self) { photoID in
-                    thumbnail(photoID)
+                ForEach(Array(photoIDs.enumerated()), id: \.element) { index, photoID in
+                    thumbnail(photoID, label: L10n.a11yPhotoIndex(index + 1, photoIDs.count))
                 }
                 addButton
             }
@@ -33,19 +33,21 @@ struct RecipePhotoStrip: View {
             await load(selection)
         }
         .fullScreenCover(item: $zoomed) { target in
-            RecipePhotoViewer(photoID: target.id) { zoomed = nil }
+            PhotoViewer(photo: target) { zoomed = nil }
         }
     }
 
-    private func thumbnail(_ photoID: UUID) -> some View {
+    private func thumbnail(_ photoID: UUID, label: LocalizedStringResource) -> some View {
         Button {
-            zoomed = ZoomedPhoto(id: photoID)
+            zoomed = ZoomedPhoto(id: photoID, label: label)
         } label: {
             PhotoImageView(photoID: photoID, size: .thumbnail)
                 .frame(width: 72, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: CornerRadius.thumbnail, style: .continuous))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text(label))
+        .accessibilityHint(Text(L10n.a11yZoomPhoto))
         .overlay(alignment: .topTrailing) {
             Button {
                 onRemove(photoID)
@@ -96,47 +98,5 @@ struct RecipePhotoStrip: View {
         guard !Task.isCancelled else { return }
         selection = []
         onAdd(images)
-    }
-}
-
-/// fullScreenCover(item:) に渡すための包み。UUID をそのまま
-/// Identifiable にすると、アプリ全体の UUID に影響が及ぶ。
-private struct ZoomedPhoto: Identifiable {
-    let id: UUID
-}
-
-/// 貼ったスクリーンショットを読める大きさで見る。
-///
-/// レシピのスクショは文字が主役なので、拡大できないと用を成さない。
-private struct RecipePhotoViewer: View {
-    let photoID: UUID
-    let onClose: () -> Void
-
-    @State private var scale: CGFloat = 1
-
-    var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-
-            PhotoImageView(photoID: photoID, size: .hero)
-                .aspectRatio(contentMode: .fit)
-                .scaleEffect(scale)
-                .gesture(
-                    MagnifyGesture()
-                        .onChanged { scale = max(1, $0.magnification) }
-                        .onEnded { _ in withAnimation(.snappy) { scale = max(1, scale) } }
-                )
-        }
-        .overlay(alignment: .topTrailing) {
-            Button(action: onClose) {
-                Image(systemName: "xmark.circle.fill")
-                    .appFont(.title1)
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, .white.opacity(0.25))
-            }
-            .buttonStyle(.plain)
-            .padding()
-            .accessibilityLabel(Text(L10n.commonCancel))
-        }
     }
 }

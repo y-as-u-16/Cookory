@@ -10,18 +10,22 @@ struct PhotoImageView: View {
         case thumbnail
         /// 画面幅いっぱいに近い大きさ。
         case hero
+        /// 全画面で広げて見る大きさ。保存している写真の長辺と同じ。
+        case full
 
         /// 読み出す長辺の画素数。Retina を考慮して表示 pt の 3 倍を目安にする。
         var maxDimension: Int {
             switch self {
             case .thumbnail: 400
             case .hero: 1200
+            case .full: 2048
             }
         }
     }
 
     let photoID: UUID?
     var size: Size = .thumbnail
+    var contentMode: ContentMode = .fill
 
     @Environment(\.dependencies) private var dependencies
     @State private var image: UIImage?
@@ -31,7 +35,7 @@ struct PhotoImageView: View {
     var body: some View {
         Group {
             if let image {
-                Image(uiImage: image).resizable().scaledToFill()
+                Image(uiImage: image).resizable().aspectRatio(contentMode: contentMode)
             } else {
                 Rectangle()
                     .fill(.quaternary)
@@ -64,6 +68,9 @@ struct PhotoImageView: View {
             data = try? await storage.loadDisplayImage(
                 id: photoID, maxDimension: size.maxDimension
             )
+        case .full:
+            // 作り直すと、スクリーンショットの文字が圧縮で荒れる。
+            data = try? await storage.load(id: photoID)
         }
 
         // 失敗時は nil に戻す。前の写真が残ると別の記録の画像を見せてしまう。

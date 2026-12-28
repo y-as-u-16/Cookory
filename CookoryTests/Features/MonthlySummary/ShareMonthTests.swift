@@ -134,20 +134,20 @@ struct ShareMonthTests {
         ))
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
 
-        var plateArea = 0
+        var photoArea = 0
         var painted = Set<Int>()
         for y in 0..<height {
             for x in 0..<width {
                 let index = (y * width + x) * 4
                 if abs(Int(pixels[index]) - 204) < 12, abs(Int(pixels[index + 1]) - 102) < 12,
-                   abs(Int(pixels[index + 2]) - 51) < 12 { plateArea += 1 }
+                   abs(Int(pixels[index + 2]) - 51) < 12 { photoArea += 1 }
                 if pixels[index] != pixels[0] || pixels[index + 1] != pixels[1] { painted.insert(y) }
             }
         }
-        let radius = Double(MonthShareImageRenderer.plateSize(count: count)) / 2
-        let expected = Double(count) * .pi * radius * radius
+        let side = Double(MonthShareImageRenderer.photoSize(count: count))
+        let expected = Double(count) * side * side
 
-        #expect(abs(Double(plateArea) - expected) < expected * 0.03)
+        #expect(abs(Double(photoArea) - expected) < expected * 0.03)
         #expect(try #require(painted.min()) >= Int(ShareCanvas.safeTop))
         #expect(try #require(painted.max()) < height - Int(ShareCanvas.safeBottom))
     }

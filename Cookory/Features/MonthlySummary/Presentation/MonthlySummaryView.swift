@@ -117,9 +117,9 @@ private struct MonthlyPhotoGrid: View {
     let onSelectMeal: (UUID) -> Void
 
     @Environment(\.locale) private var locale
-    private static let plateSize: CGFloat = 104
+    private static let photoSize: CGFloat = 104
     /// 特大の文字では、日付が列に収まらず途中で折り返す。
-    @ScaledMetric(relativeTo: .caption) private var columnWidth = plateSize
+    @ScaledMetric(relativeTo: .caption) private var columnWidth = photoSize
 
     var body: some View {
         LazyVGrid(
@@ -135,7 +135,7 @@ private struct MonthlyPhotoGrid: View {
     private func cell(_ photo: MonthlyPhoto) -> some View {
         VStack(spacing: 6) {
             CardPhotoReader(photoID: photo.photoID) { image, tint in
-                DishPlate(image: image?.image, size: Self.plateSize, emptyFill: AnyShapeStyle(tint))
+                DishPhoto(image: image?.image, size: Self.photoSize, emptyFill: AnyShapeStyle(tint))
             }
             Text(photo.takenAt, format: .dateTime.month().day())
                 .appFont(.caption1)

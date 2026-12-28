@@ -22,16 +22,17 @@ struct DishSuggestionStrip: View {
 private struct DishSuggestionChip: View {
     let item: CookbookItem
 
-    @ScaledMetric(relativeTo: .subheadline) private var plateSize: CGFloat = 32
-    private static let largestPlate: CGFloat = 52
+    @ScaledMetric(relativeTo: .subheadline) private var photoSize: CGFloat = 32
+    private static let largestPhoto: CGFloat = 52
     /// 長い名前 1 つで欄が埋まり、次の候補があると分からなくなるのを防ぐ。
     @ScaledMetric(relativeTo: .subheadline) private var maxNameWidth: CGFloat = 200
     private static let largestNameWidth: CGFloat = 280
+    private let shape = RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous)
 
     var body: some View {
         CardPhotoReader(photoID: item.latestPhotoID) { photo, tint in
             HStack(spacing: 8) {
-                DishPlate(image: photo?.image, size: min(plateSize, Self.largestPlate))
+                DishPhoto(image: photo?.image, size: min(photoSize, Self.largestPhoto))
                 Text(item.dish.name.value)
                     .appFont(.subheadline)
                     .lineLimit(1)
@@ -40,8 +41,8 @@ private struct DishSuggestionChip: View {
             }
             .foregroundStyle(AppColor.cardInk)
             .padding(EdgeInsets(top: 6, leading: 6, bottom: 6, trailing: 14))
-            .background(tint, in: Capsule())
-            .contentShape(Capsule())
+            .background(tint, in: shape)
+            .contentShape(shape)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(item.dish.name.value))

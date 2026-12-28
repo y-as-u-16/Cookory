@@ -22,11 +22,11 @@ enum Theme {
     case vermilion, yellow, peach, green, cream
 }
 
-/// 皿の形に切って端末の外に置く料理写真。位置は左上が原点の中心座標。
-struct Plate {
+/// 角丸の正方形に切って端末の外に置く料理写真。位置は左上が原点の中心座標。
+struct PhotoTile {
     let photo: String
     let center: NSPoint
-    let diameter: CGFloat
+    let side: CGFloat
 }
 
 struct Shot {
@@ -34,7 +34,7 @@ struct Shot {
     let theme: Theme
     let ja: Copy
     let en: Copy
-    var plates: [Plate] = []
+    var photoTiles: [PhotoTile] = []
 }
 
 /// 並び順がそのまま掲載順になる。
@@ -43,9 +43,9 @@ let shots = [
         screen: "cookbook", theme: .vermilion,
         ja: Copy(title: "作った料理が、\n図鑑になる。", subtitle: "写真で残す、わが家の料理記録"),
         en: Copy(title: "Your cooking,\ncollected.", subtitle: "A photo log of every dish you make"),
-        plates: [
-            Plate(photo: "keema-curry-a", center: NSPoint(x: 45, y: 680), diameter: 310),
-            Plate(photo: "karaage-3-a", center: NSPoint(x: 1275, y: 600), diameter: 330),
+        photoTiles: [
+            PhotoTile(photo: "keema-curry-a", center: NSPoint(x: 45, y: 680), side: 310),
+            PhotoTile(photo: "karaage-3-a", center: NSPoint(x: 1275, y: 600), side: 330),
         ]
     ),
     Shot(
@@ -195,14 +195,18 @@ func drawDevice(_ screen: CGImage, top: CGFloat) {
     )
 }
 
-func drawPlate(_ plate: Plate, photo: CGImage) {
+func drawPhoto(_ tile: PhotoTile, photo: CGImage) {
+    let radius = tile.side * 0.16
+    let border: CGFloat = 12
     let rect = flipped(NSRect(
-        x: plate.center.x - plate.diameter / 2, y: plate.center.y - plate.diameter / 2,
-        width: plate.diameter, height: plate.diameter
+        x: tile.center.x - tile.side / 2, y: tile.center.y - tile.side / 2,
+        width: tile.side, height: tile.side
     ))
-    fill(NSBezierPath(ovalIn: rect), .white, shadowBlur: 40, shadowOpacity: 0.4)
-    let inner = rect.insetBy(dx: 12, dy: 12)
-    draw(photo, in: inner, clippedBy: NSBezierPath(ovalIn: inner))
+    fill(NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius), .white, shadowBlur: 40, shadowOpacity: 0.4)
+    let inner = rect.insetBy(dx: border, dy: border)
+    draw(photo, in: inner, clippedBy: NSBezierPath(
+        roundedRect: inner, xRadius: radius - border, yRadius: radius - border
+    ))
 }
 
 /// App Store Connect はアルファ付きの PNG を拒否するため、アルファを持たない場所へ直接描く。
@@ -233,7 +237,7 @@ func compose(_ shot: Shot, language: String, screen: CGImage, photos: [CGImage])
         top: titleBottom + 30
     )
     drawDevice(screen, top: subtitleBottom + 70)
-    for (plate, photo) in zip(shot.plates, photos) { drawPlate(plate, photo: photo) }
+    for (tile, photo) in zip(shot.photoTiles, photos) { drawPhoto(tile, photo: photo) }
 
     guard let image = context.makeImage() else { throw Failure(description: "画像にできない") }
     return image
@@ -279,7 +283,7 @@ func run() throws {
         guard screen.width == Int(canvas.width), screen.height == Int(canvas.height) else {
             throw Failure(description: "\(shot.screen) のサイズが違う: \(screen.width)×\(screen.height)")
         }
-        let photos = try shot.plates.map { try loadImage("\(photosDir)/\($0.photo).jpg") }
+        let photos = try shot.photoTiles.map { try loadImage("\(photosDir)/\($0.photo).jpg") }
         return try compose(shot, language: language, screen: screen, photos: photos)
     }
     for (image, output) in zip(images, outputs) {

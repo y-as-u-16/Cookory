@@ -17,7 +17,7 @@ struct ShareMonthUseCase: Sendable {
     /// - Returns: 共有シートへ渡す PNG。
     func execute(summary: MonthlySummary, locale: Locale) async throws -> Data {
         let highlights = summary.highlights(limit: MonthShareImageRenderer.photoLimit)
-        let detail = Int(MonthShareImageRenderer.plateSize(count: highlights.count) * 1.5)
+        let detail = Int(MonthShareImageRenderer.photoSize(count: highlights.count) * 1.5)
         var photos: [Data] = []
         for highlight in highlights {
             // 読めない写真は飛ばす。残りの写真と言葉だけでも月のまとめになる。
