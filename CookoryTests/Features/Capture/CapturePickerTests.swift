@@ -11,8 +11,21 @@ struct CapturePickerTests {
     private let image = Data("a".utf8)
     private let item = PhotosPickerItem(itemIdentifier: "A")
 
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        return calendar
+    }()
+
     private func makePicker(hasCamera: Bool = true) -> CapturePicker {
-        CapturePicker(isCameraAvailable: { hasCamera })
+        CapturePicker(calendar: calendar, isCameraAvailable: { hasCamera })
+    }
+
+    /// カレンダーが渡すのは、その日の 0 時。
+    private func openCalendarDay(_ picker: CapturePicker, daysFromToday: Int) throws {
+        let today = calendar.startOfDay(for: day)
+        let chosen = try #require(calendar.date(byAdding: .day, value: daysFromToday, to: today))
+        picker.open(on: chosen, now: day)
     }
 
     @Test func カメラがあればカメラを開く() {
@@ -31,6 +44,48 @@ struct CapturePickerTests {
 
         #expect(!picker.isShowingCamera)
         #expect(picker.isShowingLibrary)
+    }
+
+    /// 過去の料理は、もう撮ってある写真を選ぶことがほとんど（#150）。
+    @Test func 過去の日なら写真選びを先に開く() throws {
+        let picker = makePicker()
+
+        try openCalendarDay(picker, daysFromToday: -1)
+
+        #expect(!picker.isShowingCamera)
+        #expect(picker.isShowingLibrary)
+    }
+
+    /// まだ来ていない日は、今日の記録として扱う。
+    @Test(arguments: [0, 1])
+    func 今日と未来の日はカメラを開く(daysFromToday: Int) throws {
+        let picker = makePicker()
+
+        try openCalendarDay(picker, daysFromToday: daysFromToday)
+
+        #expect(picker.isShowingCamera)
+        #expect(!picker.isShowingLibrary)
+    }
+
+    @Test func 過去の日の写真選びをやめると何も残らない() throws {
+        let picker = makePicker()
+        try openCalendarDay(picker, daysFromToday: -1)
+
+        picker.isShowingLibrary = false
+
+        #expect(!picker.isShowingCamera)
+        #expect(picker.takeSelection() == nil)
+    }
+
+    @Test func 過去の日に選んだ写真をその日の記録として渡す() throws {
+        let picker = makePicker()
+        try openCalendarDay(picker, daysFromToday: -1)
+
+        picker.selection = [item]
+        let photos = try #require(picker.takeSelection())
+
+        #expect(photos.source == .library([item]))
+        #expect(photos.day == calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: day)))
     }
 
     @Test func 撮らずに閉じると何も残らない() {
@@ -73,7 +128,7 @@ struct CapturePickerTests {
 
     @Test func 撮った写真を開いた日の記録として渡す() throws {
         let picker = makePicker()
-        picker.open(on: day)
+        picker.open(on: day, now: day)
 
         let photos = try #require(picker.finishCamera(with: [image]))
 
@@ -101,7 +156,7 @@ struct CapturePickerTests {
     /// 閉じた通知が選択の通知より先に届いても、やめたとは扱わない。
     @Test func 閉じたあとに届いた選択も開いた日の記録として渡す() throws {
         let picker = makePicker()
-        picker.open(on: day)
+        picker.open(on: day, now: day)
         picker.chooseFromLibrary()
         picker.cameraDidClose()
 
@@ -127,7 +182,7 @@ struct CapturePickerTests {
 
     @Test func 日を選ばずに開き直すと前の日を引き継がない() throws {
         let picker = makePicker()
-        picker.open(on: day)
+        picker.open(on: day, now: day)
         picker.isShowingCamera = false
 
         picker.open(on: nil)

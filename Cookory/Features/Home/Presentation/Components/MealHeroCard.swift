@@ -7,7 +7,7 @@ struct MealHeroCard: View {
     let recent: RecentMeal
     let latestDish: LatestDish?
 
-    private static let maxPlateSize: CGFloat = 230
+    private static let maxPhotoSize: CGFloat = 230
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -15,14 +15,14 @@ struct MealHeroCard: View {
         CardPhotoReader(photoID: recent.meal.photoIDs.first) { _, tint in
             VStack(alignment: .leading, spacing: 4) {
                 if typeSize.isAccessibilitySize {
-                    plate.frame(maxWidth: .infinity)
+                    photo.frame(maxWidth: .infinity)
                     caption
                 } else {
                     HStack(alignment: .top, spacing: 8) {
-                        // 狭い端末では皿の方を縮める。文字を縮めると単語の途中で折れる。
+                        // 狭い端末では写真の方を縮める。文字を縮めると単語の途中で折れる。
                         caption.fixedSize()
                         Spacer(minLength: 0)
-                        plate
+                        photo
                     }
                 }
                 if let title = recent.title {
@@ -55,15 +55,15 @@ struct MealHeroCard: View {
         }
     }
 
-    private var plate: some View {
+    private var photo: some View {
         Color.clear
             .aspectRatio(1, contentMode: .fit)
             .overlay { PhotoImageView(photoID: recent.meal.photoIDs.first, size: .hero) }
-            .clipShape(Circle())
-            .frame(maxWidth: Self.maxPlateSize)
+            .clipShape(PhotoShape())
+            .frame(maxWidth: Self.maxPhotoSize)
             .overlay(alignment: .bottomTrailing) {
                 if recent.meal.photoIDs.count > 1 {
-                    PhotoCountBadge(count: recent.meal.photoIDs.count)
+                    PhotoCountBadge(count: recent.meal.photoIDs.count).padding(8)
                 }
             }
     }

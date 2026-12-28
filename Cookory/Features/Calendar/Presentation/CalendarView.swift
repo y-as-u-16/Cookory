@@ -193,14 +193,8 @@ struct CalendarView: View {
 
     private var mealsSection: some View {
         Section {
-            mealsTitle
+            mealsHeader
             if viewModel.canShowSummary { summaryButton }
-            if viewModel.listedMeals.isEmpty, viewModel.errorMessage == nil {
-                Text(viewModel.selectedDate == nil ? L10n.calendarMonthEmpty : L10n.calendarNoRecord)
-                    .appFont(.footnote)
-                    .foregroundStyle(.secondary)
-                    .cardListRow()
-            }
             ForEach(viewModel.listedMeals) { entry in
                 Button { onSelectMeal(entry.id) } label: {
                     // 日付だけでは何を作った日か分からない。
@@ -239,6 +233,22 @@ struct CalendarView: View {
         .cardListRow()
     }
 
+    /// 別の行に分けると、日を選んで見出しへ送ったとき、ボタンが画面の下に隠れたままになる。
+    private var mealsHeader: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            mealsTitle
+            if viewModel.listedMeals.isEmpty, viewModel.errorMessage == nil {
+                Text(viewModel.selectedDate == nil ? L10n.calendarMonthEmpty : L10n.calendarNoRecord)
+                    .appFont(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if let day = viewModel.recordableDay() { addButton(for: day) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardListRow()
+        .id(Self.mealsTitleRowID)
+    }
+
     private var mealsTitle: some View {
         Group {
             if let selectedDate = viewModel.selectedDate {
@@ -249,7 +259,24 @@ struct CalendarView: View {
         }
         .appFont(.headline)
         .accessibilityAddTraits(.isHeader)
-        .cardListRow()
-        .id(Self.mealsTitleRowID)
+    }
+
+    /// 記録のある日は、記録より目立たせない。
+    @ViewBuilder
+    private func addButton(for day: Date) -> some View {
+        let button = Button { onRecord(day) } label: {
+            // List の中の Label は印が強調色になり、塗りつぶしたボタンに埋もれる。
+            HStack(spacing: 8) {
+                Image(systemName: "plus").accessibilityHidden(true)
+                Text(L10n.calendarAddMeal(day))
+            }
+            .appFont(.body, weight: .semibold)
+            .frame(maxWidth: .infinity, minHeight: 32)
+        }
+        if viewModel.listedMeals.isEmpty {
+            button.buttonStyle(.borderedProminent).tint(AppColor.prominentFill)
+        } else {
+            button.buttonStyle(.bordered).tint(.accentColor)
+        }
     }
 }

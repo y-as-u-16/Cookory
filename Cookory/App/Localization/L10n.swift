@@ -57,7 +57,7 @@ enum L10n {
     static var captureDatesSplit: LocalizedStringResource { t("capture.dates.split") }
     static var captureDatesTogether: LocalizedStringResource { t("capture.dates.together") }
 
-    // 写真からまとめて記録
+    // 昔の写真をまとめて記録
     static var importTitle: LocalizedStringResource { t("import.title") }
     static var importIntro: LocalizedStringResource { t("import.intro") }
     static func importReading(_ done: Int, _ total: Int) -> LocalizedStringResource {
@@ -118,6 +118,7 @@ enum L10n {
     static var a11yRating: LocalizedStringResource { t("mealDetail.a11y.rating") }
     static var a11yRatingNone: LocalizedStringResource { t("mealDetail.a11y.rating.none") }
     static var a11yShowPhoto: LocalizedStringResource { t("mealDetail.a11y.photo.show") }
+    static var a11yZoomPhoto: LocalizedStringResource { t("a11y.photo.zoom") }
 
     // 食事の種類
     static var mealTypeUnspecified: LocalizedStringResource { t("mealType.unspecified") }
@@ -128,6 +129,9 @@ enum L10n {
 
     // カレンダー
     static var calendarTitle: LocalizedStringResource { t("calendar.title") }
+    static func calendarAddMeal(_ day: Date) -> LocalizedStringResource {
+        t("calendar.button.add \(day, format: .dateTime.month().day())")
+    }
     static var calendarNoRecord: LocalizedStringResource { t("calendar.empty") }
     static var calendarMonthSection: LocalizedStringResource { t("calendar.section.month") }
     static var calendarMonthEmpty: LocalizedStringResource { t("calendar.month.empty") }
@@ -262,6 +266,7 @@ enum L10n {
 
     // 共通
     static var commonCancel: LocalizedStringResource { t("common.button.cancel") }
+    static var commonClose: LocalizedStringResource { t("common.button.close") }
     static var commonDone: LocalizedStringResource { t("common.button.done") }
     static var commonBack: LocalizedStringResource { t("common.button.back") }
     static var discardConfirmTitle: LocalizedStringResource { t("discard.confirm.title") }

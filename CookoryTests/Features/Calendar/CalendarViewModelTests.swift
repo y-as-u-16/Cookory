@@ -24,6 +24,28 @@ struct CalendarViewModelTests {
         return try #require(formatter.date(from: iso))
     }
 
+    /// まだ来ていない日は今日の記録になるため、その日に足せるようには見せない。
+    @Test(arguments: [("2026-08-14 00:00", true), ("2026-08-15 00:00", true), ("2026-08-16 00:00", false)])
+    func 今日までの日にだけ追加できる(day: String, isRecordable: Bool) async throws {
+        let now = try date("2026-08-15 12:00")
+        let viewModel = CalendarViewModel(
+            query: StubCalendarMealQuery(), deleteMealRecord: stubDelete, calendar: tokyo, now: now
+        )
+
+        await viewModel.select(try date(day))
+
+        #expect(try viewModel.recordableDay(now: now) == (isRecordable ? date(day) : nil))
+    }
+
+    @Test func 日を選んでいなければ追加する日は無い() throws {
+        let now = try date("2026-08-15 12:00")
+        let viewModel = CalendarViewModel(
+            query: StubCalendarMealQuery(), deleteMealRecord: stubDelete, calendar: tokyo, now: now
+        )
+
+        #expect(viewModel.recordableDay(now: now) == nil)
+    }
+
     @Test func 表示月は起点の月になる() throws {
         let viewModel = CalendarViewModel(
             query: StubCalendarMealQuery(), deleteMealRecord: stubDelete, calendar: tokyo, now: try date("2026-08-15 12:00")

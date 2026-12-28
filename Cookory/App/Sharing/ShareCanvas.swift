@@ -13,6 +13,9 @@ nonisolated struct ShareCanvas {
     static let width: CGFloat = 1080
     static let height: CGFloat = 1920
 
+    /// 画面いっぱいに出したときの 1pt ぶんの画素数。角の丸みをアプリの写真とそろえる。
+    private static let pixelsPerPoint: CGFloat = 3
+
     /// 上下は UI（ユーザー名・返信バー）に隠れる。右は Reels のボタン列がある。
     /// 実測値には 220〜250px の説があるため安全側の 260 を取る。
     static let safeTop: CGFloat = 260
@@ -78,25 +81,29 @@ nonisolated struct ShareCanvas {
     // MARK: - 写真
 
     /// 出す大きさに見合う細かさで開く。
-    static func decode(_ data: Data, plateSize: CGFloat) -> CGImage? {
+    static func decode(_ data: Data, photoSize: CGFloat) -> CGImage? {
         CGImageSourceCreateWithData(data as CFData, nil).flatMap {
             CGImageSourceCreateThumbnailAtIndex($0, 0, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceThumbnailMaxPixelSize: plateSize * 1.5,
+                kCGImageSourceThumbnailMaxPixelSize: photoSize * 1.5,
             ] as CFDictionary)
         }
     }
 
-    /// 写真は丸い皿の形に切り抜く。写真が無いときは皿だけ出す。
-    func drawPlate(_ image: CGImage?, in rect: CGRect) {
+    /// 写真は角丸の正方形に切り抜く。写真が無いときは面だけ出す。
+    func drawPhoto(_ image: CGImage?, in rect: CGRect) {
+        let side = min(rect.width, rect.height) / Self.pixelsPerPoint
+        let radius = CornerRadius.photo(side: side) * Self.pixelsPerPoint
+        let shape = CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
         guard let image else {
             context.setFillColor(CGColor(gray: 1, alpha: 0.45))
-            context.fillEllipse(in: rect)
+            context.addPath(shape)
+            context.fillPath()
             return
         }
         context.saveGState()
-        context.addEllipse(in: rect)
+        context.addPath(shape)
         context.clip()
         // 短辺を合わせて中央を切り出す。歪ませない。
         context.draw(image, in: Self.aspectFillRect(

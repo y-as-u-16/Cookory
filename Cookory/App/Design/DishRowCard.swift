@@ -1,17 +1,17 @@
 import SwiftUI
 
-/// 一覧に並べる横長のカード。丸い写真の色を面に使う。
+/// 一覧に並べる横長のカード。写真の色を面に使う。
 struct DishRowCard<Content: View>: View {
     let photoID: UUID?
     @ViewBuilder let content: Content
 
-    @ScaledMetric(relativeTo: .body) private var plateSize: CGFloat = 64
-    private static var largestPlate: CGFloat { 96 }
+    @ScaledMetric(relativeTo: .body) private var photoSize: CGFloat = 64
+    private static var largestPhoto: CGFloat { 96 }
 
     var body: some View {
         CardPhotoReader(photoID: photoID) { photo, tint in
             HStack(spacing: 14) {
-                DishPlate(image: photo?.image, size: min(plateSize, Self.largestPlate))
+                DishPhoto(image: photo?.image, size: min(photoSize, Self.largestPhoto))
                 content.frame(maxWidth: .infinity, alignment: .leading)
             }
             .foregroundStyle(AppColor.cardInk)

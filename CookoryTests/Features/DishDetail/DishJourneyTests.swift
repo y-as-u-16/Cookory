@@ -4,14 +4,14 @@ import Testing
 
 struct DishJourneyTests {
     private func sizes(total: Int) -> [CGFloat] {
-        (1...total).map { DishJourneyView.plateSize(ordinal: $0, total: total) }
+        (1...total).map { DishJourneyView.photoSize(ordinal: $0, total: total) }
     }
 
-    @Test func 回を重ねるほど皿が大きくなる() {
+    @Test func 回を重ねるほど写真が大きくなる() {
         #expect(sizes(total: 3) == [68, 86, 104])
     }
 
-    @Test func 一回だけなら大きい皿にする() {
+    @Test func 一回だけなら大きく出す() {
         #expect(sizes(total: 1) == [104])
     }
 

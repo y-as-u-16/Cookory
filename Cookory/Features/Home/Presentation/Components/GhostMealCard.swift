@@ -7,7 +7,7 @@ import SwiftUI
 struct GhostMealCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Circle()
+            PhotoShape()
                 .fill(.quaternary)
                 .frame(width: 200, height: 200)
                 .overlay {

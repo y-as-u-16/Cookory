@@ -76,7 +76,7 @@ struct HomeView: View {
             .accessibilityIdentifier("recentMealRow")
         }
 
-        recordButton
+        recordButtons
 
         // 2 件目以降を横に並べる。1 件しかないならヒーローで足りる。
         if content.recentMeals.count > 1 {
@@ -156,6 +156,20 @@ struct HomeView: View {
         .scrollClipDisabled()
     }
 
+    /// 昔の写真の入口は、記録が増えても残す。
+    private var recordButtons: some View {
+        VStack(spacing: 8) {
+            recordButton
+            Button(action: onImportPhotos) {
+                Label(L10n.importTitle, systemImage: "photo.stack")
+                    .appFont(.body)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("importPhotos")
+        }
+    }
+
     private var recordButton: some View {
         Button(action: onRecord) {
             Label(L10n.homeRecordButton, systemImage: "plus.circle.fill")
@@ -183,12 +197,7 @@ struct HomeView: View {
                     .foregroundStyle(.secondary)
             }
 
-            recordButton
-            Button(action: onImportPhotos) {
-                Label(L10n.importTitle, systemImage: "photo.stack")
-                    .appFont(.body)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-            }
+            recordButtons
         }
         .padding(.top, 8)
     }

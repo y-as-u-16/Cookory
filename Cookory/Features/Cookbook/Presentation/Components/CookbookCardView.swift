@@ -22,7 +22,7 @@ struct CookbookCardView: View {
                     .appFont(.headline)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                // 皿の横に置くと、小さい端末で途中で折れる。
+                // 写真の横に置くと、小さい端末で途中で折れる。
                 if !hasRecord { Text(L10n.cookbookNoRecord).appFont(.footnote) }
                 Spacer(minLength: 6)
                 HStack(alignment: .bottom, spacing: 0) {
@@ -30,7 +30,7 @@ struct CookbookCardView: View {
                         CookCountDots(count: item.cookCount).padding(.bottom, 4)
                     }
                     Spacer(minLength: 0)
-                    DishPlate(
+                    DishPhoto(
                         image: photo?.image,
                         size: Self.photoSize,
                         emptyFill: hasRecord

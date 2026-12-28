@@ -44,7 +44,7 @@ nonisolated extension CardTint {
         return min(max(spreadHue, spreadRange.lowerBound), spreadRange.upperBound)
     }
 
-    /// カードに見える丸の内側だけを、鮮やかな画素ほど重く見て平均する。
+    /// 鮮やかな画素ほど重く見て平均する。料理は中央にあることが多いため、四隅の背景は数えない。
     private static func averageHue(of image: CGImage) -> Double? {
         guard let pixels = samples(of: image) else { return nil }
         let center = Double(sampleSide - 1) / 2

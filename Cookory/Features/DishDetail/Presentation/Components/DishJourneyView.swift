@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// 1 回目から今までの道のり。新しい回ほど皿を大きくして、上達を見せる。
+/// 1 回目から今までの道のり。新しい回ほど写真を大きくして、上達を見せる。
 struct DishJourneyView: View {
     let entries: [DishHistoryEntry]
 
-    nonisolated static let smallestPlate: CGFloat = 68
-    nonisolated static let largestPlate: CGFloat = 104
+    nonisolated static let smallestPhoto: CGFloat = 68
+    nonisolated static let largestPhoto: CGFloat = 104
 
     var body: some View {
         // 数十回作った料理でも、見えている分の写真だけを読む。
@@ -14,7 +14,7 @@ struct DishJourneyView: View {
                 DishJourneyRow(
                     entry: entry,
                     ordinal: entries.count - index,
-                    plateSize: Self.plateSize(ordinal: entries.count - index, total: entries.count),
+                    photoSize: Self.photoSize(ordinal: entries.count - index, total: entries.count),
                     isNewest: index == 0,
                     isOldest: index == entries.count - 1
                 )
@@ -22,17 +22,17 @@ struct DishJourneyView: View {
         }
     }
 
-    nonisolated static func plateSize(ordinal: Int, total: Int) -> CGFloat {
-        guard total > 1 else { return largestPlate }
+    nonisolated static func photoSize(ordinal: Int, total: Int) -> CGFloat {
+        guard total > 1 else { return largestPhoto }
         let progress = CGFloat(ordinal - 1) / CGFloat(total - 1)
-        return smallestPlate + (largestPlate - smallestPlate) * progress
+        return smallestPhoto + (largestPhoto - smallestPhoto) * progress
     }
 }
 
 private struct DishJourneyRow: View {
     let entry: DishHistoryEntry
     let ordinal: Int
-    let plateSize: CGFloat
+    let photoSize: CGFloat
     let isNewest: Bool
     let isOldest: Bool
 
@@ -43,11 +43,11 @@ private struct DishJourneyRow: View {
             rail
             layout {
                 CardPhotoReader(photoID: entry.photoID) { photo, _ in
-                    DishPlate(
-                        image: photo?.image, size: plateSize, emptyFill: AnyShapeStyle(.quaternary)
+                    DishPhoto(
+                        image: photo?.image, size: photoSize, emptyFill: AnyShapeStyle(.quaternary)
                     )
                 }
-                .frame(width: DishJourneyView.largestPlate)
+                .frame(width: DishJourneyView.largestPhoto)
                 details
             }
             .padding(.vertical, 8)
