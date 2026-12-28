@@ -40,6 +40,11 @@ struct Shot {
 /// 並び順がそのまま掲載順になる。
 let shots = [
     Shot(
+        screen: "dish-history", theme: .yellow,
+        ja: Copy(title: "同じ料理が、\n前よりうまくなる。", subtitle: "1回目からの道のりが見える"),
+        en: Copy(title: "See every dish\nget better.", subtitle: "Follow it from your very first try")
+    ),
+    Shot(
         screen: "cookbook", theme: .vermilion,
         ja: Copy(title: "作った料理が、\n図鑑になる。", subtitle: "写真で残す、わが家の料理記録"),
         en: Copy(title: "Your cooking,\ncollected.", subtitle: "A photo log of every dish you make"),
@@ -47,11 +52,6 @@ let shots = [
             PhotoTile(photo: "keema-curry-a", center: NSPoint(x: 45, y: 680), side: 310),
             PhotoTile(photo: "karaage-3-a", center: NSPoint(x: 1275, y: 600), side: 330),
         ]
-    ),
-    Shot(
-        screen: "dish-history", theme: .yellow,
-        ja: Copy(title: "同じ料理が、\n前よりうまくなる。", subtitle: "1回目からの道のりが見える"),
-        en: Copy(title: "See every dish\nget better.", subtitle: "Follow it from your very first try")
     ),
     Shot(
         screen: "home", theme: .peach,
