@@ -3,3 +3,5 @@
 • Look back on a month of cooking and share it as an image
 • Home now shows what you cooked around this time last month
 • Closing the camera without taking a photo now returns you to where you were
+• Photos are now square, and you can see the whole picture in a meal's details
+• It's easier to add past meals from Home and the calendar
