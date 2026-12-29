@@ -16,16 +16,16 @@ staple in your home.
 
 ## Status
 
-**Early development.** The design is complete and documented; implementation is
-just beginning. The app does not do anything useful yet.
-
-What exists today:
+**[Available on the App Store](https://apps.apple.com/app/id6806545124)** and under active development.
+The table below describes `main`, which can be ahead of the released version.
 
 | Area | State |
 |---|---|
 | Product & architecture design | Documented ([docs/](docs/)) |
 | CI (build, test, architecture rules) | Working |
-| Domain / Data / Feature layers | Not yet implemented |
+| Capture, home, calendar, cookbook, dish history, search, export | Implemented |
+| Monthly summary, dishes not made in a while, around this time last month | Implemented |
+| One year ago today, widget | Not yet implemented |
 
 ---
 
@@ -58,7 +58,7 @@ optional and can be added later — or never.
 - **History** — every time you made the same dish, in sequence, so improvement
   is visible
 - **Memory** — resurfaces dishes you have not made in a while, and what you
-  cooked a year ago today
+  cooked around this time last month
 
 ---
 
