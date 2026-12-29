@@ -325,8 +325,8 @@ Scope per phase is defined in [APP_DESIGN.md](APP_DESIGN.md) §18–24.
 
 | Phase | Scope | Status |
 |---|---|---|
-| **MVP** | Capture, Home, Calendar, Cookbook, Dish History, search, export | In progress |
-| **1.1** | Retention — "not cooked lately", one year ago, monthly summary, Widget | Planned |
+| **MVP** | Capture, Home, Calendar, Cookbook, Dish History, search, export | Released |
+| **1.1** | Retention — "not cooked lately", one year ago, monthly summary, Widget | Partly done — one year ago and Widget remain |
 | **1.2** | Smart Capture — on-device dish name suggestion from the photo | Planned |
 | **2** | Cloud — Supabase auth, database, storage, sync | Planned |
 | **2.1** | Family — household, reactions, "make it again" requests | Planned |
