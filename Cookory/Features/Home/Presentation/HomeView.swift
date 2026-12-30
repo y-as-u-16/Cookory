@@ -58,9 +58,7 @@ struct HomeView: View {
 
     // MARK: - 記録がある状態
 
-    /// 今週の日数の行が無い 2 件以下だと、開いた直後の広告が、大きい画面で下のタブと重なる。
-    /// 3 件以上でも最新の記録に料理名が無いと重なりうるが、写真だけの人に出なくなるため条件にしない。
-    private var showsAd: Bool { viewModel.content?.summary.isWorthShowing ?? false }
+    private var showsAd: Bool { viewModel.content != nil }
 
     @ViewBuilder
     private func loadedContent(_ content: HomeContent) -> some View {
@@ -78,6 +76,11 @@ struct HomeView: View {
 
         recordButtons
 
+        // 2 件以下では画面が短い。3 件以上と同じ「最近の料理」の後に置くと、開いた直後に下のタブと重なる。
+        if !content.summary.isWorthShowing {
+            BannerAdSlot(loader: bannerAd)
+        }
+
         // 2 件目以降を横に並べる。1 件しかないならヒーローで足りる。
         if content.recentMeals.count > 1 {
             TitledSection(title: L10n.homeRecentTitle) {
@@ -87,7 +90,9 @@ struct HomeView: View {
             }
         }
 
-        BannerAdSlot(loader: bannerAd)
+        if content.summary.isWorthShowing {
+            BannerAdSlot(loader: bannerAd)
+        }
 
         if !content.lastMonthMeals.isEmpty {
             TitledSection(title: L10n.homeLastMonthTitle) {
@@ -198,6 +203,8 @@ struct HomeView: View {
             }
 
             recordButtons
+
+            BannerAdSlot(loader: bannerAd)
         }
         .padding(.top, 8)
     }

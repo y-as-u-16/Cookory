@@ -9,7 +9,8 @@ struct GhostMealCard: View {
         VStack(alignment: .leading, spacing: 12) {
             PhotoShape()
                 .fill(.quaternary)
-                .frame(width: 200, height: 200)
+                // iPhone 13 mini でも、記録ボタンの下の広告が下のタブと重ならない大きさ。
+                .frame(width: 150, height: 150)
                 .overlay {
                     Image(systemName: "camera")
                         .font(.system(size: 36))
