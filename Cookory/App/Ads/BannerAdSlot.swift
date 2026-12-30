@@ -39,7 +39,7 @@ private struct BannerAdRepresentable: UIViewRepresentable {
 }
 
 extension View {
-    /// - Parameter isNeeded: 枠を置かない状態（記録が 0 件など）では false にし、読み込みの通信もしない。
+    /// - Parameter isNeeded: 枠を置かない状態（読み込み中など）では false にし、読み込みの通信もしない。
     func loadsBannerAd(_ loader: BannerAdLoader, when isNeeded: Bool = true) -> some View {
         modifier(BannerAdLoading(loader: loader, isNeeded: isNeeded))
     }

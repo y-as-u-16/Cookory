@@ -15,9 +15,9 @@ final class AdsGate {
     /// 同時に呼ばれても調べるのは一度だけにするため、結果でなく Task を持つ。
     @ObservationIgnored private lazy var configuredUnitID = Task { await resolveUnitID() }
     @ObservationIgnored private var isPreparing = false
-    /// 設定で先に同意した人にも、最初の料理を記録してホームに戻るまでは追跡を聞かず、広告も始めない。
-    @ObservationIgnored private var mayStartAds = false
     @ObservationIgnored private var hasStartedAds = false
+    /// 起動した直後の一時的な圏外から戻るのを待つ間隔。長く戻らなければ、次にホームを開いたときに任せる。
+    static let retryDelays: [Duration] = [.seconds(5), .seconds(15), .seconds(60)]
     private static let logger = Logger(subsystem: "Cookory", category: "Ads")
 
     /// - Parameter resolveUnitID: 広告を出さないときは nil を返す。
@@ -28,6 +28,22 @@ final class AdsGate {
 
     func mayPrompt() async -> Bool {
         await configuredUnitID.value != nil && !client.hasAnsweredTracking()
+    }
+
+    /// 圏外で始めた初回起動では、ホームを離れない限りきっかけが変わらない。開いたままでも許可画面に進めるようやり直す。
+    /// - Parameter wait: 呼び出し元が取り消されたら投げること。
+    func prepareWithRetries(
+        canInterrupt: @escaping @MainActor () -> Bool,
+        wait: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) async {
+        // 確認の画面が出ると、呼び出し元の task は取り消される。始めた確認は最後まで進める。
+        await Task { await prepare(canInterrupt: canInterrupt) }.value
+        guard await configuredUnitID.value != nil else { return }
+        for delay in Self.retryDelays {
+            guard bannerUnitID == nil, !Task.isCancelled else { return }
+            do { try await wait(delay) } catch { return }
+            await Task { await prepare(canInterrupt: canInterrupt) }.value
+        }
     }
 
     /// 入力中に確認を割り込ませないため、割り込めない場面では途中でやめる。割り込めるようになったら呼び直す。
@@ -46,12 +62,11 @@ final class AdsGate {
             Self.logger.notice("Consent update failed: \(error.localizedDescription, privacy: .public)")
         }
         guard canInterrupt() else { return }
-        mayStartAds = true
         await requestTrackingIfConsented()
         applyConsent(unitID: unitID)
     }
 
-    /// 記録を全部消した人には `prepare` が始まらない。それでも同意を変えられるよう、設定を開いたときに状態だけ確かめる。
+    /// 圏外などで `prepare` が済んでいない人も同意を変えられるよう、設定を開いたときに状態だけ確かめる。
     func refreshPrivacyOptions() async {
         guard await configuredUnitID.value != nil, bannerUnitID == nil, !isPreparing else { return }
         do {
@@ -66,6 +81,7 @@ final class AdsGate {
         let unitID = await configuredUnitID.value
         defer { applyConsent(unitID: unitID) }
         try await client.presentPrivacyOptions()
+        guard unitID != nil else { return }
         await requestTrackingIfConsented()
     }
 
@@ -74,14 +90,14 @@ final class AdsGate {
     }
 
     private func requestTrackingIfConsented() async {
-        guard mayStartAds, client.canRequestAds(), needsTrackingAnswer else { return }
+        guard client.canRequestAds(), needsTrackingAnswer else { return }
         await client.requestTracking()
     }
 
     private func applyConsent(unitID: String?) {
         showsPrivacyOptions = client.requiresPrivacyOptions()
         // アプリが前面に無いと、追跡の確認は出ないまま終わる。答えが無いうちは始めず、次の機会に聞き直す。
-        guard let unitID, mayStartAds, client.canRequestAds(), !needsTrackingAnswer else {
+        guard let unitID, client.canRequestAds(), !needsTrackingAnswer else {
             bannerUnitID = nil
             return
         }

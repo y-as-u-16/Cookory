@@ -299,7 +299,7 @@ struct AdsGateTests {
         #expect(gate.bannerUnitID == nil)
     }
 
-    @Test("記録が無く準備が始まらない人でも、設定を開いたら何も聞かずに項目を出す")
+    @Test("準備が済んでいない人でも、設定を開いたら何も聞かずに項目を出す")
     func refreshesPrivacyOptionsWithoutAsking() async {
         recorder.requiresPrivacyOptions = true
         let gate = makeGate()
@@ -331,20 +331,135 @@ struct AdsGateTests {
         #expect(recorder.calls.filter { $0 == "update" }.count == 1)
     }
 
-    @Test("最初の記録の前に設定で同意しても、追跡は聞かず広告も始めず、ホームに戻るまで待つ")
-    func waitsForHomeEvenWhenConsentedInSettings() async throws {
+    @Test("ホームでの準備より先に設定で同意したら、その場で追跡を聞いてから広告を始める")
+    func asksTrackingWhenConsentedInSettingsFirst() async throws {
         recorder.requiresPrivacyOptions = true
+        recorder.canRequestAds = false
         let gate = makeGate()
         await gate.refreshPrivacyOptions()
+        recorder.onPrivacyOptions = { [recorder] in recorder.canRequestAds = true }
         try await gate.presentPrivacyOptions()
 
-        #expect(recorder.calls == ["update"])
+        #expect(recorder.calls == ["update", "tracking", "start"])
         #expect(gate.showsPrivacyOptions)
-        #expect(gate.bannerUnitID == nil)
+        #expect(gate.bannerUnitID == "unit")
 
-        recorder.needsConsentForm = false
         await gate.prepare(canInterrupt: { true })
-        #expect(recorder.calls == ["update", "update", "tracking", "start"])
+        #expect(recorder.calls == ["update", "tracking", "start"])
+    }
+
+    @Test("広告を出さない設定なら、設定の画面からも追跡を聞かない")
+    func neverAsksTrackingFromSettingsWithoutUnitID() async throws {
+        let gate = makeGate(unitID: nil)
+        try await gate.presentPrivacyOptions()
+
+        #expect(recorder.calls.isEmpty)
+        #expect(gate.bannerUnitID == nil)
+    }
+
+    // MARK: - ホームを開いたままのやり直し
+
+    @Test("初回起動が圏外でも、ホームを開いたまま通信が戻れば確認と広告に進む")
+    func retriesWhileStayingAtHome() async {
+        recorder.consentError = Offline()
+        recorder.canRequestAds = false
+        let gate = makeGate()
+        var waits = 0
+        await gate.prepareWithRetries(canInterrupt: { true }) { [recorder] _ in
+            waits += 1
+            guard waits == 2 else { return }
+            recorder.consentError = nil
+            recorder.canRequestAds = true
+        }
+
+        #expect(waits == 2)
+        #expect(recorder.calls == ["update", "update", "update", "form", "tracking", "start"])
+        #expect(gate.bannerUnitID == "unit")
+    }
+
+    @Test("通信が戻らなければ、決めた回数でやめる")
+    func stopsRetryingEventually() async {
+        recorder.consentError = Offline()
+        recorder.canRequestAds = false
+        let gate = makeGate()
+        var delays: [Duration] = []
+        await gate.prepareWithRetries(canInterrupt: { true }) { delays.append($0) }
+
+        #expect(delays == [.seconds(5), .seconds(15), .seconds(60)])
+        #expect(recorder.calls == ["update", "update", "update", "update"])
+        #expect(gate.bannerUnitID == nil)
+    }
+
+    @Test("準備が済んだときと、広告を出さない設定のときは、やり直しを待たない")
+    func doesNotWaitWhenNothingIsLeft() async {
+        for unitID in ["unit", nil] {
+            var waits = 0
+            await makeGate(unitID: unitID).prepareWithRetries(canInterrupt: { true }) { _ in waits += 1 }
+            #expect(waits == 0)
+        }
+    }
+
+    @Test("やり直しを待つ間に入力やカメラが始まったら、通信が戻っても確認を割り込ませない")
+    func doesNotInterruptWhileRetrying() async {
+        recorder.consentError = Offline()
+        recorder.canRequestAds = false
+        let gate = makeGate()
+        var isAtHome = true
+        await gate.prepareWithRetries(canInterrupt: { isAtHome }) { [recorder] _ in
+            isAtHome = false
+            recorder.consentError = nil
+            recorder.canRequestAds = true
+        }
+
+        #expect(!recorder.calls.contains("form"))
+        #expect(!recorder.calls.contains("tracking"))
+        #expect(gate.bannerUnitID == nil)
+    }
+
+    @Test("ホームを離れて取り消されたら、やり直さない")
+    func stopsRetryingWhenCancelled() async {
+        recorder.consentError = Offline()
+        recorder.canRequestAds = false
+        let gate = makeGate()
+        await gate.prepareWithRetries(canInterrupt: { true }) { _ in throw CancellationError() }
+
+        #expect(recorder.calls == ["update"])
+    }
+
+    @Test("確認の画面が出て呼び出し元が取り消されても、始めた確認は最後まで進める")
+    func finishesPreparationEvenWhenCallerIsCancelled() async {
+        let gate = makeGate()
+        var caller: Task<Void, Never>?
+        recorder.onTracking = {
+            caller?.cancel()
+            return !Task.isCancelled
+        }
+        caller = Task { await gate.prepareWithRetries(canInterrupt: { true }) }
+        await caller?.value
+
+        #expect(recorder.calls == ["update", "form", "tracking", "start"])
+        #expect(gate.bannerUnitID == "unit")
+    }
+
+    @Test("やり直しで出た確認の途中で取り消されても、最後まで進める")
+    func finishesRetryEvenWhenCallerIsCancelled() async {
+        recorder.consentError = Offline()
+        recorder.canRequestAds = false
+        let gate = makeGate()
+        var caller: Task<Void, Never>?
+        recorder.onTracking = {
+            caller?.cancel()
+            return !Task.isCancelled
+        }
+        caller = Task {
+            await gate.prepareWithRetries(canInterrupt: { true }) { [recorder] _ in
+                recorder.consentError = nil
+                recorder.canRequestAds = true
+            }
+        }
+        await caller?.value
+
+        #expect(recorder.calls == ["update", "update", "form", "tracking", "start"])
         #expect(gate.bannerUnitID == "unit")
     }
 
@@ -409,29 +524,37 @@ struct TrackingEligibilityTests {
 @Suite("広告の準備を始めるきっかけ")
 struct AdsPreparationTriggerTests {
     private func trigger(
-        isActive: Bool = true, isHomeSelected: Bool = true, isAtRoot: Bool = true, isCovered: Bool = false
+        isActive: Bool = true,
+        isSplashFinished: Bool = true,
+        isHomeSelected: Bool = true,
+        isAtRoot: Bool = true,
+        isCovered: Bool = false
     ) -> AdsPreparationTrigger {
         AdsPreparationTrigger(
-            isActive: isActive, isHomeSelected: isHomeSelected, isAtRoot: isAtRoot, isCovered: isCovered
+            isActive: isActive,
+            isSplashFinished: isSplashFinished,
+            isHomeSelected: isHomeSelected,
+            isAtRoot: isAtRoot,
+            isCovered: isCovered
         )
     }
 
-    @Test("料理を記録していて、前面でホームを開いているときに始める")
+    @Test("起動画面が消えて前面でホームを開いていれば、記録の件数に関係なく始める")
     func startsAtActiveHome() {
-        #expect(trigger().isReady(hasRecordedMeal: true))
+        #expect(trigger().isReady)
     }
 
-    @Test("最初の料理を記録するまでは始めない")
-    func waitsForFirstMeal() {
-        #expect(!trigger().isReady(hasRecordedMeal: false))
+    @Test("前面に無いときと、起動画面が出ている間は始めない")
+    func waitsUntilAppIsVisible() {
+        #expect(!trigger(isActive: false).isReady)
+        #expect(!trigger(isSplashFinished: false).isReady)
     }
 
-    @Test("前面に無いとき、別のタブ、奥の画面、カメラや確認を重ねているときは始めない")
+    @Test("別のタブ、奥の画面、カメラや確認を重ねているときは始めない")
     func waitsUntilHomeIsVisible() {
-        #expect(!trigger(isActive: false).isReady(hasRecordedMeal: true))
         for elsewhere in [trigger(isHomeSelected: false), trigger(isAtRoot: false), trigger(isCovered: true)] {
             #expect(!elsewhere.isAtHome)
-            #expect(!elsewhere.isReady(hasRecordedMeal: true))
+            #expect(!elsewhere.isReady)
         }
     }
 }
