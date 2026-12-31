@@ -37,3 +37,9 @@ jobs:
       # 今の画像を消してから送るスクリプトなので、消す前に止める検査を守る。
       - name: Test the screenshot upload script
         run: ruby tools/appstore/test/screenshot_test.rb
+
+      # A store version cannot be tried out safely, so the checks that stop it
+      # must keep working.
+      # 本番で試せないので、作る前に止める検査を守る。
+      - name: Test the App Store version script
+        run: ruby tools/appstore/test/version_test.rb

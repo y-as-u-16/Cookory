@@ -1,23 +1,28 @@
-# Store Metadata / ストアの掲載文と画像の更新
+# Store Metadata / ストアの掲載文と画像の更新、次のバージョンの作成
 #
 # Manual only. Never submits for review and never touches pricing.
 # 手動でだけ動かす。審査への提出と価格の変更はしない。
 # Actions →「Store Metadata」→「Run workflow」か、
 # `gh workflow run store-metadata.yml --ref main -f target=check` で動かす。
 #
-# How to prepare the images and recover from a failure: docs/SCREENSHOTS.md
-# 画像の用意と、失敗したときのやり直し方は docs/SCREENSHOTS.md にある。
+# How to prepare the images, create a version and recover from a failure:
+# docs/SCREENSHOTS.md
+# 画像の用意、バージョンの作り方、失敗したときのやり直し方は docs/SCREENSHOTS.md にある。
 name: Store Metadata
 
 on:
   workflow_dispatch:
     inputs:
       target:
-        description: 何を送るか（check は調べるだけで、何も変えない）
+        description: 何をするか（check は調べるだけで、何も変えない）
         type: choice
-        options: [check, text, screenshots, all]
+        options: [check, text, screenshots, all, create-version]
         default: check
         required: true
+      version:
+        description: 作るバージョンの番号（例 1.2.0）。create-version のときだけ使う
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -70,7 +75,7 @@ jobs:
       # Before the text, so that `all` sends nothing when the images are unusable.
       # 掲載文より先に行う。画像に問題があるとき、`all` で片方だけ送らないため。
       - name: 送れる状態かを調べる
-        if: env.TARGET != 'text'
+        if: env.TARGET != 'text' && env.TARGET != 'create-version'
         run: bundle exec ruby tools/appstore/sync_screenshots.rb --check
 
       - name: 掲載文を送る
@@ -80,3 +85,12 @@ jobs:
       - name: 画像を入れ替える
         if: env.TARGET == 'screenshots' || env.TARGET == 'all'
         run: bundle exec ruby tools/appstore/sync_screenshots.rb
+
+      # The input goes through env: expanding it inside `run` would let its
+      # text run as shell commands.
+      # 入力は env で渡す。`run` に直接埋め込むと、入力した文字がコマンドとして動く。
+      - name: 次のバージョンを作る
+        if: env.TARGET == 'create-version'
+        env:
+          NEW_VERSION: ${{ inputs.version }}
+        run: bundle exec ruby tools/appstore/create_version.rb "$NEW_VERSION"
