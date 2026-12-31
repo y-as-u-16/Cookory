@@ -1,0 +1,82 @@
+# Store Metadata / ストアの掲載文と画像の更新
+#
+# Manual only. Never submits for review and never touches pricing.
+# 手動でだけ動かす。審査への提出と価格の変更はしない。
+# Actions →「Store Metadata」→「Run workflow」か、
+# `gh workflow run store-metadata.yml --ref main -f target=check` で動かす。
+#
+# How to prepare the images and recover from a failure: docs/SCREENSHOTS.md
+# 画像の用意と、失敗したときのやり直し方は docs/SCREENSHOTS.md にある。
+name: Store Metadata
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 何を送るか（check は調べるだけで、何も変えない）
+        type: choice
+        options: [check, text, screenshots, all]
+        default: check
+        required: true
+
+permissions:
+  contents: read
+
+# Cancelling midway leaves the listing without screenshots, because the old
+# ones are deleted first.
+# 画像は消してから送るため、途中で止めると足りないまま残る。走り始めたら
+# 最後まで走らせる。
+concurrency:
+  group: store-metadata
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: App Store listing
+    # Run workflow lets you pick any branch; only main may be sent.
+    # 「Run workflow」では別のブランチも選べるため、main 以外は送らない。
+    if: github.ref == 'refs/heads/main'
+    # Same runner as CD, where fastlane and the key are known to work.
+    # fastlane と鍵が動くと分かっている CD と同じランナーを使う。
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      # fastlane garbles output or crashes when these are unset.
+      # fastlane は未設定だと文字化けやクラッシュを起こす。
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      TARGET: ${{ inputs.target }}
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+      # Read by fastlane/Appfile.
+      # fastlane/Appfile が読む。
+      DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
+      # Minutes. The default of 20 per image outlasts the job when Apple
+      # rejects an upload.
+      # 単位は分。既定の 20 分だと、Apple に断られたときに 1 枚で時間を使い切る。
+      SPACESHIP_SCREENSHOT_UPLOAD_TIMEOUT: 3
+      FASTLANE_SKIP_UPDATE_CHECK: 1
+      FASTLANE_HIDE_CHANGELOG: 1
+      FASTLANE_OPT_OUT_USAGE: 1
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      # Before the text, so that `all` sends nothing when the images are unusable.
+      # 掲載文より先に行う。画像に問題があるとき、`all` で片方だけ送らないため。
+      - name: 送れる状態かを調べる
+        if: env.TARGET != 'text'
+        run: bundle exec ruby tools/appstore/sync_screenshots.rb --check
+
+      - name: 掲載文を送る
+        if: env.TARGET == 'text' || env.TARGET == 'all'
+        run: bundle exec fastlane upload_text_only
+
+      - name: 画像を入れ替える
+        if: env.TARGET == 'screenshots' || env.TARGET == 'all'
+        run: bundle exec ruby tools/appstore/sync_screenshots.rb

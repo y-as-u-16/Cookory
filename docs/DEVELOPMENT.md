@@ -71,17 +71,18 @@ Debug ビルドは Google のテスト用 ID で動くので、clone したま�
 
 ## 3. CI / 継続的インテグレーション
 
-CI and Guards run on pull requests to `main` and on pushes to `main`. CD runs
-only when started by hand.
+CI and Guards run on pull requests to `main` and on pushes to `main`. CD and
+Store Metadata run only when started by hand.
 
-CI と Guards は `main` への PR と push で動きます。CD は手動で動かしたときだけ
-動きます。
+CI と Guards は `main` への PR と push で動きます。CD と
+Store Metadata は手動で動かしたときだけ動きます。
 
 | Workflow | Runner | Purpose |
 |---|---|---|
 | [`ci.yml`](../.github/workflows/ci.yml) | `macos-26` (`ubuntu-latest` to detect changes) | Build and run unit tests |
 | [`architecture.yml`](../.github/workflows/architecture.yml) | `ubuntu-latest` | Enforce dependency rules and block committed secrets |
 | [`cd.yml`](../.github/workflows/cd.yml) | `macos-26` | Deliver to TestFlight (manual only) |
+| [`store-metadata.yml`](../.github/workflows/store-metadata.yml) | `macos-26` | Update the App Store text and screenshots (manual only). See [SCREENSHOTS.md](SCREENSHOTS.md) |
 
 The architecture check runs on Linux deliberately: it is a text-level check that
 needs no Xcode, and macOS runners consume the GitHub Actions free tier at **10x**
