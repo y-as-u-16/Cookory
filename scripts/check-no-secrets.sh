@@ -66,6 +66,12 @@ if git ls-files --error-unmatch Config/Release.xcconfig >/dev/null 2>&1; then
   fail Config/Release.xcconfig 1 "Config/Release.xcconfig holds production IDs and must not be tracked / 本番 ID が入るため追跡しません。git rm --cached で外してください"
 fi
 
+# --- App Review contact stays out of the tree ------------------------------
+# 審査用の連絡先（氏名・電話・メール）は追跡しない
+if [ -n "$(git ls-files fastlane/metadata/review_information)" ]; then
+  fail fastlane/metadata/review_information 1 "App Review contact details must not be tracked / 審査用の連絡先は追跡しません。git rm --cached で外してください"
+fi
+
 # --- Result ---------------------------------------------------------------
 if [ "$violations" -gt 0 ]; then
   echo ""

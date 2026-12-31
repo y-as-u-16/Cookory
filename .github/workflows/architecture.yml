@@ -31,3 +31,9 @@ jobs:
 
       - name: Check for committed secrets
         run: ./scripts/check-no-secrets.sh
+
+      # The script deletes the live screenshots before uploading, so the checks
+      # that stop it must keep working.
+      # 今の画像を消してから送るスクリプトなので、消す前に止める検査を守る。
+      - name: Test the screenshot upload script
+        run: ruby tools/appstore/test/screenshot_test.rb

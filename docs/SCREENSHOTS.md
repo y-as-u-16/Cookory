@@ -54,8 +54,7 @@ swift tools/appstore/compose-screenshots.swift /tmp/shots-en fastlane/screenshot
 `01-` からの番号が付き、その順に掲載される。
 
 出力先に別の名前の PNG があると止まる。登録用のスクリプトはフォルダの PNG を
-すべて送るため、古い画像が混ざる。`fastlane/screenshots/` は git に入らないので、
-前の画像は消さずに、このフォルダの外へ移して残す。
+すべて送るため、古い画像が混ざる。前の画像は git の履歴に残るので、消してよい。
 
 ## デモデータの料理写真
 
@@ -118,7 +117,7 @@ git は消した画像も履歴に残すため、差し替えるたびにリポ�
 | 対象 | 場所 | git |
 |---|---|---|
 | 掲載テキスト | `fastlane/metadata/` | 追跡する |
-| スクリーンショット | `fastlane/screenshots/` | 除外（サイズが大きい） |
+| スクリーンショット | `fastlane/screenshots/` | 追跡する |
 | デモデータの料理写真 | `tools/appstore/demo-photos/` | 追跡する |
 | 審査担当者向け連絡先 | `fastlane/metadata/review_information/` | **除外（個人情報）** |
 
@@ -168,33 +167,87 @@ fastlane では入らないため、初回は手で設定する。
 
 ## 3. App Store Connect へ登録する
 
-### 認証情報
+GitHub Actions から送る。Mac も 1Password も要らない。審査への提出と価格の変更は、
+このワークフローではできない。
+
+### 画像を替えたとき: 先に `main` へ入れる
+
+**このリポジトリは公開なので、入れた画像は誰でも見られ、消しても履歴に残る。** 個人情報が
+写っていないかを、1 枚ずつ開いて確かめてからコミットする。
+
+全部を作り直すたびに、リポジトリが約 15MB 大きくなる。試しに作った画像は入れず、
+確定した画像だけをコミットする。
+
+枚数・大きさ・言語ごとの名前がそろっていないと、PR の検査（Guards）が落ちる。
+手元では次で調べられる:
 
 ```bash
-export APP_STORE_CONNECT_KEY_ID="..."
-export APP_STORE_CONNECT_ISSUER_ID="..."
-export APP_STORE_CONNECT_API_KEY="$(cat /path/to/AuthKey_XXXX.p8)"
+ruby tools/appstore/test/screenshot_test.rb
 ```
 
-### 掲載テキスト
+### 送る
+
+`main` にある掲載文と画像が送られる。GitHub の画面で Actions →「Store Metadata」→
+「Run workflow」と進み、何を送るかを選ぶ。
+
+| 選ぶもの | すること |
+|---|---|
+| `check` | 何も変えない。画像がそろっているか、送れる状態か、いま登録されている画像を調べる |
+| `text` | 掲載文だけを送る |
+| `screenshots` | 画像だけを入れ替える |
+| `all` | 掲載文を送ってから、画像を入れ替える |
+
+コマンドでも動かせる:
+
+```bash
+gh workflow run store-metadata.yml --ref main -f target=check
+```
+
+掲載文を送ると、次の設定も変わる。
+
+- 公開の方法は `fastlane/Deliverfile` のとおり（審査に通ったら自動で公開）になる
+- 段階的リリースと評価のリセットを App Store Connect の画面で設定していると、解除される
+
+審査用の連絡先・メモ・添付ファイルは変わらない。
+
+審査待ち・審査中や、編集できるバージョンが無いときは、画像を消す前に止まる。
+
+### 途中で失敗したとき
+
+画像は、消してから送る。途中で止まると、App Store Connect の画像が足りないままになる。
+**直るまで審査に提出しない。** 公開中のストアの画像は、次のバージョンが公開されるまで変わらない。
+
+1. 失敗した実行のログの最後を読む
+2. 下の表のとおりに直し、**同じものを選んで**もう一度動かす。掲載文は上書きになり、画像は
+   残っているものを消して最初から送り直すので、どこで止まっていても同じ手順でよい
+3. 緑になったら、App Store Connect で日本語と英語の枚数と順番を見る
+
+| ログの内容 | 意味と直し方 |
+|---|---|
+| `画像がありません`、`大きさが…` など | 何も消していない。`fastlane/screenshots/` を直して `main` に入れる |
+| `編集できるバージョンがありません`、`画像を変えられません` | 何も消していない。App Store Connect でバージョンの状態を確かめる |
+| `削除の反映を…待ちましたが`、`登録の反映を…待ちましたが` | Apple 側の反映が遅い。数分待ってからもう一度動かす |
+| `Apple が処理できませんでした` | 画像そのものの問題。表示された理由を直して `main` に入れる |
+| 時間切れ（45 分）で止まった | 途中まで送れている。もう一度動かす |
+| `403`、`FORBIDDEN` | 鍵の権限が足りない。役割が Developer の鍵では掲載情報を変えられない（App Manager 以上が必要） |
+
+何度やっても直らないときは、`fastlane/screenshots/` の画像を、App Store Connect の画面から手で登録する。
+
+### Mac から送る
+
+GitHub Actions が使えないときだけ。作業フォルダの画像が送られるので、`main` と同じかを先に確かめる。
+`APP_STORE_CONNECT_KEY_ID`・`APP_STORE_CONNECT_ISSUER_ID`・
+`APP_STORE_CONNECT_API_KEY`・`DEVELOPMENT_TEAM` を環境変数に入れて動かす。
 
 ```bash
 bundle exec fastlane upload_text_only
-```
-
-### スクリーンショット
-
-送られるのは、**コマンドを実行した作業フォルダの** `fastlane/screenshots/` の画像。
-git に入らず、ワークツリーごとに中身が違う。別の場所で合成したときは、古い画像を
-外へ移してから新しい画像を写す。送る直前に、中の画像を開いて確かめる。
-
-```bash
+bundle exec ruby tools/appstore/sync_screenshots.rb --check
 bundle exec ruby tools/appstore/sync_screenshots.rb
 ```
+
+`fastlane/metadata/review_information/` がある作業フォルダでは、審査用の連絡先も一緒に送られる。
 
 **fastlane の `deliver` でスクショを送らないこと。** `overwrite_screenshots` は
 削除直後にアップロードを始めるため、ASC 側の反映が間に合わず「アップロード
 されていない」と誤判定してリトライし、毎回二重に登録される。
-
-`sync_screenshots.rb` は 削除 → 0 枚になるまで待機 → アップロード → 検証 を
-順に行うため、この問題が起きない。
+`sync_screenshots.rb` は、0 枚になるまで待ってから送り、最後に枚数と順番を確かめる。
