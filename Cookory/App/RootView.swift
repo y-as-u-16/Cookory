@@ -39,7 +39,11 @@ struct RootView: View {
             // スプラッシュが覆っているので何も出さない。
             Color.clear
         case .ready(let container):
-            MainTabView(container: container, routers: appEnvironment.routers)
+            MainTabView(
+                container: container,
+                routers: appEnvironment.routers,
+                isSplashFinished: !isShowingSplash
+            )
         case .failed:
             ContentUnavailableView(
                 String(localized: L10n.loadFailedTitle),
@@ -54,6 +58,7 @@ struct RootView: View {
 private struct MainTabView: View {
     let container: DependencyContainer
     let routers: [AppTab: AppRouter]
+    let isSplashFinished: Bool
 
     @State private var selectedTab: AppTab = .home
 
@@ -80,6 +85,7 @@ private struct MainTabView: View {
             tab: tab,
             container: container,
             router: routers[tab] ?? AppRouter(),
+            isSplashFinished: isSplashFinished,
             selectedTab: $selectedTab
         )
     }
@@ -90,6 +96,7 @@ private struct TabStack: View {
     let tab: AppTab
     let container: DependencyContainer
     @Bindable var router: AppRouter
+    let isSplashFinished: Bool
     @Binding var selectedTab: AppTab
     @State private var capturePicker = CapturePicker()
     @Environment(AdsGate.self) private var adsGate
@@ -111,6 +118,7 @@ private struct TabStack: View {
     private var adsTrigger: AdsPreparationTrigger {
         AdsPreparationTrigger(
             isActive: scenePhase == .active,
+            isSplashFinished: isSplashFinished,
             isHomeSelected: tab == .home && selectedTab == .home,
             isAtRoot: router.path.isEmpty,
             isCovered: capturePicker.isShowingCamera || capturePicker.isShowingLibrary
@@ -119,20 +127,13 @@ private struct TabStack: View {
     }
 
     private func prepareAds() async {
-        guard adsTrigger.isAtHome, adsTrigger.isReady(hasRecordedMeal: await hasRecordedMeal()) else { return }
+        guard adsTrigger.isReady else { return }
         if await adsGate.mayPrompt() {
             // 起動画面や、前の画面が閉じる動きに確認を重ねない。
             try? await Task.sleep(for: .seconds(1))
         }
         guard !Task.isCancelled else { return }
-        // 確認の画面が出ると scenePhase が変わって task は取り消されるため、最後まで走る別の Task に渡す。
-        Task { await adsGate.prepare(canInterrupt: { adsTrigger.isAtHome }) }
-    }
-
-    private func hasRecordedMeal() async -> Bool {
-        // 読めないときは画面側が失敗を伝える。広告は次にホームへ戻ったときに確かめ直す。
-        let recent = try? await container.mealRepository.fetchRecent(limit: 1)
-        return recent?.isEmpty == false
+        await adsGate.prepareWithRetries(canInterrupt: { adsTrigger.isAtHome })
     }
 
     /// カメラや写真選びが閉じる裏で進める。動きを付けると、閉じる動きと重なって

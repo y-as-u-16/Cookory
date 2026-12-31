@@ -154,6 +154,19 @@ if [ -d Cookory/App/Ads ]; then
   done < <(grep -rnE "\b($RECORD_TYPES|DependencyContainer)\b" Cookory/App/Ads --include='*.swift' 2>/dev/null)
 fi
 
+# --- Rule: Ads must start regardless of the number of records --------------
+# 広告の準備を、記録の件数で止めない（#155、docs/ADS.md）
+#
+# App Review rejected a build whose tracking prompt only appeared after the
+# first record. The condition would live in RootView, which unit tests do not
+# reach, so forbid reading records there.
+# 1 件記録するまで追跡の許可画面が出ない版は、審査で指摘された。条件が入るとすれば
+# RootView で、ユニットテストが届かないため、記録を読むこと自体を禁じる。
+while IFS=: read -r file line _; do
+  [ -z "$file" ] && continue
+  fail "$file" "$line" "RootView must not read records; ads start with zero records too (#155) / RootView で記録を読まないでください。広告の準備は記録 0 件でも始めます"
+done < <(grep -HnE "\b(mealRepository|dishRepository|fetchRecent)\b" Cookory/App/RootView.swift 2>/dev/null)
+
 # --- Result ----------------------------------------------------------------
 if [ "$violations" -gt 0 ]; then
   echo ""
