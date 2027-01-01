@@ -34,9 +34,9 @@ jobs:
     # Run workflow lets you pick any branch; only main may be delivered.
     # 「Run workflow」では別のブランチも選べるため、main 以外は配信しない。
     if: github.ref == 'refs/heads/main'
-    # Older images will not do: from April 2027 App Store Connect requires the
-    # iOS 27 SDK or later (ITMS-90725).
-    # 古い環境には戻せない。2027 年 4 月から、App Store Connect は iOS 27 SDK
+    # Do not go back to an older image: from April 2027 App Store Connect requires
+    # the iOS 27 SDK or later (ITMS-90725).
+    # 古い環境に戻さない。2027 年 4 月から、App Store Connect は iOS 27 SDK
     # 以降でのビルドを必須にする（ITMS-90725）。
     runs-on: xcode-27
     timeout-minutes: 60
