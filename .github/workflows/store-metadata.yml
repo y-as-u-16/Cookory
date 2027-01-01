@@ -1,13 +1,16 @@
-# Store Metadata / ストアの掲載文と画像の更新、次のバージョンの作成
+# Store Metadata / ストアの掲載文と画像の更新、バージョンの作成、ビルドの差し替え、審査への提出
 #
-# Manual only. Never submits for review and never touches pricing.
-# 手動でだけ動かす。審査への提出と価格の変更はしない。
+# Manual only. Submits for review only with `submit-for-review`, and never
+# touches pricing.
+# 手動でだけ動かす。審査に提出するのは `submit-for-review` を選んだときだけ。
+# 価格の変更はしない。
 # Actions →「Store Metadata」→「Run workflow」か、
 # `gh workflow run store-metadata.yml --ref main -f target=check` で動かす。
 #
-# How to prepare the images, create a version and recover from a failure:
-# docs/SCREENSHOTS.md
-# 画像の用意、バージョンの作り方、失敗したときのやり直し方は docs/SCREENSHOTS.md にある。
+# How to prepare the images, create a version, submit it and recover from a
+# failure: docs/SCREENSHOTS.md
+# 画像の用意、バージョンの作り方、提出のしかた、失敗したときのやり直し方は
+# docs/SCREENSHOTS.md にある。
 name: Store Metadata
 
 on:
@@ -16,11 +19,15 @@ on:
       target:
         description: 何をするか（check は調べるだけで、何も変えない）
         type: choice
-        options: [check, text, screenshots, all, create-version]
+        options: [check, text, screenshots, all, create-version, select-build, submit-for-review]
         default: check
         required: true
       version:
-        description: 作るバージョンの番号（例 1.2.0）。create-version のときだけ使う
+        description: バージョンの番号（例 1.2.0）。create-version・select-build・submit-for-review で使う
+        type: string
+        required: false
+      build:
+        description: ビルドの番号（例 46）。select-build・submit-for-review で使う
         type: string
         required: false
 
@@ -75,7 +82,7 @@ jobs:
       # Before the text, so that `all` sends nothing when the images are unusable.
       # 掲載文より先に行う。画像に問題があるとき、`all` で片方だけ送らないため。
       - name: 送れる状態かを調べる
-        if: env.TARGET != 'text' && env.TARGET != 'create-version'
+        if: contains(fromJSON('["check", "screenshots", "all"]'), env.TARGET)
         run: bundle exec ruby tools/appstore/sync_screenshots.rb --check
 
       - name: 掲載文を送る
@@ -94,3 +101,24 @@ jobs:
         env:
           NEW_VERSION: ${{ inputs.version }}
         run: bundle exec ruby tools/appstore/create_version.rb "$NEW_VERSION"
+
+      # Shown even when the check above fails, which it does while the version
+      # waits for review.
+      # 審査待ちのあいだは上の検査が失敗するため、そのときも見せる。
+      - name: バージョン・ビルド・提出の状態を見る
+        if: ${{ !cancelled() && env.TARGET == 'check' }}
+        run: bundle exec ruby tools/appstore/release.rb status
+
+      - name: ビルドを差し替える
+        if: env.TARGET == 'select-build'
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_BUILD: ${{ inputs.build }}
+        run: bundle exec ruby tools/appstore/release.rb select-build "$RELEASE_VERSION" "$RELEASE_BUILD"
+
+      - name: 審査に提出する
+        if: env.TARGET == 'submit-for-review'
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_BUILD: ${{ inputs.build }}
+        run: bundle exec ruby tools/appstore/release.rb submit "$RELEASE_VERSION" "$RELEASE_BUILD"

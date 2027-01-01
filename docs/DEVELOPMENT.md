@@ -82,7 +82,7 @@ Store Metadata は手動で動かしたときだけ動きます。
 | [`ci.yml`](../.github/workflows/ci.yml) | `macos-26` (`ubuntu-latest` to detect changes) | Build and run unit tests |
 | [`architecture.yml`](../.github/workflows/architecture.yml) | `ubuntu-latest` | Enforce dependency rules and block committed secrets |
 | [`cd.yml`](../.github/workflows/cd.yml) | `macos-26` | Deliver to TestFlight (manual only) |
-| [`store-metadata.yml`](../.github/workflows/store-metadata.yml) | `macos-26` | Update the App Store text and screenshots, or create the next version (manual only). See [SCREENSHOTS.md](SCREENSHOTS.md) |
+| [`store-metadata.yml`](../.github/workflows/store-metadata.yml) | `macos-26` | Update the App Store text and screenshots, create the next version, attach a build, or submit for review (manual only). See [SCREENSHOTS.md](SCREENSHOTS.md) |
 
 The architecture check runs on Linux deliberately: it is a text-level check that
 needs no Xcode, and macOS runners consume the GitHub Actions free tier at **10x**

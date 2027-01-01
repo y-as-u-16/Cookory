@@ -43,3 +43,9 @@ jobs:
       # 本番で試せないので、作る前に止める検査を守る。
       - name: Test the App Store version script
         run: ruby tools/appstore/test/version_test.rb
+
+      # A submission cannot be tried out safely, so the checks that stop a wrong
+      # or second one must keep working.
+      # 本番で試せないので、間違った提出と二重の提出を止める検査を守る。
+      - name: Test the build selection and submission script
+        run: ruby tools/appstore/test/release_test.rb
