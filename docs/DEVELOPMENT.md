@@ -9,7 +9,7 @@ How to build, test, and extend Cookory.
 
 | Item | Version |
 |---|---|
-| Xcode | 26.0+ |
+| Xcode | 27.0+ |
 | iOS Deployment Target | 26.5 |
 | Swift language mode | 5.0 |
 | Test framework | Swift Testing (unit) / XCTest (UI) |
@@ -40,13 +40,13 @@ Open `Cookory.xcodeproj` and press ⌘B to build, ⌘U to test.
 xcodebuild build \
   -project Cookory.xcodeproj \
   -scheme Cookory \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
+  -destination 'platform=iOS Simulator,name=iPhone 17'
 
 # Unit tests / ユニットテスト
 xcodebuild test \
   -project Cookory.xcodeproj \
   -scheme Cookory \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
   -only-testing:CookoryTests
 
 # Architecture rules / アーキテクチャ規約検査
@@ -79,10 +79,10 @@ Store Metadata は手動で動かしたときだけ動きます。
 
 | Workflow | Runner | Purpose |
 |---|---|---|
-| [`ci.yml`](../.github/workflows/ci.yml) | `macos-26` (`ubuntu-latest` to detect changes) | Build and run unit tests |
+| [`ci.yml`](../.github/workflows/ci.yml) | `xcode-27` (`ubuntu-latest` to detect changes) | Build and run unit tests |
 | [`architecture.yml`](../.github/workflows/architecture.yml) | `ubuntu-latest` | Enforce dependency rules and block committed secrets |
-| [`cd.yml`](../.github/workflows/cd.yml) | `macos-26` | Deliver to TestFlight (manual only) |
-| [`store-metadata.yml`](../.github/workflows/store-metadata.yml) | `macos-26` | Update the App Store text and screenshots, create the next version, attach a build, or submit for review (manual only). See [SCREENSHOTS.md](SCREENSHOTS.md) |
+| [`cd.yml`](../.github/workflows/cd.yml) | `xcode-27` | Deliver to TestFlight (manual only) |
+| [`store-metadata.yml`](../.github/workflows/store-metadata.yml) | `xcode-27` | Update the App Store text and screenshots, create the next version, attach a build, or submit for review (manual only). See [SCREENSHOTS.md](SCREENSHOTS.md) |
 
 The architecture check runs on Linux deliberately: it is a text-level check that
 needs no Xcode, and macOS runners consume the GitHub Actions free tier at **10x**
@@ -208,7 +208,7 @@ git checkout -- Cookory.xcodeproj/project.pbxproj
 
 | 罠 | 対処 |
 |---|---|
-| `macos-15` だと ASC が iOS 26 SDK 必須で 409 を返す | `runs-on: macos-26` を使う |
+| 古い Xcode の SDK でビルドすると ASC に弾かれる（2027 年 4 月からは iOS 27 SDK 以降が必須。`ITMS-90725`） | `runs-on: xcode-27` を使う |
 | CI で match がロック解除ダイアログを待ち無限ハングする | `setup_ci if is_ci` を先に呼ぶ |
 | ビルド番号を CI 実行回数から採ると re-run で重複し弾かれる | `latest_testflight_build_number + 1` を使う |
 | TestFlight に1件も無いと採番が例外になる | `initial_build_number: 0` を指定 |
