@@ -102,7 +102,7 @@ Presentation  →  Application  →  Domain  ←  Data
 
 ## 動作環境
 
-- Xcode 26 以降
+- Xcode 27 以降
 - iOS 26.5 以降（Deployment Target）
 - Swift 5.0 言語モード
 
@@ -127,7 +127,7 @@ Debug ビルドでは Google のテスト広告が出ます。写真や記録を
 xcodebuild test \
   -project Cookory.xcodeproj \
   -scheme Cookory \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
   -only-testing:CookoryTests
 ```
 

@@ -50,7 +50,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     # Same runner as CD, where fastlane and the key are known to work.
     # fastlane と鍵が動くと分かっている CD と同じランナーを使う。
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       # fastlane garbles output or crashes when these are unset.

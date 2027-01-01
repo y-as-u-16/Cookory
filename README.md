@@ -108,7 +108,7 @@ Full rationale: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Requirements
 
-- Xcode 26 or later
+- Xcode 27 or later
 - iOS 26.5+ deployment target
 - Swift 5.0 language mode
 
@@ -133,7 +133,7 @@ Run the test suite from the command line:
 xcodebuild test \
   -project Cookory.xcodeproj \
   -scheme Cookory \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  -destination 'platform=iOS Simulator,name=iPhone 17' \
   -only-testing:CookoryTests
 ```
 

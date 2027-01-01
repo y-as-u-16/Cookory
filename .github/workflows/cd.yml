@@ -34,11 +34,11 @@ jobs:
     # Run workflow lets you pick any branch; only main may be delivered.
     # 「Run workflow」では別のブランチも選べるため、main 以外は配信しない。
     if: github.ref == 'refs/heads/main'
-    # macos-15 will not work: its default Xcode 16.4 (iOS 18.5 SDK) is rejected
-    # by App Store Connect with a 409, which requires the iOS 26 SDK or later.
-    # macos-15 は使えない。既定の Xcode 16.4（iOS 18.5 SDK）でビルドすると
-    # App Store Connect が「iOS 26 SDK 以降が必須」として 409 で弾く。
-    runs-on: macos-26
+    # Older images will not do: from April 2027 App Store Connect requires the
+    # iOS 27 SDK or later (ITMS-90725).
+    # 古い環境には戻せない。2027 年 4 月から、App Store Connect は iOS 27 SDK
+    # 以降でのビルドを必須にする（ITMS-90725）。
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       # fastlane garbles output or crashes when these are unset.
